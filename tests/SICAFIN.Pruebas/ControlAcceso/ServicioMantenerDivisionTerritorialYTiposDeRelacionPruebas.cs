@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
@@ -103,7 +103,8 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         Assert.Equal(ServicioMantenerDivisionTerritorialYTiposDeRelacion.TablaTipoRelacion, LeerTexto(respTipoRel, "tabla"));
         var tipoRelDto = LeerSubmensaje(respTipoRel, "tipo_relacion");
         var tipoRelId = LeerTexto(tipoRelDto, "tipo_relacion_id");
-        Assert.True(Guid.TryParseExact(tipoRelId, "D", out var tipoGuid) && tipoGuid.Version == 7);
+        Assert.True(Guid.TryParseExact(tipoRelId, "D", out var tipoGuid));
+        Assert.Equal(7, tipoGuid.Version);
         Assert.Equal("TUTOR_LEGAL", LeerTexto(tipoRelDto, "codigo"));
         Assert.Equal(2, LeerInt(tipoRelDto, "grado_maximo"));
 
@@ -205,7 +206,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         VerificarRechazo(sinElemento, "E-REG-CATALOGO-ELEMENTO");
 
         var comandoNoV7 = await servicio.MantenerTerritorioParaServicio(
-            new MantenerTerritorioComando(Guid.NewGuid(), new ProvinciaEntrada("09", "Guayas")),
+            new MantenerTerritorioComando(Guid.Parse("00000000-0000-4000-8000-000000000208"), new ProvinciaEntrada("09", "Guayas")),
             ct);
         VerificarRechazo(comandoNoV7, "E-COM-COMANDO-ID");
 

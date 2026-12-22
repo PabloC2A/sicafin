@@ -1,12 +1,17 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOrdenesTesoreria"
              x:DataType="pan:PantallaOrdenesTesoreriaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Órdenes de ingreso y pago"
                                RutaNavegacion="Inicio › Contabilidad › Tesorería › Órdenes de ingreso y pago"
@@ -16,11 +21,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="22" Height="22" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Orden de pago" IsVisible="{Binding PuedeOrdenPago}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -30,53 +31,30 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno de caja" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoPago}" TextWrapping="Wrap" />
-                    </Border>
+                    <prim:TextoResumenLinea Text="{Binding ResumenTurnoPago}" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Monto a pagar (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoPagoTexto}" PlaceholderText="0.00" AutomationProperties.Name="Monto a pagar (USD)"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Monto a pagar (USD)" Texto="{Binding MontoPagoTexto}" Marcador="0.00" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Persona beneficiario *" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Grid.Column="0" Text="{Binding IdentificacionBeneficiarioBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Identificación del beneficiario *" />
-                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
-                              Command="{Binding BuscarBeneficiarioCommand}"
-                              AutomationProperties.Name="Buscar beneficiario" />
-                    </Grid>
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenPersonaBeneficiario}" TextWrapping="Wrap" />
-                    </Border>
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorBeneficiario}"
+                                                       AutomationProperties.Name="Buscar beneficiario por nombre, cédula o RUC" />
+                    <ui:FAProgressRing IsActive="{Binding BuscandoBeneficiario}" IsVisible="{Binding BuscandoBeneficiario}" Width="20" Height="20" HorizontalAlignment="Left" AutomationProperties.Name="Búsqueda en curso" AutomationProperties.LiveSetting="Polite" />
+                    <prim:TextoResumenLinea Text="{Binding ResumenPersonaBeneficiario}"
+                                           IsVisible="{Binding ResumenPersonaBeneficiario, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Proveedor vinculado (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenProveedorPago}" TextWrapping="Wrap" />
-                    </Border>
+                    <prim:TextoResumenLinea Text="{Binding ResumenProveedorPago}" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Nombre del beneficiario *" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioNombre}" AutomationProperties.Name="Nombre del beneficiario *"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CodigoCuentaPago}" AutomationProperties.Name="Código cuenta contable (opcional)"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Nombre del beneficiario *" Texto="{Binding BeneficiarioNombre}" />
+                  <form:CampoTexto Etiqueta="Código cuenta contable (opcional)" Texto="{Binding CodigoCuentaPago}" />
                   </diseno:GrillaCamposAdaptativa>
                       <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
                       <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Documento soporte *" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoSoportePago}" AutomationProperties.Name="Documento soporte *"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Documento soporte *" Texto="{Binding DocumentoSoportePago}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud doble firma (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenSolicitudAprobacionPago}" TextWrapping="Wrap" />
-                    </Border>
+                    <prim:TextoResumenLinea Text="{Binding ResumenSolicitudAprobacionPago}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Aprobador (opcional)" Classes="etiqueta-campo" />
@@ -87,13 +65,11 @@
                               AutomationProperties.Name="Aprobador de orden de pago (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <StackPanel Spacing="4">
-                  <TextBlock x:Name="EtiquetaConceptoPago" Text="Concepto del pago *" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding ConceptoPago}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoPago}" />
-                </StackPanel>
+                <form:CampoTexto Etiqueta="Concepto del pago *" Texto="{Binding ConceptoPago}" />
+                <TextBlock Text="{Binding AvisoOrdenPago}" TextWrapping="Wrap" />
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar orden de pago"
                         Command="{Binding RegistrarOrdenPagoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenOrdenPago}" TextWrapping="Wrap"
+                <prim:TextoResumenLinea Text="{Binding ResumenOrdenPago}" AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenOrdenPago, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
@@ -108,60 +84,32 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno de caja" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoIngreso}" TextWrapping="Wrap" />
-                    </Border>
+                    <prim:TextoResumenLinea Text="{Binding ResumenTurnoIngreso}" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Monto recibido (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoIngresoTexto}" PlaceholderText="0.00" AutomationProperties.Name="Monto recibido (USD)"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Monto recibido (USD)" Texto="{Binding MontoIngresoTexto}" Marcador="0.00" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Persona que entrega *" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Grid.Column="0" Text="{Binding IdentificacionPersonaEntregaBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Identificación de persona que entrega *" />
-                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
-                              Command="{Binding BuscarPersonaEntregaCommand}"
-                              AutomationProperties.Name="Buscar persona que entrega" />
-                    </Grid>
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenPersonaEntrega}" TextWrapping="Wrap" />
-                    </Border>
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorPersonaEntrega}"
+                                                       AutomationProperties.Name="Buscar persona que entrega por nombre, cédula o RUC" />
+                    <ui:FAProgressRing IsActive="{Binding BuscandoPersonaEntrega}" IsVisible="{Binding BuscandoPersonaEntrega}" Width="20" Height="20" HorizontalAlignment="Left" AutomationProperties.Name="Búsqueda en curso" AutomationProperties.LiveSetting="Polite" />
+                    <prim:TextoResumenLinea Text="{Binding ResumenPersonaEntrega}"
+                                           IsVisible="{Binding ResumenPersonaEntrega, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Socio (cédula / RUC, opcional)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Grid.Column="0" Text="{Binding IdentificacionSocioIngresoBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Cédula o RUC del socio (opcional)" />
-                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
-                              Command="{Binding BuscarSocioIngresoCommand}"
-                              AutomationProperties.Name="Buscar socio" />
-                    </Grid>
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenSocioIngreso}" TextWrapping="Wrap" />
-                    </Border>
+                    <TextBlock Text="Socio (opcional)" Classes="etiqueta-campo" />
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocioIngreso}" AutomationProperties.Name="Buscar socio para el ingreso" />
+                    <TextBlock Text="{Binding AvisoSocioIngreso}" TextWrapping="Wrap" />
+                    <prim:TextoResumenLinea Text="{Binding ResumenSocioIngreso}" />
                   </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Nombre de quien entrega *" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding QuienEntregaNombre}" AutomationProperties.Name="Nombre de quien entrega *"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CodigoCuentaIngreso}" AutomationProperties.Name="Código cuenta contable (opcional)"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Nombre de quien entrega *" Texto="{Binding QuienEntregaNombre}" />
+                  <form:CampoTexto Etiqueta="Código cuenta contable (opcional)" Texto="{Binding CodigoCuentaIngreso}" />
                   </diseno:GrillaCamposAdaptativa>
                       <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
                       <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoSoporteIngreso}" AutomationProperties.Name="Documento soporte"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Documento soporte" Texto="{Binding DocumentoSoporteIngreso}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud doble firma (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenSolicitudAprobacionIngreso}" TextWrapping="Wrap" />
-                    </Border>
+                    <prim:TextoResumenLinea Text="{Binding ResumenSolicitudAprobacionIngreso}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Aprobador (opcional)" Classes="etiqueta-campo" />
@@ -174,34 +122,27 @@
                   </diseno:GrillaCamposAdaptativa>
                       <TextBlock Text="Licitud de fondos (si aplica)" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
                       <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioFinalLicitud}" AutomationProperties.Name="Beneficiario final (licitud, si aplica)"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Beneficiario final (licitud, si aplica)" Texto="{Binding BeneficiarioFinalLicitud}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Origen y destino de fondos (licitud)" Classes="etiqueta-campo" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                      <TextBox Text="{Binding OrigenFondosLicitud}" PlaceholderText="Origen" AutomationProperties.Name="Origen"/>
-                      <TextBox Grid.Column="1" Text="{Binding DestinoFondosLicitud}" PlaceholderText="Destino" AutomationProperties.Name="Destino"/>
+                      <form:CampoTexto Etiqueta="Origen" Texto="{Binding OrigenFondosLicitud}" />
+                      <form:CampoTexto Grid.Column="1" Etiqueta="Destino" Texto="{Binding DestinoFondosLicitud}" />
                     </Grid>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Forma y archivo licitud (opcional)" Classes="etiqueta-campo" />
                     <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
-                      <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch" AutomationProperties.Name="Forma de licitud (opcional)"/>
-                      <Border Grid.Column="1" Classes="resumen-operacion">
-                        <TextBlock Text="{Binding ResumenArchivoLicitud}" TextWrapping="Wrap" />
-                      </Border>
+                      <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitudEtiqueta}" HorizontalAlignment="Stretch" AutomationProperties.Name="Forma de licitud (opcional)"/>
+                      <prim:TextoResumenLinea Grid.Column="1" Text="{Binding ResumenArchivoLicitud}" />
                     </Grid>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <StackPanel Spacing="4">
-                  <TextBlock x:Name="EtiquetaConceptoIngreso" Text="Concepto del ingreso" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding ConceptoIngreso}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoIngreso}" />
-                </StackPanel>
+                <form:CampoTexto Etiqueta="Concepto del ingreso" Texto="{Binding ConceptoIngreso}" />
+                <TextBlock Text="{Binding AvisoOrdenIngreso}" TextWrapping="Wrap" />
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar orden de ingreso"
                         Command="{Binding RegistrarOrdenIngresoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenOrdenIngreso}" TextWrapping="Wrap"
+                <prim:TextoResumenLinea Text="{Binding ResumenOrdenIngreso}" AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenOrdenIngreso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>

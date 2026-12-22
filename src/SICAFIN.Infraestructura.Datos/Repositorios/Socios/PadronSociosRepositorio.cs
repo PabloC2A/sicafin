@@ -10,8 +10,10 @@ public sealed class PadronSociosRepositorio : IPadronSociosRepositorio
         WITH padron AS (
             SELECT s.socio_id AS SocioId, p.persona_id AS PersonaId, s.numero_socio AS NumeroSocio,
                    p.tipo_identificacion AS TipoIdentificacion, p.identificacion AS Identificacion,
-                   CASE WHEN p.tipo_persona = 'J' THEN p.razon_social
-                        ELSE trim(p.nombres || ' ' || coalesce(p.apellidos, '')) END AS NombreCompleto,
+                   CAST(CASE WHEN p.tipo_persona = 'J' THEN p.razon_social
+                             ELSE trim(p.nombres || ' ' || coalesce(p.apellidos, '')) END AS TEXT) AS NombreCompleto,
+                   CAST(CASE WHEN p.tipo_persona = 'J' THEN p.razon_social
+                             ELSE trim(coalesce(p.apellidos, '') || ' ' || p.nombres) END AS TEXT) AS NombreInvertido,
                    s.estado AS Estado, s.fecha_ingreso AS FechaIngreso
             FROM per_socio s
             INNER JOIN per_persona p ON p.persona_id = s.persona_id
@@ -19,9 +21,10 @@ public sealed class PadronSociosRepositorio : IPadronSociosRepositorio
         filtrado AS (
             SELECT * FROM padron
             WHERE (@estado = '' OR Estado = @estado)
-              AND (@busqueda = '' OR instr(lower(NombreCompleto), lower(@busqueda)) > 0
-                   OR instr(lower(Identificacion), lower(@busqueda)) > 0
-                   OR instr(lower(NumeroSocio), lower(@busqueda)) > 0)
+              AND (@busqueda = '' OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NombreCompleto, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NombreInvertido, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(Identificacion, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NumeroSocio, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0)
         )
 
         """;
@@ -37,12 +40,12 @@ public sealed class PadronSociosRepositorio : IPadronSociosRepositorio
 
     private const string SqlPagina = BasePadron + """
         SELECT SocioId, PersonaId, NumeroSocio, TipoIdentificacion, Identificacion, NombreCompleto, Estado, FechaIngreso,
-               coalesce((SELECT c.valor FROM per_persona_contacto c
-                         WHERE c.persona_id = f.PersonaId AND c.tipo = 'EMAIL' AND c.principal = 1
-                         ORDER BY c.contacto_id LIMIT 1), '') AS CorreoPrincipal,
-               coalesce((SELECT c.valor FROM per_persona_contacto c
-                         WHERE c.persona_id = f.PersonaId AND c.tipo = 'CELULAR' AND c.principal = 1
-                         ORDER BY c.contacto_id LIMIT 1), '') AS TelefonoPrincipal
+               CAST(coalesce((SELECT c.valor FROM per_persona_contacto c
+                              WHERE c.persona_id = f.PersonaId AND c.tipo = 'EMAIL' AND c.principal = 1
+                              ORDER BY c.contacto_id LIMIT 1), '') AS TEXT) AS CorreoPrincipal,
+               CAST(coalesce((SELECT c.valor FROM per_persona_contacto c
+                              WHERE c.persona_id = f.PersonaId AND c.tipo = 'CELULAR' AND c.principal = 1
+                              ORDER BY c.contacto_id LIMIT 1), '') AS TEXT) AS TelefonoPrincipal
         FROM filtrado f
         ORDER BY NombreCompleto COLLATE NOCASE, NumeroSocio, SocioId
         LIMIT @limite OFFSET @salto;
@@ -61,8 +64,39 @@ public sealed class PadronSociosRepositorio : IPadronSociosRepositorio
         };
         var conteo = await transaccion.Conexion.QuerySingleAsync<ConteoPadronSocios>(
             new CommandDefinition(SqlConteo, parametros, transaccion.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
-        var filas = await transaccion.Conexion.QueryAsync<FilaPadronSocios>(
+        if (conteo.TotalRegistros == 0)
+        {
+            return new PaginaPadronSocios([], conteo);
+        }
+
+        var filas = await transaccion.Conexion.QueryAsync<FilaPadronDb>(
             new CommandDefinition(SqlPagina, parametros, transaccion.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
-        return new PaginaPadronSocios(filas.AsList(), conteo);
+        return new PaginaPadronSocios([.. filas.Select(static f => f.ToModelo())], conteo);
+    }
+
+    private sealed class FilaPadronDb
+    {
+        public string SocioId { get; init; } = string.Empty;
+        public string PersonaId { get; init; } = string.Empty;
+        public string NumeroSocio { get; init; } = string.Empty;
+        public string TipoIdentificacion { get; init; } = string.Empty;
+        public string Identificacion { get; init; } = string.Empty;
+        public string NombreCompleto { get; init; } = string.Empty;
+        public string Estado { get; init; } = string.Empty;
+        public string FechaIngreso { get; init; } = string.Empty;
+        public string CorreoPrincipal { get; init; } = string.Empty;
+        public string TelefonoPrincipal { get; init; } = string.Empty;
+
+        public FilaPadronSocios ToModelo() => new(
+            SocioId,
+            PersonaId,
+            NumeroSocio,
+            TipoIdentificacion,
+            Identificacion,
+            NombreCompleto,
+            Estado,
+            FechaIngreso,
+            CorreoPrincipal,
+            TelefonoPrincipal);
     }
 }

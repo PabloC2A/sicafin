@@ -593,7 +593,34 @@ message ResolverSolicitudAutorizacionExternaRespuesta {
 }
 
 // Contrato gRPC del módulo Originación de crédito.
+message ListarCreditoYSolicitudesPeticion {
+  string busqueda = 1;
+  string estado = 2;
+  int32 pagina = 3;
+  int32 tamano_pagina = 4;
+  bool solicitudes = 5;
+}
+
+message FilaCreditoYSolicitud {
+  string credito_id = 1;
+  string solicitud_id = 2;
+  string numero_operacion = 3;
+  string nombre_socio = 4;
+  string identificacion_enmascarada = 5;
+  string estado = 6;
+  int64 monto_centavos = 7;
+}
+
+message ListarCreditoYSolicitudesRespuesta {
+  bool exito = 1;
+  sicafin.comun.v1.Error error = 2;
+  repeated FilaCreditoYSolicitud filas = 3;
+  int64 total_registros = 4;
+  map<string, int64> conteos_por_estado = 5;
+}
+
 service ServicioCredito {
+  rpc ListarCreditoYSolicitudes (ListarCreditoYSolicitudesPeticion) returns (ListarCreditoYSolicitudesRespuesta);
   rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
   rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);
   rpc AdjuntarDocumento (AdjuntarDocumentoSolicitud) returns (AdjuntarDocumentoRespuesta);

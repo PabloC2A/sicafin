@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -1280,7 +1280,7 @@ public sealed class CicloCreditoYEquivalenciaEsquemaPruebas : BaseDePrueba
         protected override string PeerCore => "ipv4:127.0.0.1:50000";
         protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(1);
         protected override Grpc.Core.Metadata RequestHeadersCore { get; } = [];
-        protected override CancellationToken CancellationTokenCore => CancellationToken.None;
+        protected override CancellationToken CancellationTokenCore => TestContext.Current.CancellationToken;
         protected override Grpc.Core.Metadata ResponseTrailersCore { get; } = [];
         protected override Grpc.Core.Status StatusCore { get; set; }
         protected override Grpc.Core.WriteOptions? WriteOptionsCore { get; set; }

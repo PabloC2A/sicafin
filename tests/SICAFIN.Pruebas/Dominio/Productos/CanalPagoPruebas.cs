@@ -13,7 +13,7 @@ public sealed class CanalPagoPruebas
     [Trait("Criterio", "SCRUM-65/CA-1")]
     public void CanalPago_CrearConIdentificadorYCodigoValidos_ConservaDatos()
     {
-        var canalId = Guid.NewGuid();
+        var canalId = Guid.CreateVersion7();
 
         var resultado = CanalPago.Crear(canalId, "VENTANILLA");
 
@@ -30,7 +30,7 @@ public sealed class CanalPagoPruebas
     {
         var resultado = caso == 0
             ? CanalPago.Crear(Guid.Empty, "VENTANILLA")
-            : CanalPago.Crear(Guid.NewGuid(), " ");
+            : CanalPago.Crear(Guid.CreateVersion7(), " ");
 
         Assert.True(resultado.EsFallo);
         Assert.Equal(TipoError.Funcional, resultado.Error.Tipo);
@@ -44,8 +44,8 @@ public sealed class CanalPagoPruebas
     public void OrdenImputacion_CrearConComponenteYPosicionNoNegativa_ConservaProductoYCanal(
         ComponentePago componente)
     {
-        var productoId = Guid.NewGuid();
-        var canalId = Guid.NewGuid();
+        var productoId = Guid.CreateVersion7();
+        var canalId = Guid.CreateVersion7();
 
         var resultado = OrdenImputacion.Crear(productoId, canalId, componente, 0);
 
@@ -61,13 +61,13 @@ public sealed class CanalPagoPruebas
     public void OrdenImputacion_CrearConDatosInvalidos_Rechaza()
     {
         var sinProducto = OrdenImputacion.Crear(
-            Guid.Empty, Guid.NewGuid(), ComponentePago.Mora, 0);
+            Guid.Empty, Guid.CreateVersion7(), ComponentePago.Mora, 0);
         var sinCanal = OrdenImputacion.Crear(
-            Guid.NewGuid(), Guid.Empty, ComponentePago.Mora, 0);
+            Guid.CreateVersion7(), Guid.Empty, ComponentePago.Mora, 0);
         var ordenNegativo = OrdenImputacion.Crear(
-            Guid.NewGuid(), Guid.NewGuid(), ComponentePago.Mora, -1);
+            Guid.CreateVersion7(), Guid.CreateVersion7(), ComponentePago.Mora, -1);
         var componenteDesconocido = OrdenImputacion.Crear(
-            Guid.NewGuid(), Guid.NewGuid(), (ComponentePago)999, 0);
+            Guid.CreateVersion7(), Guid.CreateVersion7(), (ComponentePago)999, 0);
 
         Assert.True(sinProducto.EsFallo);
         Assert.True(sinCanal.EsFallo);

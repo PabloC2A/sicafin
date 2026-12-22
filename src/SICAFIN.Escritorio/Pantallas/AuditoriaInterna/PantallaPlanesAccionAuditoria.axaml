@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaPlanesAccionAuditoria"
              x:DataType="pan:PantallaPlanesAccionAuditoriaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Planes de acción y seguimiento"
                                RutaNavegacion="Inicio › Institución › Auditoría interna › Planes de acción y seguimiento"
@@ -16,11 +16,11 @@
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
             <Button Classes="boton-secundario" Content="Registrar seguimiento"
-                    Command="{Binding AbrirRegistrarSeguimientoCommand}" IsEnabled="{Binding PuedeEditar}" />
+                    Command="{Binding AbrirRegistrarSeguimientoCommand}" IsEnabled="{Binding PuedeEscribir}" />
             <Button Classes="boton-primario" Content="Comprometer plan"
-                    Command="{Binding AbrirComprometerPlanCommand}" IsEnabled="{Binding PuedeEditar}" />
+                    Command="{Binding AbrirComprometerPlanCommand}" IsEnabled="{Binding PuedeEscribir}" />
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
@@ -29,11 +29,7 @@
         <TextBlock Text="El servidor consulta planes de acción por identificador; ingrese el identificador del hallazgo o del plan para operar."
                    TextWrapping="Wrap" />
       </Border>
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Consultar plan por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -50,7 +46,11 @@
                                  IsVisible="{Binding ResumenPlan, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <SelectableTextBlock Text="{Binding ResumenSeguimiento}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenSeguimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <tablas:TablaTexto DataContext="{Binding TablaSeguimientos}" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12" IsVisible="{Binding ResumenPlan, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <Border Classes="resumen-operacion"><StackPanel Spacing="4"><TextBlock Text="Seguimientos" Classes="texto-secundario" /><TextBlock Text="{Binding TotalSeguimientos}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+                  <Border Classes="resumen-operacion"><StackPanel Spacing="4"><TextBlock Text="Evidencias" Classes="texto-secundario" /><TextBlock Text="{Binding TotalEvidencias}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+                </diseno:GrillaCamposAdaptativa>
+                <pan:TablaSeguimientosAuditoria DataContext="{Binding TablaSeguimientos}" />
           </StackPanel>
         </Border>
       </StackPanel>

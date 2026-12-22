@@ -93,7 +93,7 @@ public sealed partial class ServicioRegistrarSesionYResolucionesPruebas
                 CertificadoCaInterna = certCa,
                 HuellaSpkiCaSha256 = huellaSpki,
             });
-            var clienteAnonimo = canalSinSesion.Cliente<ClientePruebaGobierno>();
+            var clienteAnonimo = canalSinSesion.ClienteConFabrica(static invocador => new ClientePruebaGobierno(invocador));
 
             var reqSinSesion = CrearMensajeContrato("Gobierno.RegistrarSesionSolicitud",
                 ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
@@ -117,7 +117,7 @@ public sealed partial class ServicioRegistrarSesionYResolucionesPruebas
             });
             aplicacion.Services.GetRequiredService<ValidadorSesion>().RegistrarActividad(escenario.SesionActasId);
             canalAutenticado.EstablecerSesion(tokenActas);
-            var cliente = canalAutenticado.Cliente<ClientePruebaGobierno>();
+            var cliente = canalAutenticado.ClienteConFabrica(static invocador => new ClientePruebaGobierno(invocador));
 
             var respOrgano = await cliente.RegistrarOrganoAsync(
                 CrearMensajeContrato("Gobierno.RegistrarOrganoSolicitud",

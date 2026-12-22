@@ -69,18 +69,29 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     /// <summary>Tipo de resultado seleccionado por la operación.</summary>
     protected TipoNotificacion TipoMensaje => _tipoMensaje;
 
+    /// <summary>Tipo del resultado vigente para clasificar avisos visibles.</summary>
+    public TipoNotificacion TipoMensajeActual => _tipoMensaje;
+
     internal event Action<PantallaEscrituraViewModel, AvisoPantalla>? AvisoEmitido;
+
+    internal event Action<PantallaEscrituraViewModel, AvisoPantalla>? ErrorDeVistaEmitido;
 
     internal void PublicarAviso(TipoNotificacion tipo, string? mensaje, string? codigo = null)
     {
-        _tipoMensaje = tipo;
-        SetProperty(ref _mensaje, mensaje, nameof(Mensaje));
-        OnPropertyChanged(nameof(MensajeErrorActual));
-        OnPropertyChanged(nameof(MensajeInformativoActual));
+        ActualizarAvisoEnVista(tipo, mensaje);
         if (!string.IsNullOrWhiteSpace(mensaje))
         {
             AvisoEmitido?.Invoke(this, new AvisoPantalla(tipo, mensaje, codigo));
         }
+    }
+
+    private void ActualizarAvisoEnVista(TipoNotificacion tipo, string? mensaje)
+    {
+        _tipoMensaje = tipo;
+        SetProperty(ref _mensaje, mensaje, nameof(Mensaje));
+        OnPropertyChanged(nameof(TipoMensajeActual));
+        OnPropertyChanged(nameof(MensajeErrorActual));
+        OnPropertyChanged(nameof(MensajeInformativoActual));
     }
 
     /// <summary>Indica que se está enviando o verificando.</summary>
@@ -127,7 +138,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     [NotifyPropertyChangedFor(nameof(PuedeEditar))]
     public partial bool CapturaHabilitada { get; private set; }
 
-    /// <summary>Indica si los controles de captura pueden editarse.</summary>
+    /// <summary>Indica si la captura está habilitada y la pantalla no está ocupada; no evalúa el modo de solo lectura.</summary>
     public virtual bool PuedeEditar => CapturaHabilitada && !Ocupado;
 
     /// <inheritdoc />
@@ -208,7 +219,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     }
 
     [RelayCommand]
-    private void CerrarFormularioFlotante()
+    protected void CerrarFormularioFlotante()
     {
         if (!Ocupado)
         {
@@ -227,7 +238,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     }
 
     /// <summary>Actualiza la pantalla cuando el servidor confirma una operación mediante consulta de estado.</summary>
-    protected virtual Task AlConfirmarVerificacionAsync(CancellationToken ct) => Task.CompletedTask;
+    protected virtual Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct) => Task.CompletedTask;
 
     /// <summary>Envía una operación con un identificador fijo y verifica su estado si el resultado es incierto.</summary>
     protected async Task EjecutarEscrituraAsync<T>(
@@ -286,7 +297,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
                 MostrarResultado(resultado.Valor?.Verificacion, resultado.CodigoError, resultado.Mensaje);
                 if (resultado.Valor?.Verificacion is not null)
                 {
-                    await AlConfirmarVerificacionAsync(ct);
+                    await AlConfirmarVerificacionAsync(captura.Nombre, ct);
                 }
             }
         }
@@ -362,7 +373,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         Func<bool> tieneResultadosPrevios,
         string mensajeErrorPorDefecto,
         CancellationToken ct,
-        string? mensajeConfirmacionPrevio = null)
+        string? mensajeConfirmacionPrevio = null,
+        bool limpiarAnteCualquierFallo = false,
+        Action<string>? mostrarErrorEnVista = null)
         where TRespuesta : class
     {
         if (!puedeConsultar() || Volatile.Read(ref _liberado) != 0)
@@ -389,11 +402,11 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
                 NotificarFalloConsulta(
                     error?.Codigo,
                     error?.Mensaje,
-                    accesoDenegado: false,
+                    debeLimpiar: limpiarAnteCualquierFallo,
                     limpiarEnAccesoDenegado,
                     tieneResultadosPrevios,
                     mensajeErrorPorDefecto,
-                    mensajeConfirmacionPrevio);
+                    mensajeConfirmacionPrevio, mostrarErrorEnVista);
                 return;
             }
 
@@ -408,11 +421,11 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
                 NotificarFalloConsulta(
                     error.Trailers.GetValue("codigo-error"),
                     null,
-                    accesoDenegado,
+                    accesoDenegado || limpiarAnteCualquierFallo,
                     limpiarEnAccesoDenegado,
                     tieneResultadosPrevios,
                     mensajeErrorPorDefecto,
-                    mensajeConfirmacionPrevio);
+                    mensajeConfirmacionPrevio, mostrarErrorEnVista);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -449,23 +462,28 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
 
     private void ActualizarOcupado() => Ocupado = _escrituraActiva || _consultando || _cargandoArchivo;
 
+    protected static bool EsErrorAcceso(string? codigo) =>
+        codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA" or "E-SEG-PERMISO" or "E-SEG-PERMISO-DENEGADO" or "E-SEG-DENEGADO";
+
     private void NotificarFalloConsulta(
         string? codigo,
         string? mensaje,
-        bool accesoDenegado,
+        bool debeLimpiar,
         Action limpiarEnAccesoDenegado,
         Func<bool> tieneResultadosPrevios,
         string mensajeErrorPorDefecto,
-        string? mensajeConfirmacionPrevio)
+        string? mensajeConfirmacionPrevio,
+        Action<string>? mostrarErrorEnVista)
     {
         ConsultaFallida = true;
-        if (accesoDenegado || codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-PERMISO" or "E-SEG-SESION")
+        var limpiar = debeLimpiar || EsErrorAcceso(codigo);
+        if (limpiar)
         {
             limpiarEnAccesoDenegado();
         }
 
         var detalle = string.IsNullOrWhiteSpace(mensaje) ? mensajeErrorPorDefecto : mensaje;
-        if (tieneResultadosPrevios())
+        if (!limpiar && tieneResultadosPrevios())
         {
             detalle += " Se conservan los resultados anteriores.";
         }
@@ -475,7 +493,17 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             detalle = $"{mensajeConfirmacionPrevio} {detalle}";
         }
 
-        PublicarAviso(TipoNotificacion.Error, detalle, codigo);
+        if (mostrarErrorEnVista is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, detalle, codigo);
+        }
+        else
+        {
+            mostrarErrorEnVista(detalle);
+            ActualizarAvisoEnVista(TipoNotificacion.Error, detalle);
+            ErrorDeVistaEmitido?.Invoke(this, new AvisoPantalla(TipoNotificacion.Error, detalle, codigo));
+        }
+
         NotificarErrorSesion(codigo);
     }
 
@@ -641,7 +669,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
                 MostrarResultado(resultado.Valor, resultado.CodigoError, resultado.Mensaje);
                 if (resultado.Valor is not null)
                 {
-                    await AlConfirmarVerificacionAsync(ct);
+                    await AlConfirmarVerificacionAsync(operacion.Nombre, ct);
                 }
             }
         }
@@ -680,8 +708,12 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         LimpiarFormulario();
         PublicarAviso(TipoNotificacion.Exito, string.IsNullOrWhiteSpace(confirmacion.RegistroId)
             ? "El servidor confirmó la operación."
-            : $"El servidor confirmó la operación. Identificador del registro: {confirmacion.RegistroId}");
+            : MensajeRegistroConfirmado(confirmacion.RegistroId));
     }
+
+    /// <summary>Presenta la referencia del registro confirmado de acuerdo con la pantalla.</summary>
+    protected virtual string MensajeRegistroConfirmado(string registroId) =>
+        $"El servidor confirmó la operación. Identificador del registro: {registroId}";
 
     /// <summary>Notifica al shell un error de sesión.</summary>
     protected void NotificarErrorSesion(string? codigo) => ErrorSesion?.Invoke(codigo);

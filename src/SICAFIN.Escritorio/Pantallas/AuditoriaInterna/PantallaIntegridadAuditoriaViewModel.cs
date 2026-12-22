@@ -12,17 +12,30 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Verificación criptográfica de bitácora, sellos y documentos digitales.</summary>
 public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOperativaViewModel, IPantalla
 {
+    private readonly Dictionary<string, string> _evidencia = new(StringComparer.Ordinal);
+    private bool _seleccionandoDocumento;
+
     public PantallaIntegridadAuditoriaViewModel(CanalServicio canal) : base(canal)
     {
-        TablaDocumentos.FilaSeleccionada += fila =>
-        {
-            if (!string.IsNullOrWhiteSpace(fila.Id))
-            {
-                ArchivoIdsTexto = fila.Id;
-                ResumenArchivoSeleccionado = fila.C2;
-            }
-        };
+        TablaDocumentos.FilaSeleccionada += SeleccionarDocumento;
+        TablaSellos.FilaSeleccionada += SeleccionarEvidencia;
+        TablaInconsistencias.FilaSeleccionada += SeleccionarEvidencia;
     }
+
+    private void SeleccionarDocumento(FilaTexto fila)
+    {
+        if (!string.IsNullOrWhiteSpace(fila.Id))
+        {
+            _seleccionandoDocumento = true;
+            try { ArchivoIdsTexto = fila.Id; }
+            finally { _seleccionandoDocumento = false; }
+            ResumenArchivoSeleccionado = fila.C2;
+            SeleccionarEvidencia(fila);
+        }
+    }
+
+    private void SeleccionarEvidencia(FilaTexto fila) =>
+        DetalleEvidencia = fila.Id is not null && _evidencia.TryGetValue(fila.Id, out var detalle) ? detalle : string.Empty;
 
     /// <inheritdoc />
     public string Titulo => "Verificación de bitácora y documentos";
@@ -48,13 +61,17 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
     [ObservableProperty] public partial string TamanoMuestraTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial bool VerificarSellos { get; set; } = true;
     [ObservableProperty] public partial string ResumenDictamen { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string DetalleEvidencia { get; private set; } = string.Empty;
+    public int TotalSellos => TablaSellos.Paginador.TotalRegistros;
+    public int TotalDocumentos => TablaDocumentos.Paginador.TotalRegistros;
+    public int TotalInconsistencias => TablaInconsistencias.Paginador.TotalRegistros;
 
     [RelayCommand]
     private Task VerificarIntegridadAsync(CancellationToken ct)
     {
         if (!FormatosOperativos.TryParseUuidLista(ArchivoIdsTexto, opcional: true, out var archivos))
         {
-            AvisarError("Uno o más identificador de archivo no son válidos.");
+            AvisarError("Uno o más identificadores de archivo no son válidos.");
             return Task.CompletedTask;
         }
 
@@ -97,22 +114,48 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
             solicitud.TamanoMuestraDocumentos = muestra;
         }
 
+        if (solicitud.HasEventoDesde && solicitud.HasEventoHasta && solicitud.EventoDesde > solicitud.EventoHasta)
+        {
+            AvisarError("El evento inicial no puede ser posterior al final.");
+            return Task.CompletedTask;
+        }
+
         return LeerAsync(
-            token => Cliente.VerificarBitacoraYDocumentosAsync(solicitud, deadline: Plazo(30), cancellationToken: token),
+            token =>
+            {
+                LimpiarResultados();
+                return Cliente.VerificarBitacoraYDocumentosAsync(solicitud, deadline: Plazo(30), cancellationToken: token);
+            },
             static r => r.Exito && r.Dictamen is not null,
             static r => r.Error,
             r =>
             {
                 var d = r.Dictamen;
+                _evidencia.Clear();
+                foreach (var sello in d.Sellos)
+                {
+                    _evidencia[sello.SelloId] = $"Sello {FormatosOperativos.FormatearReferencia(sello.SelloId)} · Eventos {sello.EventoDesde}–{sello.EventoHasta}\n"
+                        + $"Raíz esperada: {sello.HashRaizEsperado}\nRaíz calculada: {sello.HashRaizCalculado}\n{sello.Motivo}";
+                }
+                foreach (var doc in d.Documentos)
+                {
+                    _evidencia[doc.ArchivoId] = $"{doc.Nombre} · {FormatosOperativos.FormatearReferencia(doc.ArchivoId)}\n"
+                        + $"Huella esperada: {doc.HuellaEsperada}\nHuella calculada: {doc.HuellaCalculada}\n"
+                        + $"Tamaño esperado: {doc.TamanoEsperadoBytes} bytes · Calculado: {(doc.HasTamanoCalculadoBytes ? doc.TamanoCalculadoBytes.ToString(CultureInfo.InvariantCulture) : "No disponible")}\n{doc.Motivo}";
+                }
+                foreach (var inc in d.InconsistenciasCadena)
+                {
+                    _evidencia[inc.EventoId.ToString(CultureInfo.InvariantCulture)] = $"Evento {inc.EventoId}: {inc.Motivo}";
+                }
                 TablaSellos.Cargar(d.Sellos.Select(s => new FilaTexto(
-                    s.SelloId,
+                    FormatosOperativos.FormatearReferencia(s.SelloId),
                     FechaVisible.Formatear(s.Fecha),
                     s.CantidadEventos.ToString(CultureInfo.InvariantCulture),
                     s.Integro ? "Sí" : "No",
                     s.Motivo,
                     s.SelloId)));
                 TablaDocumentos.Cargar(d.Documentos.Select(doc => new FilaTexto(
-                    doc.ArchivoId,
+                    FormatosOperativos.FormatearReferencia(doc.ArchivoId),
                     doc.Nombre,
                     doc.ExisteEnDisco ? "Existe" : "Falta",
                     doc.Integro ? "Sí" : "No",
@@ -120,7 +163,8 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
                     doc.ArchivoId)));
                 TablaInconsistencias.Cargar(d.InconsistenciasCadena.Select(inc => new FilaTexto(
                     inc.EventoId.ToString(CultureInfo.InvariantCulture),
-                    inc.Motivo)));
+                    inc.Motivo, Id: inc.EventoId.ToString(CultureInfo.InvariantCulture))));
+                NotificarTotales();
                 ResumenDictamen =
                     $"Dictamen: {(d.EsIntegro ? "ÍNTEGRO" : "CON NOVEDADES")} · Cadena: {(d.CadenaBitacoraIntegra ? "Íntegra" : "Rota")} · " +
                     $"Sellos: {(d.SellosIntegros ? "Íntegros" : "Con diferencias")} ({d.CantidadSellosVerificados}) · " +
@@ -135,11 +179,32 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
 
     private void LimpiarResultados()
     {
+        _evidencia.Clear();
+        DetalleEvidencia = string.Empty;
         TablaSellos.Limpiar();
         TablaDocumentos.Limpiar();
         TablaInconsistencias.Limpiar();
         ResumenDictamen = string.Empty;
+        NotificarTotales();
     }
+
+    private void NotificarTotales()
+    {
+        OnPropertyChanged(nameof(TotalSellos));
+        OnPropertyChanged(nameof(TotalDocumentos));
+        OnPropertyChanged(nameof(TotalInconsistencias));
+    }
+
+    private void InvalidarParametros()
+    {
+        CancelarConsultaActiva(VerificarIntegridadCommand);
+        LimpiarResultados();
+    }
+
+    partial void OnEventoDesdeTextoChanged(string value) => InvalidarParametros();
+    partial void OnEventoHastaTextoChanged(string value) => InvalidarParametros();
+    partial void OnTamanoMuestraTextoChanged(string value) => InvalidarParametros();
+    partial void OnVerificarSellosChanged(bool value) => InvalidarParametros();
 
     protected override void AlCambiarUsuario()
     {
@@ -150,6 +215,9 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
     protected override void AlLiberar()
     {
         CancelarConsultaActiva(VerificarIntegridadCommand);
+        TablaDocumentos.FilaSeleccionada -= SeleccionarDocumento;
+        TablaSellos.FilaSeleccionada -= SeleccionarEvidencia;
+        TablaInconsistencias.FilaSeleccionada -= SeleccionarEvidencia;
         base.AlLiberar();
     }
 
@@ -180,6 +248,10 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
 
     partial void OnArchivoIdsTextoChanged(string value)
     {
+        if (!_seleccionandoDocumento)
+        {
+            InvalidarParametros();
+        }
         if (value != TablaDocumentos.Seleccionada?.Id)
         {
             ResumenArchivoSeleccionado = string.Empty;

@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
+             x:Class="SICAFIN.Escritorio.Controles.BuscadorCreditoPredictivo"
+             x:DataType="controles:BuscadorCreditoPredictivo">
+  <controles:EntradaPredictivaCredito x:Name="Entrada"
+                                      Classes="buscador-credito"
+                                      AutomationProperties.Name="Buscar operación o socio"
+                                      PlaceholderText="Operación o socio"
+                                      MinimumPrefixLength="2"
+                                      MinimumPopulateDelay="0:0:0.250"
+                                      FilterMode="None"
+                                      Text="{Binding $parent[controles:BuscadorCreditoPredictivo].Modelo.Texto, Mode=TwoWay}"
+                                      IsTextCompletionEnabled="False">
+    <controles:EntradaPredictivaCredito.ValueMemberBinding>
+      <Binding Path="Etiqueta" x:DataType="controles:OpcionBusquedaCredito" />
+    </controles:EntradaPredictivaCredito.ValueMemberBinding>
+    <controles:EntradaPredictivaCredito.ItemTemplate>
+      <DataTemplate x:DataType="controles:OpcionBusquedaCredito">
+        <StackPanel Margin="0,3" Spacing="2">
+          <TextBlock Text="{Binding Etiqueta}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding IdentificacionEnmascarada}" Classes="texto-secundario" />
+          <TextBlock Text="{Binding Estado}" Classes="texto-secundario" />
+        </StackPanel>
+      </DataTemplate>
+    </controles:EntradaPredictivaCredito.ItemTemplate>
+  </controles:EntradaPredictivaCredito>
+</UserControl>

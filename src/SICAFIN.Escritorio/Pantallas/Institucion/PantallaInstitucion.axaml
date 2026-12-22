@@ -1,38 +1,33 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaInstitucion"
              x:DataType="pan:PantallaInstitucionViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Institución y oficina"
                                RutaNavegacion="Inicio › Administración › Organización › Institución y oficina"
-                               Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja.">
-        <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button x:Name="BotonConsultarEncabezado"
-                  Classes="boton-secundario"
-                  Content="Consultar al servidor"
-                  Command="{Binding ConsultarCommand}"
-                  IsVisible="{Binding Consultado}"
-                  IsEnabled="{Binding PuedeConsultar}" />
-        </diseno:EncabezadoPagina.AccionesAdicionales>
-      </diseno:EncabezadoPagina>
+                               Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja."
+                               ComandoRecargar="{Binding ConsultarCommand}"
+                               EstaRecargando="{Binding Consultando}" />
 
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Consultando}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}"
-                             TextWrapping="Wrap"
-                             Foreground="{DynamicResource ColorTextoPrimario}"
-                             FontSize="{DynamicResource TamanoTextoDenso}"
-                             AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing IsActive="{Binding Consultando}" IsVisible="{Binding Consultando}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
+
+      <ui:FAInfoBar IsOpen="{Binding HayErrorConsultaInstitucional}" IsClosable="False" Severity="Error"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding ErrorConsultaInstitucional}" TextWrapping="Wrap" />
+        <ui:FAInfoBar.ActionButton>
+          <Button Content="Reintentar" Command="{Binding ConsultarCommand}" IsEnabled="{Binding PuedeConsultar}" />
+        </ui:FAInfoBar.ActionButton>
+      </ui:FAInfoBar>
 
       <StackPanel Spacing="16" HorizontalAlignment="Stretch">
         <prim:EstadoVacio IsVisible="{Binding !Consultado}"
@@ -45,15 +40,24 @@
 
         <StackPanel Spacing="16" IsVisible="{Binding Consultado}">
           <Border Classes="tarjeta" IsVisible="{Binding Configurada}">
-            <StackPanel Spacing="10">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0"
-                           Text="Configuración registrada"
-                           Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2"
-                           VerticalAlignment="Center" />
-                <prim:InsigniaEstado Grid.Column="1" Texto="Configurada" Tipo="aprobada" />
-              </Grid>
-              <SelectableTextBlock Text="{Binding ResumenInstitucion}" Classes="texto-cuerpo" TextWrapping="Wrap" />
+            <StackPanel Spacing="12">
+              <TextBlock Text="Ficha institucional" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3"
+                                             ColumnSpacing="16" RowSpacing="12">
+                <StackPanel Spacing="2"><TextBlock Text="Denominación" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding Denominacion}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="RUC" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding Ruc}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TipoEntidad.Texto}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Resolución SEPS" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding ResolucionSeps}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Estado jurídico" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding EstadoJuridico.Texto}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Regularización" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding EstadoRegularizacion.Texto}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Oficina" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TextoOficinaFicha}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Código SEPS de oficina" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TextoCodigoSepsOficinaFicha}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Vínculo vigente" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TextoVinculoVigenteFicha}" TextWrapping="Wrap" /></StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+              <WrapPanel>
+                <Button Content="Editar oficina" Classes="boton-secundario" Command="{Binding AbrirOficinaCommand}" IsEnabled="{Binding PuedeEditarOficina}" Margin="0,0,8,0" />
+                <Button Content="Cambiar vínculo" Classes="boton-secundario" Command="{Binding AbrirCambioVinculoCommand}" IsEnabled="{Binding PuedeCambiarVinculo}" />
+              </WrapPanel>
             </StackPanel>
           </Border>
 
@@ -172,7 +176,7 @@
             </StackPanel>
           </Border>
 
-          <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+          <Border x:Name="CapturaOficinaInicial" Classes="tarjeta" IsVisible="{Binding !Configurada}" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="12">
               <TextBlock Text="Oficina única" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
               <TextBlock Text="Actualice la ubicación y los datos de la oficina de la caja."
@@ -214,16 +218,10 @@
                 </StackPanel>
               </diseno:GrillaCamposAdaptativa>
               <CheckBox Content="Exhibe la autorización en la oficina" IsChecked="{Binding ExhibeAutorizacion}" />
-              <Button Classes="boton-secundario"
-                      Content="Guardar cambios de oficina"
-                      Command="{Binding ActualizarOficinaCommand}"
-                      IsVisible="{Binding Configurada}"
-                      IsEnabled="{Binding PuedeEditarOficina}"
-                      HorizontalAlignment="Right" />
             </StackPanel>
           </Border>
 
-          <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+          <Border x:Name="CapturaVinculo" Classes="tarjeta" IsVisible="{Binding MostrarFormularioVinculo}" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="12">
               <TextBlock Text="Vínculo común" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
               <TextBlock Text="Registre el nuevo vínculo y la fecha de cierre del anterior."
@@ -262,6 +260,8 @@
                               AutomationProperties.LabeledBy="{Binding #EtiquetaCierreVinculo}" />
                 </StackPanel>
               </diseno:GrillaCamposAdaptativa>
+              <Button x:Name="CancelarCambioVinculo" Classes="boton-secundario" Content="Cancelar cambio"
+                      Command="{Binding CancelarCambioVinculoCommand}" IsVisible="{Binding MostrarCambioVinculo}" HorizontalAlignment="Right" />
               <Button Classes="boton-secundario"
                       Content="Registrar cambio de vínculo"
                       Command="{Binding CambiarVinculoCommand}"
@@ -281,7 +281,38 @@
           <Border Classes="tarjeta" IsVisible="{Binding Configurada}">
             <StackPanel Spacing="8">
               <TextBlock Text="Historial de vínculos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-              <SelectableTextBlock Text="{Binding MensajeHistorial}" Classes="texto-cuerpo" TextWrapping="Wrap" />
+              <TextBlock Text="Sin vínculos registrados." IsVisible="{Binding !TieneHistorial}" />
+              <tablas:TablaEstandar AnchoMinimoContenido="700" IsVisible="{Binding TieneHistorial}">
+                <tablas:TablaEstandar.Encabezado>
+                  <Grid ColumnDefinitions="160,*,160,110,110" ColumnSpacing="8">
+                    <TextBlock Text="TIPO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="1" Text="ENTIDAD" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="2" Text="DOCUMENTO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="DESDE" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="4" Text="HASTA" Classes="encabezado-lista-entidad" />
+                  </Grid>
+                </tablas:TablaEstandar.Encabezado>
+                <tablas:TablaEstandar.Filas>
+                  <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorHistorial.Elementos}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:VinculoInstitucionalVisible">
+                        <Border Classes="fila-datos">
+                          <Grid ColumnDefinitions="160,*,160,110,110" ColumnSpacing="8">
+                            <SelectableTextBlock Text="{Binding Tipo}" TextWrapping="Wrap" />
+                            <SelectableTextBlock Grid.Column="1" Text="{Binding Entidad}" TextWrapping="Wrap" />
+                            <SelectableTextBlock Grid.Column="2" Text="{Binding Documento}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="3" Text="{Binding Desde}" />
+                            <TextBlock Grid.Column="4" Text="{Binding Hasta}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </tablas:TablaEstandar.Filas>
+                <tablas:TablaEstandar.Pie>
+                  <tablas:PaginacionControl DataContext="{Binding PaginadorHistorial}" />
+                </tablas:TablaEstandar.Pie>
+              </tablas:TablaEstandar>
             </StackPanel>
           </Border>
         </StackPanel>

@@ -1,4 +1,4 @@
-using FsCheck.Xunit;
+﻿using FsCheck.Xunit;
 using SICAFIN.Dominio.Aportaciones;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Fondos;

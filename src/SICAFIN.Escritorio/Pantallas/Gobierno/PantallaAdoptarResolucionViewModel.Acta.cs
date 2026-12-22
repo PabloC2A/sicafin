@@ -19,6 +19,12 @@ public sealed partial class PantallaAdoptarResolucionViewModel
     internal void ConectarSelector(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar) =>
         _seleccionar = seleccionar;
 
+    internal void DesconectarSelector()
+    {
+        _seleccionar = null;
+        ElegirActaCommand.Cancel();
+    }
+
     [RelayCommand]
     private async Task ElegirActaAsync(CancellationToken ct)
     {
@@ -37,7 +43,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
         Ocupado = true;
         try
         {
-            await seleccionar((nombre, flujo, token) => version == _versionAdjunto && usuario == UsuarioActualId
+            await seleccionar((nombre, flujo, token) => !ct.IsCancellationRequested && version == _versionAdjunto && usuario == UsuarioActualId
                 ? CargarActaAsync(nombre, flujo, token) : Task.CompletedTask, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

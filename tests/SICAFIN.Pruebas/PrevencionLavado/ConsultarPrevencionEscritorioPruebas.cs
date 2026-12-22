@@ -10,6 +10,42 @@ namespace SICAFIN.Pruebas.PrevencionLavado;
 public sealed class ConsultarPrevencionEscritorioPruebas
 {
     [Fact]
+    public Task CatalogosCarganAlAbrirSinConsultarManualmente() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransportePrevencion();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.MantenerListasFactoresYSenalesDeAlerta);
+            using var canal = sesion.ConstruirCanal();
+            using var listas = sesion.PrepararPantalla(new PantallaListasControlViewModel(canal));
+            using var factores = sesion.PrepararPantalla(new PantallaFactoresRiesgoViewModel(canal));
+            using var senales = sesion.PrepararPantalla(new PantallaSenalesAlertaViewModel(canal));
+
+            async Task AbrirAsync(PantallaCatalogoPrevencionViewModel modelo, Func<bool> tieneFilas)
+            {
+                var cargado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                modelo.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(modelo.Ocupado) && !modelo.Ocupado && tieneFilas())
+                    {
+                        cargado.TrySetResult();
+                    }
+                };
+                modelo.NotificarApertura();
+                await cargado.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                modelo.NotificarApertura();
+            }
+
+            await AbrirAsync(listas, () => listas.PaginadorListas.Elementos.Count > 0);
+            await AbrirAsync(factores, () => factores.PaginadorFactores.Elementos.Count > 0);
+            await AbrirAsync(senales, () => senales.PaginadorSenales.Elementos.Count > 0);
+            Assert.Equal(3, transporte.Solicitudes.Count);
+            Assert.Equal(8, listas.PaginadorListas.Elementos.Count);
+            Assert.Equal(8, factores.PaginadorFactores.Elementos.Count);
+            Assert.Equal(8, senales.PaginadorSenales.Elementos.Count);
+        });
+
+    [Fact]
     public Task PantallasPrevencion_ConsultanServidorYPaginanOchoPorHoja() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {

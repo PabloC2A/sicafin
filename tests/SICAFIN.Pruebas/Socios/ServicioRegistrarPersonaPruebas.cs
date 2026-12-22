@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -33,7 +34,7 @@ public sealed class ServicioRegistrarPersonaPruebas
             acceso.Contrasenia = "ClaveSintetica";
             await acceso.IniciarSesionCommand.ExecuteAsync(null);
             Assert.True(modelo.EstaAutenticado, acceso.MensajeError);
-            var pantalla = modelo.Pantallas.SingleOrDefault(p => p.GetType().Name == "PantallaSociosViewModel");
+            var pantalla = modelo.Pantallas.SingleOrDefault(p => p.GetType().Name == "PantallaFichaSocioViewModel");
             Assert.Equal(visible, pantalla is not null);
             if (pantalla is null)
             {
@@ -46,7 +47,12 @@ public sealed class ServicioRegistrarPersonaPruebas
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
-                Assert.Contains(ventana.GetVisualDescendants(), v => v.GetType().Name == "PantallaSocios");
+                Assert.Contains(ventana.GetVisualDescendants(), v => v.GetType().Name == "PantallaFichaSocio");
+                var vista = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaFichaSocio>());
+                var socios = Assert.IsType<PantallaFichaSocioViewModel>(vista.DataContext);
+                await BuscarFichaAsync(socios, "0901020305");
+                socios.AbrirNuevoContactoCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
                 var valor = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(),
                     c => c.PlaceholderText == "Número o correo electrónico");
                 Assert.Equal(200, valor.MaxLength);
@@ -62,16 +68,12 @@ public sealed class ServicioRegistrarPersonaPruebas
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using var composicion = new Composicion(new Transporte("SECRETARIO", true));
-            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaFichaSocioViewModel>());
             composicion.Canal.EstablecerSesion("sesion-sintetica");
-            pantalla.TipoIdentificacion = pantalla.TiposIdentificacion.Single(t => t.Codigo == "C");
-            pantalla.Identificacion = "0901020305";
-            await pantalla.BuscarCommand.ExecuteAsync(null);
+            await BuscarFichaAsync(pantalla, "0901020305");
             Assert.Equal("Elena Socia", pantalla.NombrePersona);
             VerContacto(pantalla, "intacto", "0990000000");
-            pantalla.Identificacion = "0901020313";
-            Assert.False(pantalla.HayPersona);
-            await pantalla.BuscarCommand.ExecuteAsync(null);
+            await BuscarFichaAsync(pantalla, "0901020313");
             Assert.False(pantalla.HayPersona);
             Assert.Equal("No encontramos una persona con esa identificación.", pantalla.Mensaje);
         });
@@ -82,14 +84,12 @@ public sealed class ServicioRegistrarPersonaPruebas
         {
             using var transporte = new Transporte("SECRETARIO", true);
             using var composicion = new Composicion(transporte);
-            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaFichaSocioViewModel>());
             composicion.Canal.EstablecerSesion("sesion-sintetica");
-            pantalla.TipoIdentificacion = pantalla.TiposIdentificacion.Single(t => t.Codigo == "C");
-            pantalla.Identificacion = "0901020305";
-            await pantalla.BuscarCommand.ExecuteAsync(null);
+            await BuscarFichaAsync(pantalla, "0901020305");
             Assert.Equal("Elena Socia", pantalla.NombrePersona);
             Assert.Equal(2, Contactos(pantalla).Length);
-            typeof(PantallaSociosViewModel).GetProperty("ContactoSeleccionado")!.SetValue(pantalla, Contactos(pantalla)[0]);
+            typeof(PantallaFichaSocioViewModel).GetProperty("ContactoSeleccionado")!.SetValue(pantalla, Contactos(pantalla)[0]);
             pantalla.Valor = "nuevo@ejemplo.ec";
             pantalla.Principal = true;
             await pantalla.GuardarContactoCommand.ExecuteAsync(null);
@@ -105,8 +105,7 @@ public sealed class ServicioRegistrarPersonaPruebas
             Assert.Equal(3, Contactos(pantalla).Length);
             VerContacto(pantalla, "nuevo", "022000001");
             Assert.Equal(3, transporte.Consultas);
-            pantalla.Identificacion = "0901020313";
-            await pantalla.BuscarCommand.ExecuteAsync(null);
+            await BuscarFichaAsync(pantalla, "0901020313");
             Assert.False(pantalla.HayPersona);
             Assert.Equal("No encontramos una persona con esa identificación.", pantalla.Mensaje);
         });
@@ -118,13 +117,11 @@ public sealed class ServicioRegistrarPersonaPruebas
         {
             using var transporte = new Transporte("SECRETARIO", true) { PerderRespuesta = true };
             using var composicion = new Composicion(transporte, new OpcionesCanalServicio { MaximoIntentosEscritura = 1 });
-            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            var pantalla = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaFichaSocioViewModel>());
             composicion.Canal.EstablecerSesion("sesion-sintetica");
             var usuario = Guid.CreateVersion7();
             pantalla.CambiarUsuario(usuario);
-            pantalla.TipoIdentificacion = pantalla.TiposIdentificacion.Single(t => t.Codigo == "C");
-            pantalla.Identificacion = "0901020305";
-            await pantalla.BuscarCommand.ExecuteAsync(null);
+            await BuscarFichaAsync(pantalla, "0901020305");
             pantalla.TipoContacto = pantalla.TiposContacto.Single(t => t.Codigo == "FIJO");
             pantalla.Valor = "022000001";
 
@@ -237,7 +234,7 @@ public sealed class ServicioRegistrarPersonaPruebas
                 if (escenario == "documento")
                 {
                     Assert.True(editor.IsEffectivelyVisible);
-                    Assert.False(pantalla.HayPersona);
+                    Assert.Null(pantalla.Persona);
                     Assert.Equal("Cédula inválida — verifique el número", pantalla.Mensaje);
                     return;
                 }
@@ -405,11 +402,14 @@ public sealed class ServicioRegistrarPersonaPruebas
     private static void Asignar(IMessage mensaje, string campo, object valor) =>
         mensaje.Descriptor.FindFieldByName(campo).Accessor.SetValue(mensaje, valor);
 
-    private static IMessage[] Contactos(PantallaSociosViewModel pantalla) =>
-        Leer<IList>((IMessage)typeof(PantallaSociosViewModel).GetProperty("Persona")!.GetValue(pantalla)!, "contactos")
+    private static Task BuscarFichaAsync(PantallaFichaSocioViewModel pantalla, string identificacion) =>
+        pantalla.Buscador.SeleccionarAsync(new OpcionBusquedaSocio("", "", "", "C", identificacion, "", ""));
+
+    private static IMessage[] Contactos(PantallaFichaSocioViewModel pantalla) =>
+        Leer<IList>((IMessage)typeof(PantallaFichaSocioViewModel).GetProperty("Persona")!.GetValue(pantalla)!, "contactos")
             .Cast<IMessage>().ToArray();
 
-    private static void VerContacto(PantallaSociosViewModel pantalla, string id, string valor) =>
+    private static void VerContacto(PantallaFichaSocioViewModel pantalla, string id, string valor) =>
         Assert.Equal(valor, Leer<string>(Assert.Single(Contactos(pantalla), c => Leer<string>(c, "contacto_id") == id), "valor"));
 
     private static HttpResponseMessage Responder(IMessage mensaje, bool perdida = false)

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -9,20 +9,24 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PanelFijarPoliticaRiesgo"
              x:DataType="pan:FormularioFijarPoliticaRiesgo">
   <dialogos:DialogoFormulario Classes="formulario-lateral"
-                              Titulo="Fijar política de riesgo o cumplimiento"
+                              Titulo="Registrar política o regla"
                               Subtitulo="Registre una banda de calificación, política de provisión o regla de cumplimiento."
-                              TextoAceptar="Fijar política"
+                              TextoAceptar="Guardar política"
                               ComandoAceptar="{Binding Pantalla.FijarPoliticaCommand}"
                               ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
                               MensajeError="{Binding Pantalla.MensajeErrorActual}"
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <StackPanel Spacing="4" IsVisible="{Binding Pantalla.Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding Pantalla.Referencias.Aviso}" TextWrapping="Wrap" />
+          <Button Classes="boton-secundario" Content="Recargar catálogos" Command="{Binding Pantalla.Referencias.RecargarCommand}" />
+        </StackPanel>
         <TextBlock Text="Tipo y resolución" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaTipoElemento" Text="Tipo de elemento *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedItem="{Binding Pantalla.TipoElemento}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de elemento"/>
+            <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedValue="{Binding Pantalla.TipoElemento, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionRegulacion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de elemento"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
@@ -47,18 +51,16 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo activo *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Pantalla.TiposActivo}" SelectedItem="{Binding Pantalla.BandaTipoActivo}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo activo"/>
+                <ComboBox ItemsSource="{Binding Pantalla.ActivosBanda}" SelectedValue="{Binding Pantalla.BandaTipoActivo, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo activo"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Segmento (CARTERA)" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding Pantalla.ResumenBandaSegmento}" TextWrapping="Wrap" />
-                </Border>
+                <ComboBox ItemsSource="{Binding Pantalla.Referencias.Segmentos}" SelectedValue="{Binding Pantalla.BandaSegmentoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Segmentos" />
               </StackPanel>
               <form:CampoTexto Etiqueta="Categoría (A1..E) *" Texto="{Binding Pantalla.BandaCategoria}" />
               <StackPanel Spacing="4">
                 <TextBlock Text="Método *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Pantalla.MetodosCalificacion}" SelectedItem="{Binding Pantalla.BandaMetodo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Método"/>
+                <ComboBox ItemsSource="{Binding Pantalla.MetodosCalificacion}" SelectedValue="{Binding Pantalla.BandaMetodo, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionRegulacion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Método"/>
               </StackPanel>
               <form:CampoTexto Etiqueta="Días desde (opcional)" Texto="{Binding Pantalla.BandaDiasDesdeTexto}" />
               <form:CampoTexto Etiqueta="Días hasta (opcional)" Texto="{Binding Pantalla.BandaDiasHastaTexto}" />
@@ -79,9 +81,7 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Banda de calificación *" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding Pantalla.ResumenProvMatriz}" TextWrapping="Wrap" />
-                </Border>
+                <ComboBox ItemsSource="{Binding Pantalla.Referencias.Matrices}" SelectedValue="{Binding Pantalla.ProvMatrizId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Matrices" />
               </StackPanel>
               <form:CampoTexto Etiqueta="% provisión *" Texto="{Binding Pantalla.ProvPctTexto}" />
               <StackPanel Spacing="4">
@@ -111,22 +111,20 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Grupo de caja (opcional)" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding Pantalla.ResumenReglaGrupo}" TextWrapping="Wrap" />
-                </Border>
+                <ComboBox ItemsSource="{Binding Pantalla.Referencias.Grupos}" SelectedValue="{Binding Pantalla.ReglaGrupoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Grupos" />
               </StackPanel>
               <form:CampoTexto Etiqueta="Código regla *" Texto="{Binding Pantalla.ReglaCodigo}" />
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaTipoControl" Text="Tipo control *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Pantalla.TiposControl}" SelectedItem="{Binding Pantalla.ReglaTipoControl}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo control"/>
+                <ComboBox ItemsSource="{Binding Pantalla.TiposControl}" SelectedValue="{Binding Pantalla.ReglaTipoControl, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionRegulacion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo control"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaMomento" Text="Momento *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Pantalla.Momentos}" SelectedItem="{Binding Pantalla.ReglaMomento}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Momento"/>
+                <ComboBox ItemsSource="{Binding Pantalla.Momentos}" SelectedValue="{Binding Pantalla.ReglaMomento, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionRegulacion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Momento"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaSeveridad" Text="Severidad *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Pantalla.Severidades}" SelectedItem="{Binding Pantalla.ReglaSeveridad}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Severidad"/>
+                <ComboBox ItemsSource="{Binding Pantalla.Severidades}" SelectedValue="{Binding Pantalla.ReglaSeveridad, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionRegulacion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Severidad"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <form:CampoTexto Etiqueta="Descripción *" Texto="{Binding Pantalla.ReglaDescripcion}" />

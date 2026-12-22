@@ -1,10 +1,12 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Credito;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
@@ -44,10 +46,21 @@ public sealed record FilaCuotaAmortizacionTabla(
     string Estado);
 
 /// <summary>Comité de crédito, concesión con tabla de amortización, desembolso y anulación.</summary>
-public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio canal)
-    : PantallaConConfirmacionViewModel(canal), IPantalla
+public sealed partial class PantallaComiteYDesembolsoViewModel
+    : PantallaConConfirmacionViewModel, IPantalla
 {
     private readonly List<FilaCuotaAmortizacionTabla> _cuotas = [];
+    private string? _textoGaranteConfirmado;
+
+    /// <summary>Inicializa la pantalla con su buscador predictivo de garantes.</summary>
+    public PantallaComiteYDesembolsoViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorGarante = new BuscadorSocioPredictivoViewModel(canal, SeleccionarGaranteAsync, BuscarTextoGaranteAsync);
+        BuscadorGarante.PropertyChanged += AlCambiarTextoGarante;
+    }
+
+    /// <summary>Buscador predictivo del socio garante propuesto.</summary>
+    public BuscadorSocioPredictivoViewModel BuscadorGarante { get; }
 
     /// <inheritdoc />
     public string Titulo => "Comité, concesión y desembolso";
@@ -254,7 +267,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         ? $"Garante listo: {g.NombreCompleto} ({g.Identificacion})"
         : !string.IsNullOrWhiteSpace(SocioGarantePropuestoId)
             ? "Socio garante listo para agregar."
-            : "Busque un socio garante por cédula o RUC.";
+            : string.Empty;
 
     partial void OnSesionComiteSeleccionadaChanged(OpcionSesionOrganoCatalogo? value)
     {
@@ -372,15 +385,72 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         }
     }
 
+    private void AlCambiarTextoGarante(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        if (!string.Equals(BuscadorGarante.Texto, _textoGaranteConfirmado, StringComparison.Ordinal))
+        {
+            _textoGaranteConfirmado = null;
+            IdentificacionGaranteBusqueda = BuscadorGarante.Texto;
+            GaranteEncontrado = null;
+            SocioGarantePropuestoId = string.Empty;
+        }
+    }
+
+    private Task SeleccionarGaranteAsync(OpcionBusquedaSocio opcion)
+    {
+        if (!PuedeEditar || string.IsNullOrWhiteSpace(opcion.SocioId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _textoGaranteConfirmado = opcion.Identificacion;
+        BuscadorGarante.Texto = opcion.Identificacion;
+        IdentificacionGaranteBusqueda = opcion.Identificacion;
+        GaranteEncontrado = new SocioRapidoEncontrado(
+            opcion.PersonaId,
+            opcion.NombreCompleto,
+            opcion.Identificacion,
+            string.Empty,
+            opcion.SocioId,
+            opcion.NumeroSocio,
+            opcion.Estado);
+        SocioGarantePropuestoId = opcion.SocioId;
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoGaranteAsync(string texto)
+    {
+        IdentificacionGaranteBusqueda = texto;
+        if (string.IsNullOrWhiteSpace(texto) || !PuedeEditar)
+        {
+            GaranteEncontrado = null;
+            SocioGarantePropuestoId = string.Empty;
+            return Task.CompletedTask;
+        }
+
+        return BuscarGaranteCommand.ExecuteAsync(null);
+    }
+
     [RelayCommand]
     private async Task BuscarGaranteAsync(CancellationToken ct)
     {
         var entrada = IdentificacionGaranteBusqueda.Trim();
+        if (entrada.Length == 0)
+        {
+            return;
+        }
+
         var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
         var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
         GaranteEncontrado = socio;
         if (socio is null)
         {
+            SocioGarantePropuestoId = string.Empty;
             PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró el socio garante.");
             return;
         }
@@ -411,7 +481,41 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         ResumenCuentaDesembolso = resumen;
     }
 
-    partial void OnSolicitudComiteIdChanged(string value) => ResumenPresentacionComite = string.Empty;
+    private string? _solicitudPresentada;
+
+    partial void OnSolicitudComiteIdChanged(string value)
+    {
+        _solicitudPresentada = null;
+        ResumenPresentacionComite = ResumenResolucionComite = string.Empty;
+        CancelarConfirmacion();
+    }
+
+    public void AplicarSolicitud(string solicitudId)
+    {
+        if (!FormatosOperativos.TryParseUuid(solicitudId, out var id))
+        {
+            return;
+        }
+        SolicitudComiteId = SolicitudConcesionId = id.ToString("D");
+        if (PuedeComite)
+        {
+            IndicePestana = 0;
+        }
+        else if (PuedeConceder)
+        {
+            IndicePestana = 1;
+        }
+    }
+
+    public void AplicarCredito(string creditoId)
+    {
+        if (!FormatosOperativos.TryParseUuid(creditoId, out var id))
+        {
+            return;
+        }
+        CreditoDesembolsoId = id.ToString("D");
+        IndicePestana = 2;
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -473,13 +577,18 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             r =>
             {
                 var p = r.Presentacion!;
+                if (!string.Equals(SolicitudComiteId, solTexto, StringComparison.Ordinal))
+                {
+                    return;
+                }
+                _solicitudPresentada = solTexto;
                 Canal.Operativo.UltimaSolicitudCreditoId = p.SolicitudId;
-                ResumenPresentacionComite = $"{p.TipoOrgano} · Firmas requeridas: {p.FirmasRequeridas} · "
-                    + $"Monto {FormatosOperativos.FormatearDolares(p.MontoCentavos)} · Riesgo {p.RiesgoEvaluado} · "
-                    + $"Recomendación {p.RecomendacionAnalisis} · Expediente completo: {(p.ExpedienteCompleto ? "Sí" : "No")} · "
+                ResumenPresentacionComite = $"{(p.TipoOrgano == "COMITE_CREDITO" ? "Comité de crédito" : "Órgano resolutor")} · Firmas requeridas: {p.FirmasRequeridas} · "
+                    + $"Monto {FormatosOperativos.FormatearDolares(p.MontoCentavos)} · Riesgo {p.RiesgoEvaluado.Replace('_', ' ').ToLowerInvariant()} · "
+                    + $"Recomendación {EstadoListadoCredito.EtiquetaRecomendacion(p.RecomendacionAnalisis)} · Expediente completo: {(p.ExpedienteCompleto ? "Sí" : "No")} · "
                     + $"Sobreendeudado: {(p.Sobreendeudado ? "Sí" : "No")} · Vinculado: {(p.SocioVinculado ? "Sí" : "No")}";
             },
-            () => ResumenPresentacionComite = string.Empty,
+            () => { _solicitudPresentada = null; ResumenPresentacionComite = string.Empty; },
             static () => false,
             "No se pudo presentar la solicitud al comité.",
             ct);
@@ -536,6 +645,12 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             return Task.CompletedTask;
         }
 
+        if (_solicitudPresentada != solicitudId.ToString("D"))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Presente la solicitud actual al comité antes de resolverla.");
+            return Task.CompletedTask;
+        }
+
         var solicitud = new ResolverSolicitudEnComiteSolicitud
         {
             SolicitudId = solicitudId.ToString("D"),
@@ -562,7 +677,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             };
         }
 
-        return EjecutarEscrituraAsync(
+        Task Enviar(CancellationToken tokenConfirmacion) => EjecutarEscrituraAsync(
             "D5.ResolverSolicitudEnComite",
             async (id, token) =>
             {
@@ -577,11 +692,20 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
                 var res = r.Resolucion!;
                 Canal.Operativo.UltimaSolicitudCreditoId = res.SolicitudId;
                 SolicitudConcesionId = res.SolicitudId;
-                ResumenResolucionComite = $"Resolución {res.NumeroResolucion} ({res.EstadoSolicitud}) · A favor {res.VotosFavor} · "
+                ResumenResolucionComite = $"Resolución {res.NumeroResolucion} ({EstadoListadoCredito.DesdeCodigo(res.EstadoSolicitud).Etiqueta}) · A favor {res.VotosFavor} · "
                     + $"En contra {res.VotosContra} · Abstenciones {res.Abstenciones}";
-                PublicarAviso(TipoNotificacion.Exito, $"Resolución de comité registrada: {res.EstadoSolicitud}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Resolución de comité registrada: {EstadoListadoCredito.DesdeCodigo(res.EstadoSolicitud).Etiqueta}.");
             },
-            ct);
+            tokenConfirmacion);
+
+        PrepararConfirmacion(
+            "Confirmar resolución de comité",
+            "Revise la solicitud y los votos antes de registrar la resolución.",
+            $"Solicitud: {FormatosOperativos.ReferenciaCortaUuid(solicitud.SolicitudId)}\nSesión: {FormatosOperativos.ReferenciaCortaUuid(solicitud.SesionId)}\nResolución: {solicitud.NumeroResolucion}\nVotos: {solicitud.Votos.Count}",
+            "Confirmar resolución",
+            Enviar,
+            () => PuedeComite && _solicitudPresentada == solicitud.SolicitudId && SolicitudComiteId == solicitud.SolicitudId);
+        return Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -622,18 +746,27 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             {
                 Canal.Operativo.UltimaSolicitudCreditoId = r.SolicitudId;
                 SolicitudConcesionId = r.SolicitudId;
-                ResumenResolucionComite = $"Resolución por autorización externa ({r.EstadoSolicitud}) · Autorización {r.AutorizacionExternaId}"
+                ResumenResolucionComite = $"Resolución por autorización externa ({EstadoListadoCredito.DesdeCodigo(r.EstadoSolicitud).Etiqueta}) · Autorización {FormatosOperativos.ReferenciaCortaUuid(r.AutorizacionExternaId)}"
                     + (string.IsNullOrWhiteSpace(r.Observacion) ? "." : $" · {r.Observacion}.");
-                PublicarAviso(TipoNotificacion.Exito, $"Resolución por autorización externa registrada: {r.EstadoSolicitud}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Resolución por autorización externa registrada: {EstadoListadoCredito.DesdeCodigo(r.EstadoSolicitud).Etiqueta}.");
             },
             ct);
     }
 
     public sealed record OpcionAutorizacionExterna(string AutorizacionId, string Etiqueta);
 
-    protected override void AlCambiarUsuario() => base.AlCambiarUsuario();
+    protected override void AlCambiarUsuario()
+    {
+        _textoGaranteConfirmado = null;
+        BuscadorGarante.Texto = string.Empty;
+        base.AlCambiarUsuario();
+    }
 
-    protected override void AlLiberar() => base.AlLiberar();
+    protected override void AlLiberar()
+    {
+        BuscadorGarante.PropertyChanged -= AlCambiarTextoGarante;
+        base.AlLiberar();
+    }
 
     protected override void LimpiarFormulario()
     {
@@ -650,6 +783,8 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         SolicitudConcesionId = NumeroPagare = CustodioPagare = ParroquiaDestinoId = NumeroOperacion =
             ArchivoPagareId = FechaPrimerVencimiento = DestinoFinanciero = ActividadDestino =
             IdentificacionGaranteBusqueda = SocioGarantePropuestoId = PctBloqueoGaranteTexto = ResumenCreditoConcedido = string.Empty;
+        _textoGaranteConfirmado = null;
+        BuscadorGarante.Texto = string.Empty;
         GaranteEncontrado = null;
         SesionComiteSeleccionada = SesionesOrganoDisponibles.FirstOrDefault();
         ParroquiaDestinoSeleccionada = ParroquiasDisponibles.FirstOrDefault();

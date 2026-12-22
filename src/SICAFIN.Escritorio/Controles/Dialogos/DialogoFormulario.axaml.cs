@@ -2,7 +2,11 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Escritorio.Navegacion;
 
 namespace SICAFIN.Escritorio.Controles.Dialogos;
 
@@ -24,7 +28,7 @@ public sealed partial class DialogoFormulario : UserControl
     public static readonly StyledProperty<object?> ContenidoFormularioProperty =
         AvaloniaProperty.Register<DialogoFormulario, object?>(nameof(ContenidoFormulario));
 
-    /// <summary>Propiedad del mensaje de error visible bajo el encabezado.</summary>
+    /// <summary>Propiedad del mensaje de error publicado mediante notificación flotante.</summary>
     public static readonly StyledProperty<string> MensajeErrorProperty =
         AvaloniaProperty.Register<DialogoFormulario, string>(nameof(MensajeError), string.Empty);
 
@@ -77,6 +81,8 @@ public sealed partial class DialogoFormulario : UserControl
         AvaloniaProperty.Register<DialogoFormulario, object?>(nameof(AccionesAdicionales));
 
     private IAsyncRelayCommand? _comandoObservado;
+    private Button? _botonAceptar;
+    private string? _errorAntesDeAceptar;
     private bool _adjunto;
     private TopLevel? _anfitrion;
 
@@ -208,6 +214,11 @@ public sealed partial class DialogoFormulario : UserControl
             ObservarComando();
         }
 
+        if (change.Property == MensajeErrorProperty)
+        {
+            PublicarErrorActual();
+        }
+
         if (change.Property == SubtituloProperty
             || change.Property == MensajeErrorProperty
             || change.Property == OcupadoProperty
@@ -225,10 +236,17 @@ public sealed partial class DialogoFormulario : UserControl
         base.OnAttachedToVisualTree(e);
         _adjunto = true;
         ObservarComando();
+        _botonAceptar = this.FindControl<Button>("BotonAceptar");
+        if (_botonAceptar is not null)
+        {
+            _botonAceptar.Click += AlPulsarAceptar;
+        }
+
         _anfitrion = TopLevel.GetTopLevel(this);
         if (_anfitrion is not null)
         {
             _anfitrion.PropertyChanged += AnfitrionCambio;
+            PublicarErrorActual();
         }
 
         ActualizarAlturaScroll();
@@ -242,7 +260,14 @@ public sealed partial class DialogoFormulario : UserControl
             _comandoObservado.PropertyChanged -= ComandoCambio;
         }
 
+        if (_botonAceptar is not null)
+        {
+            _botonAceptar.Click -= AlPulsarAceptar;
+            _botonAceptar = null;
+        }
+
         _comandoObservado = null;
+        _errorAntesDeAceptar = null;
         _adjunto = false;
         if (_anfitrion is not null)
         {
@@ -251,6 +276,81 @@ public sealed partial class DialogoFormulario : UserControl
 
         _anfitrion = null;
         base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <inheritdoc />
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.Control
+            || _botonAceptar is not { IsEffectivelyVisible: true, IsEffectivelyEnabled: true, Command: { } comando } boton
+            || !comando.CanExecute(boton.CommandParameter))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        AlPulsarAceptar(boton, e);
+        comando.Execute(boton.CommandParameter);
+    }
+
+    private void AlPulsarAceptar(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Command: { } comando } boton || !comando.CanExecute(boton.CommandParameter)
+            || string.IsNullOrWhiteSpace(MensajeError))
+        {
+            return;
+        }
+
+        _errorAntesDeAceptar = MensajeError;
+        // Button ejecuta el comando después de emitir Click; compruebe el estado al terminar el evento.
+        Dispatcher.UIThread.Post(RepublicarErrorSiNoCambio);
+    }
+
+    private void RepublicarErrorSiNoCambio()
+    {
+        if (_comandoObservado?.IsRunning == true)
+        {
+            return;
+        }
+
+        var anterior = _errorAntesDeAceptar;
+        _errorAntesDeAceptar = null;
+        if (_adjunto && anterior is not null && string.Equals(MensajeError, anterior, StringComparison.Ordinal))
+        {
+            PublicarErrorActual();
+        }
+    }
+
+    private void PublicarErrorActual()
+    {
+        if (MensajeError is not { } mensaje || string.IsNullOrWhiteSpace(mensaje) || _anfitrion is not { } anfitrion)
+        {
+            return;
+        }
+
+        // El aviso de pantalla tiene prioridad porque puede incluir el código del servicio.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!ReferenceEquals(_anfitrion, anfitrion)
+                || !IsEffectivelyVisible
+                || !string.Equals(MensajeError, mensaje, StringComparison.Ordinal)
+                || anfitrion.DataContext is not MainWindowViewModel principal)
+            {
+                return;
+            }
+
+            string detalle = mensaje.Trim();
+            if (principal.HayNotificacionAbierta
+                && principal.EsNotificacionError
+                && (string.Equals(principal.MensajeNotificacion, detalle, StringComparison.Ordinal)
+                    || principal.MensajeNotificacion.StartsWith(detalle + " (", StringComparison.Ordinal)))
+            {
+                return;
+            }
+
+            principal.MostrarNotificacion(TipoNotificacion.Error, detalle);
+        });
     }
 
     private void AnfitrionCambio(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -290,6 +390,7 @@ public sealed partial class DialogoFormulario : UserControl
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(IAsyncRelayCommand.IsRunning))
         {
             ActualizarEstadoVisual();
+            RepublicarErrorSiNoCambio();
         }
     }
 
@@ -299,11 +400,6 @@ public sealed partial class DialogoFormulario : UserControl
         if (this.FindControl<EncabezadoDialogo>("EncabezadoPrincipal") is { } encabezado)
         {
             encabezado.IsEnabled = !procesando;
-        }
-
-        if (this.FindControl<Border>("AlertaError") is { } error)
-        {
-            error.IsVisible = !string.IsNullOrWhiteSpace(MensajeError);
         }
 
         if (this.FindControl<StackPanel>("FilaOcupado") is { } ocupado)

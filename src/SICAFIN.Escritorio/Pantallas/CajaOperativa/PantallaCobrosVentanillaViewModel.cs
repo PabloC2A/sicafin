@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.CajaOperativa;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
@@ -32,15 +33,59 @@ public sealed record FilaCargoSocioTabla(
     string Estado);
 
 /// <summary>Cobro de cuotas de crédito y cargos aprobados de socios desde ventanilla.</summary>
-public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscrituraViewModel, IPantalla
 {
+    public PantallaCobrosVentanillaViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorCredito = new BuscadorCreditoPredictivoViewModel(canal, SeleccionarCreditoAsync, alInvalidarSeleccion: InvalidarCreditoBuscado);
+        BuscadorSocioCargos = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioCargoAsync, BuscarSocioTextoAsync);
+        BuscadorSocioCargos.PropertyChanged += (_, cambio) =>
+        {
+            if (cambio.PropertyName == nameof(BuscadorSocioCargos.Texto))
+            {
+                BusquedaSocioCargos = BuscadorSocioCargos.Texto;
+            }
+        };
+        PropertyChanged += (_, cambio) =>
+        {
+            if (cambio.PropertyName is nameof(PuedeEditar) or nameof(PuedeCobrarCargo))
+            {
+                OnPropertyChanged(nameof(PuedeBuscarSocioCargos));
+            }
+        };
+    }
+
+    public BuscadorCreditoPredictivoViewModel BuscadorCredito { get; }
+
+    private Task SeleccionarCreditoAsync(OpcionBusquedaCredito credito)
+    {
+        if (!PuedeCobrarCuota)
+        {
+            return Task.CompletedTask;
+        }
+
+        InvalidarCreditoBuscado();
+        BusquedaCredito = credito.NumeroOperacion;
+        return BuscarCreditoCommand.ExecuteAsync(null);
+    }
+
+    private void InvalidarCreditoBuscado()
+    {
+        CancelarConsultaActiva(BuscarCreditoCommand);
+        BusquedaCredito = ResumenCredito = _creditoConsultado = string.Empty;
+        _creditoCargado = false;
+        _cuotas.Clear();
+        PaginadorCuotas.RefrescarFuente(_cuotas);
+    }
     private readonly List<FilaCuotaCobroTabla> _cuotas = [];
     private readonly List<FilaCargoSocioTabla> _cargos = [];
     private string _creditoConsultado = string.Empty;
     private string _socioConsultado = string.Empty;
     private bool _creditoCargado;
     private bool _cargosCargados;
+    private CancellationTokenSource? _consultaCargosCts;
+    private long _generacionCargos;
+    private bool _liberadoCargos;
 
     /// <inheritdoc />
     public string Titulo => "Cobros de cuotas y cargos";
@@ -57,6 +102,40 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
 
     public PaginadorLista<FilaCuotaCobroTabla> PaginadorCuotas { get; } = new(8);
     public PaginadorLista<FilaCargoSocioTabla> PaginadorCargos { get; } = new(8);
+    public BuscadorSocioPredictivoViewModel BuscadorSocioCargos { get; }
+    public bool PuedeBuscarSocioCargos => PuedeCobrarCargo && (PuedeEditar || CapturaHabilitada && _consultaCargosCts is not null);
+
+    private Task SeleccionarSocioCargoAsync(OpcionBusquedaSocio opcion) =>
+        BuscarCargosPorSocioAsync(opcion.SocioId.Length > 0 ? opcion.SocioId : opcion.PersonaId);
+
+    private Task BuscarSocioTextoAsync(string texto) =>
+        string.IsNullOrWhiteSpace(texto) ? LimpiarCargosSocioAsync(CancellationToken.None) : BuscarCargosPorSocioAsync(texto);
+
+    private Task BuscarCargosPorSocioAsync(string texto)
+    {
+        BusquedaSocioCargos = texto;
+        return BuscarCargosSocioAsync(CancellationToken.None);
+    }
+
+    partial void OnBusquedaSocioCargosChanged(string value)
+    {
+        if (_liberadoCargos)
+        {
+            return;
+        }
+        ++_generacionCargos;
+        CancelarBusquedaCargos();
+        _cargosCargados = false;
+        _socioConsultado = string.Empty;
+        Canal.Operativo.UltimoSocioId = string.Empty;
+        ResumenSocioCargos = string.Empty;
+        CargoSeleccionado = null;
+        CargoSocioId = MontoCargoTexto = string.Empty;
+        ResumenPagoCargo = string.Empty;
+        _cargos.Clear();
+        PaginadorCargos.RefrescarFuente(_cargos);
+    }
+
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeCobrarCuota { get; private set; } = true;
@@ -129,6 +208,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        PrecargarTurno();
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
         SupervisoresDisponibles.Clear();
         SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
@@ -189,6 +269,21 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
         return ConsultarCreditoInternoAsync(entrada, null, ct);
     }
 
+    /// <summary>Abre la pestaña de cuotas y consulta el crédito recibido desde el listado.</summary>
+    public void AplicarOperacionCredito(string numeroOperacion)
+    {
+        if (!PuedeCobrarCuota || string.IsNullOrWhiteSpace(numeroOperacion))
+        {
+            return;
+        }
+
+        IndicePestana = 0;
+        InvalidarCreditoBuscado();
+        BusquedaCredito = numeroOperacion.Trim();
+        BuscadorCredito.EstablecerTexto(BusquedaCredito);
+        BuscarCreditoCommand.Execute(null);
+    }
+
     [RelayCommand]
     private Task LimpiarCreditoAsync(CancellationToken ct)
     {
@@ -220,7 +315,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
             {
                 _creditoCargado = true;
                 _creditoConsultado = clave;
-                ResumenCredito = $"{r.NombreTitular} · Operación {r.NumeroOperacion} ({r.EstadoCredito}/{r.EstadoCartera}) · "
+                ResumenCredito = $"{r.NombreTitular} · Operación {r.NumeroOperacion} ({EstadoListadoCredito.DesdeCodigo(r.EstadoCredito).Etiqueta}) · "
                     + $"Días mora {r.DiasMora} · Total a pagar {FormatosOperativos.FormatearDolares(r.TotalAPagar?.Centavos ?? 0)}";
                 _cuotas.Clear();
                 _cuotas.AddRange(r.Cuotas.Select(static c => new FilaCuotaCobroTabla(
@@ -302,7 +397,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionCuotaId = r.SolicitudAprobacionId;
-                    ResumenPagoCuota = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenPagoCuota = "Pendiente de doble firma · Solicitud vinculada.";
                     PublicarAviso(TipoNotificacion.Advertencia, $"Cobro de cuota pendiente de doble firma ({r.SolicitudAprobacionId}).");
                     return;
                 }
@@ -330,7 +425,44 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
             return Task.CompletedTask;
         }
 
-        return ConsultarCargosInternoAsync(entrada, null, ct);
+        return EjecutarBusquedaCargosAsync(entrada, null, ct);
+    }
+
+    private async Task EjecutarBusquedaCargosAsync(string clave, string? mensaje, CancellationToken ct)
+    {
+        CancelarBusquedaCargos();
+        if (!PuedeEditar || !PuedeCobrarCargo)
+        {
+            return;
+        }
+
+        using var consulta = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _consultaCargosCts = consulta;
+        var generacion = ++_generacionCargos;
+        try
+        {
+            await ConsultarCargosInternoAsync(clave, mensaje, consulta.Token, generacion);
+        }
+        finally
+        {
+            if (ReferenceEquals(_consultaCargosCts, consulta))
+            {
+                _consultaCargosCts = null;
+                OnPropertyChanged(nameof(PuedeBuscarSocioCargos));
+            }
+        }
+    }
+
+    private void CancelarBusquedaCargos()
+    {
+        if (_consultaCargosCts is not { } consulta)
+        {
+            return;
+        }
+
+        _consultaCargosCts = null;
+        consulta.Cancel();
+        CancelarConsultaActiva();
     }
 
     [RelayCommand]
@@ -349,7 +481,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
         return Task.CompletedTask;
     }
 
-    private Task ConsultarCargosInternoAsync(string clave, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
+    private Task ConsultarCargosInternoAsync(string clave, string? mensajeConfirmacionPrevio, CancellationToken ct, long generacion = -1) =>
         EjecutarConsultaAsync(
             () => UsuarioActualId is not null && PuedeEditar && PuedeCobrarCargo,
             async token =>
@@ -376,15 +508,19 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
             static r => r.Error,
             r =>
             {
+                if (_liberadoCargos || ct.IsCancellationRequested || (generacion >= 0 && generacion != _generacionCargos))
+                {
+                    return;
+                }
                 _cargosCargados = true;
                 _socioConsultado = clave;
                 Canal.Operativo.UltimoSocioId = r.SocioId;
                 ResumenSocioCargos = $"{r.NombreTitular} · Socio {r.NumeroSocio} ({r.EstadoSocio}) · {r.Cargos.Count} cargo(s)";
                 CargoSeleccionado = null;
-        SupervisoresDisponibles.Clear();
-        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
-        SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
-        SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
+                SupervisoresDisponibles.Clear();
+                SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+                SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
+                SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
                 _cargos.Clear();
                 _cargos.AddRange(r.Cargos.Select(static c => new FilaCargoSocioTabla(
                     c.CargoSocioId,
@@ -399,12 +535,16 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
             },
             () =>
             {
+                if (_liberadoCargos || ct.IsCancellationRequested || (generacion >= 0 && generacion != _generacionCargos))
+                {
+                    return;
+                }
                 _cargosCargados = false;
                 CargoSeleccionado = null;
-        SupervisoresDisponibles.Clear();
-        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
-        SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
-        SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
+                SupervisoresDisponibles.Clear();
+                SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+                SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
+                SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
                 ResumenSocioCargos = string.Empty;
                 _cargos.Clear();
                 PaginadorCargos.RefrescarFuente(_cargos);
@@ -413,6 +553,16 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
             "No se pudieron consultar los cargos del socio.",
             ct,
             mensajeConfirmacionPrevio);
+
+    protected override void AlLiberar()
+    {
+        BuscadorCredito.Dispose();
+        base.AlLiberar();
+        CancelarConsultaActiva(BuscarCreditoCommand, BuscarCargosSocioCommand);
+        _liberadoCargos = true;
+        ++_generacionCargos;
+        CancelarBusquedaCargos();
+    }
 
     [RelayCommand]
     private async Task CobrarCargoAsync(CancellationToken ct)
@@ -460,7 +610,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionCargoId = r.SolicitudAprobacionId;
-                    ResumenPagoCargo = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenPagoCargo = "Pendiente de doble firma · Solicitud vinculada.";
                     PublicarAviso(TipoNotificacion.Advertencia, $"Cobro de cargo pendiente de doble firma ({r.SolicitudAprobacionId}).");
                     return;
                 }
@@ -473,25 +623,23 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
         if (_cargosCargados && TipoMensaje == TipoNotificacion.Exito
             && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
         {
-            await ConsultarCargosInternoAsync(_socioConsultado, Mensaje, ct);
+            await EjecutarBusquedaCargosAsync(_socioConsultado, Mensaje, ct);
         }
     }
 
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
+        ++_generacionCargos;
+        CancelarBusquedaCargos();
         CancelarConsultaActiva(BuscarCreditoCommand, BuscarCargosSocioCommand);
         _creditoCargado = _cargosCargados = false;
     }
 
-    protected override void AlLiberar()
-    {
-        CancelarConsultaActiva(BuscarCreditoCommand, BuscarCargosSocioCommand);
-        base.AlLiberar();
-    }
-
     protected override void LimpiarFormulario()
     {
+        BuscadorCredito.Limpiar();
+        BuscadorSocioCargos.Texto = string.Empty;
         BusquedaCredito = ResumenCredito = MontoCuotaTexto = TurnoCuotaId = DocumentoCuota =
             SolicitudAprobacionCuotaId = AprobadoPorCuota = ResumenPagoCuota = string.Empty;
         CanalCodigo = "VENTANILLA";

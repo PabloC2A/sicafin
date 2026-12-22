@@ -31,7 +31,7 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             Assert.Equal("1101", ContratosGrpcPrueba.Campo<string>(solPlan, "filtro_texto"));
             Assert.True(ContratosGrpcPrueba.Campo<bool>(solPlan, "solo_vigentes"));
             Assert.True(ContratosGrpcPrueba.Campo<bool>(solPlan, "solo_movimiento"));
-            Assert.Equal(10, pantalla.PaginadorPlanCuentas.Elementos.Count);
+            Assert.Equal(8, pantalla.PaginadorPlanCuentas.Elementos.Count);
             Assert.Equal(2, pantalla.PaginadorPlanCuentas.TotalPaginas);
 
             var primera = pantalla.PaginadorPlanCuentas.Elementos[0];
@@ -39,6 +39,8 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             Assert.True(string.IsNullOrEmpty(pantalla.Cuenta.CodigoPadre));
             pantalla.UsarCuentaComoPadreCommand.Execute(null);
             Assert.Equal(primera.Codigo, pantalla.Cuenta.CodigoPadre);
+            Assert.IsType<PanelFormularioCuentaContable>(pantalla.ModeloFormularioFlotante);
+            pantalla.CerrarFormularioFlotanteCommand.Execute(null);
 
             pantalla.BusquedaMatrizContable = "  DEPOSITO  ";
             pantalla.ModuloFiltroMatriz = "AHO";
@@ -47,7 +49,7 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             var solMatriz = Assert.Single(transporte.ConsultasMatriz);
             Assert.Equal("DEPOSITO", ContratosGrpcPrueba.Campo<string>(solMatriz, "filtro_texto"));
             Assert.Equal("AHO", ContratosGrpcPrueba.Campo<string>(solMatriz, "modulo"));
-            Assert.Equal(10, pantalla.PaginadorMatrizContable.Elementos.Count);
+            Assert.Equal(8, pantalla.PaginadorMatrizContable.Elementos.Count);
             Assert.Equal(2, pantalla.PaginadorMatrizContable.TotalPaginas);
 
             pantalla.CambiarUsuario(Guid.CreateVersion7());
@@ -68,21 +70,34 @@ public sealed class ConsultarContabilidadEscritorioPruebas
                 var modelo = Assert.IsType<PantallaContabilidadViewModel>(vista.DataContext);
                 Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 1;
                 Dispatcher.UIThread.RunJobs();
-                var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioMatriz"));
-                var selectores = formulario.GetVisualDescendants().OfType<ComboBox>().ToArray();
-                Assert.Contains(selectores,
-                    selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Tipo de transacción");
-                Assert.Contains(selectores,
-                    selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del debe");
-                Assert.Contains(selectores,
-                    selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del haber");
                 var tabla = Assert.IsType<TablaEstandar>(vista.FindControl<TablaEstandar>("TablaMatrizContable"));
-                Assert.Equal(860, tabla.AnchoMinimoContenido);
+                Assert.Equal(960, tabla.AnchoMinimoContenido);
                 var grilla = Assert.IsType<Grid>(tabla.Encabezado);
                 Assert.Equal(grilla.ColumnDefinitions[3].Width, grilla.ColumnDefinitions[4].Width);
-                var guardar = Assert.Single(formulario.GetVisualDescendants().OfType<Button>(),
-                    boton => ReferenceEquals(boton.Command, modelo.GuardarMatrizCommand));
-                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, guardar.HorizontalAlignment);
+
+                var panel = new PanelMatrizContable { DataContext = new PanelFormularioMatrizContable(modelo) };
+                var ventanaPanel = new Window { Content = panel, Width = 900, Height = 760 };
+                try
+                {
+                    ventanaPanel.Show();
+                    Dispatcher.UIThread.RunJobs();
+                    var selectores = panel.GetVisualDescendants()
+                        .OfType<SICAFIN.Escritorio.Controles.Formularios.SelectorBuscable>()
+                        .ToArray();
+                    Assert.Contains(selectores,
+                        selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Tipo de transacción");
+                    Assert.Contains(selectores,
+                        selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del debe");
+                    Assert.Contains(selectores,
+                        selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del haber");
+                    var guardar = Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
+                        boton => ReferenceEquals(boton.Command, modelo.GuardarMatrizCommand));
+                    Assert.True(guardar.IsEffectivelyVisible);
+                }
+                finally
+                {
+                    ventanaPanel.Close();
+                }
             });
 
     [Fact]
@@ -99,7 +114,7 @@ public sealed class ConsultarContabilidadEscritorioPruebas
                 Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 3;
                 Dispatcher.UIThread.RunJobs();
                 var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioImportacion"));
-                Assert.Contains(formulario.GetVisualDescendants().OfType<ComboBox>(),
+                Assert.Contains(formulario.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Formularios.SelectorBuscable>(),
                     selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Resolución de aprobación del lote");
                 var archivos = Assert.IsType<WrapPanel>(vista.FindControl<WrapPanel>("AccionesArchivoPlan"));
                 Assert.Collection(archivos.Children.OfType<Button>(),

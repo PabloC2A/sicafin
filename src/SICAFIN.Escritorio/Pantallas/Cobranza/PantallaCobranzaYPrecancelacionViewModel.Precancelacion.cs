@@ -9,6 +9,14 @@ namespace SICAFIN.Escritorio.Pantallas;
 
 public sealed partial class PantallaCobranzaYPrecancelacionViewModel
 {
+    public string CorteSimulacion => _simulacionVigente is { Respuesta: var simulacion }
+        ? $"Operación {simulacion.NumeroOperacion} · Corte {FechaVisible.Formatear(simulacion.FechaCorte)}"
+        : string.Empty;
+
+    public string CapitalAbonadoVisible => FormatosOperativos.FormatearDolares(_simulacionVigente?.Respuesta.CapitalAbonado?.Centavos ?? 0);
+    public string SaldoSimuladoVisible => FormatosOperativos.FormatearDolares(_simulacionVigente?.Respuesta.CapitalPendienteResultante?.Centavos ?? 0);
+    public string TotalSimuladoVisible => FormatosOperativos.FormatearDolares(_simulacionVigente?.Respuesta.TotalAPagar?.Centavos ?? 0);
+
     [RelayCommand]
     private async Task SimularPrecancelacionAsync(CancellationToken ct)
     {
@@ -46,10 +54,10 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel
                 Canal.Operativo.UltimoCreditoId = s.CreditoId;
                 Canal.Operativo.UltimoNumeroOperacionCredito = s.NumeroOperacion;
                 ResumenSimulacion =
-                    $"Operación {s.NumeroOperacion} · Corte {FechaVisible.Formatear(s.FechaCorte)} · Modalidad {(s.Total ? "Total" : $"Parcial ({s.Recalculo})")}\n" +
-                    $"Capital anterior: {FormatosOperativos.FormatearDolares(s.CapitalPendienteAnterior?.Centavos ?? 0)} · Capital abonado: {FormatosOperativos.FormatearDolares(s.CapitalAbonado?.Centavos ?? 0)} · Saldo resultante: {FormatosOperativos.FormatearDolares(s.CapitalPendienteResultante?.Centavos ?? 0)}\n" +
-                    $"Interés devengado: {FormatosOperativos.FormatearDolares(s.InteresDevengadoAlCorte?.Centavos ?? 0)} · Mora: {FormatosOperativos.FormatearDolares(s.MoraPendiente?.Centavos ?? 0)} · Penalidad: {FormatosOperativos.FormatearDolares(s.Penalidad?.Centavos ?? 0)}\n" +
-                    $"Total a pagar: {FormatosOperativos.FormatearDolares(s.TotalAPagar?.Centavos ?? 0)} · Cuotas: {s.CuotasPendientesAnteriores} → {s.CuotasPendientesResultantes} · Vencimiento: {s.NuevaFechaVencimiento}";
+                    $"Operación {s.NumeroOperacion} · Corte {FechaVisible.Formatear(s.FechaCorte)} · Modalidad {(s.Total ? "Total" : $"Parcial ({EtiquetaOpcion(OpcionesRecalculo, s.Recalculo)})")} · " +
+                    $"Capital anterior: {FormatosOperativos.FormatearDolares(s.CapitalPendienteAnterior?.Centavos ?? 0)} · Capital abonado: {FormatosOperativos.FormatearDolares(s.CapitalAbonado?.Centavos ?? 0)} · Saldo resultante: {FormatosOperativos.FormatearDolares(s.CapitalPendienteResultante?.Centavos ?? 0)} · " +
+                    $"Interés devengado: {FormatosOperativos.FormatearDolares(s.InteresDevengadoAlCorte?.Centavos ?? 0)} · Mora: {FormatosOperativos.FormatearDolares(s.MoraPendiente?.Centavos ?? 0)} · Penalidad: {FormatosOperativos.FormatearDolares(s.Penalidad?.Centavos ?? 0)} · " +
+                    $"Total a pagar: {FormatosOperativos.FormatearDolares(s.TotalAPagar?.Centavos ?? 0)} · Cuotas: {s.CuotasPendientesAnteriores} → {s.CuotasPendientesResultantes} · Vencimiento: {FechaVisible.Formatear(s.NuevaFechaVencimiento)}";
                 PublicarAviso(TipoNotificacion.Informacion,
                     $"Simulación lista ({s.NumeroOperacion}): total a pagar {FormatosOperativos.FormatearDolares(s.TotalAPagar?.Centavos ?? 0)}.");
             },
@@ -132,8 +140,8 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel
         var totalPagar = FormatosOperativos.FormatearDolares(simulacion.Respuesta.TotalAPagar?.Centavos ?? 0);
         var capitalAbonado = FormatosOperativos.FormatearDolares(simulacion.Respuesta.CapitalAbonado?.Centavos ?? 0);
         var resumenModal =
-            $"Crédito / Operación: {simulacion.Respuesta.NumeroOperacion} ({simulacion.Respuesta.CreditoId})\n" +
-            $"Modalidad: {(simulacion.Total ? "Precancelación total" : $"Abono extraordinario ({simulacion.Recalculo})")}\n" +
+            $"Operación: {simulacion.Respuesta.NumeroOperacion}\n" +
+            $"Modalidad: {(simulacion.Total ? "Precancelación total" : $"Abono extraordinario ({EtiquetaOpcion(OpcionesRecalculo, simulacion.Recalculo)})")}\n" +
             $"Capital abonado: {capitalAbonado}\n" +
             $"Total a pagar: {totalPagar}";
 
@@ -143,7 +151,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel
             resumenModal,
             "Precancelar crédito",
             token => EnviarPrecancelacionAsync(solicitud, token),
-            () => PuedePrecancelar);
+            () => PuedePrecancelar && ReferenceEquals(_simulacionVigente, simulacion));
     }
 
     private Task EnviarPrecancelacionAsync(PrecancelarCreditoSolicitud solicitud, CancellationToken ct) =>
@@ -168,14 +176,14 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = p.SolicitudAprobacionId;
                     SolicitudAprobacionPrecancelacionId = p.SolicitudAprobacionId;
-                    ResumenPrecancelacion = $"Pendiente de doble firma · Solicitud {p.SolicitudAprobacionId} · Operación {p.NumeroOperacion}";
+                    ResumenPrecancelacion = $"Precancelación pendiente de doble firma · Operación {p.NumeroOperacion}";
                     PublicarAviso(TipoNotificacion.Advertencia, "La precancelación requiere doble firma antes de aplicarse.");
                     return;
                 }
 
                 InvalidarSimulacion();
                 ResumenPrecancelacion =
-                    $"Comprobante {p.Comprobante} · Asiento {p.NumeroAsiento} · Total pagado {FormatosOperativos.FormatearDolares(p.TotalPagado?.Centavos ?? 0)} · Estado {p.EstadoCreditoResultante} · " +
+                    $"Comprobante {p.Comprobante} · Asiento {p.NumeroAsiento} · Total pagado {FormatosOperativos.FormatearDolares(p.TotalPagado?.Centavos ?? 0)} · Estado {EtiquetaEstado(p.EstadoCreditoResultante)} · " +
                     $"Garantías liberadas: {p.GarantiasRealesLiberadas} · Bloqueos liberados: {p.BloqueosAhorroLiberados} ({FormatosOperativos.FormatearDolares(p.MontoBloqueosLiberados?.Centavos ?? 0)})";
                 PublicarAviso(TipoNotificacion.Exito, $"Precancelación registrada ({p.Comprobante}).");
             },
@@ -200,7 +208,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel
 
         if (creditoId.Length == 0 && numeroOperacion.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador del crédito o el número de operación.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un crédito vigente para simular la precancelación.");
             return false;
         }
 

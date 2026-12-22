@@ -12,37 +12,63 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Parámetros normativos, tasas máximas, alivio financiero, requisitos de cargo y feriados.</summary>
-public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOperativaViewModel, IPantalla
+public partial class PantallaParametrosYFeriadosViewModel : PantallaOperativaViewModel
 {
+    private readonly Dictionary<string, string> _normasPorFeriado = new(StringComparer.OrdinalIgnoreCase);
     /// <inheritdoc />
+    public CatalogoReferenciasRegulacion Referencias { get; }
+
     public PantallaParametrosYFeriadosViewModel(CanalServicio canal) : base(canal)
     {
-        TablaFeriados.FilaSeleccionada += fila =>
+        Referencias = new(canal, "SEGMENTOS", "GRUPOS");
+        Referencias.RecargaCompletada += () =>
         {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                FeriadoAnteriorId = BajaFeriadoId = id;
-            }
+            SegmentoId = Referencias.ConservarSeleccion("SEGMENTOS", SegmentoId);
+            ReqGrupoId = Referencias.ConservarSeleccion("GRUPOS", ReqGrupoId);
+            OnPropertyChanged(nameof(SegmentoId));
+            OnPropertyChanged(nameof(ReqGrupoId));
         };
+        TablaFeriados.FilaSeleccionada += SeleccionarFeriado;
+        TablaParametrosInstitucionales.FilaSeleccionada += SeleccionarParametroInstitucional;
+    }
 
-        TablaParametrosInstitucionales.FilaSeleccionada += fila =>
+    private void SeleccionarFeriado(FilaTexto fila)
+    {
+        if (fila.Id is { Length: > 0 } id)
         {
-            if (!string.IsNullOrWhiteSpace(fila.C1))
-            {
-                InstCodigoParametro = fila.C1;
-                InstValorParametroTexto = fila.C2;
-                InstUnidadParametro = fila.C3;
-                InstVigenteDesde = fila.C4;
-                InstVigenteHasta = fila.C5;
-            }
-        };
+            FeriadoAnteriorId = BajaFeriadoId = id;
+            FeriadoFecha = FechaVisible.AFechaIso(fila.C1);
+            FeriadoNombre = fila.C2;
+            FeriadoAmbito = fila.C3;
+            FeriadoDesde = FechaVisible.AFechaIso(fila.C4);
+            FeriadoHasta = FechaVisible.AFechaIso(fila.C5 == "Sin término" ? string.Empty : fila.C5);
+            var norma = _normasPorFeriado.GetValueOrDefault(id) ?? string.Empty;
+            FeriadoNormaSeleccionada = NormasOpcionalesDisponibles.FirstOrDefault(
+                n => string.Equals(n.NormaId, norma, StringComparison.OrdinalIgnoreCase));
+            FeriadoNormaId = norma;
+            FechaCierreAnterior = BajaFeriadoHasta = string.Empty;
+            OnPropertyChanged(nameof(ResumenFeriadoAnterior));
+            OnPropertyChanged(nameof(ResumenBajaFeriado));
+        }
+    }
+
+    private void SeleccionarParametroInstitucional(FilaTexto fila)
+    {
+        if (!string.IsNullOrWhiteSpace(fila.C1))
+        {
+            InstCodigoParametro = fila.C1;
+            InstValorParametroTexto = fila.C2;
+            InstUnidadParametro = fila.C3;
+            InstVigenteDesde = FechaVisible.AFechaIso(fila.C4);
+            InstVigenteHasta = FechaVisible.AFechaIso(fila.C5);
+        }
     }
 
     /// <inheritdoc />
-    public string Titulo => "Parámetros y feriados";
+    public virtual string Titulo => "Parámetros y feriados";
 
     /// <inheritdoc />
-    public string Modulo => "Sistema";
+    public virtual string Modulo => "Sistema";
 
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.VersionarParametroNormativo];
@@ -54,12 +80,36 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient ClienteSeguridad =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
 
-    public IReadOnlyList<string> SentidosValidacion { get; } = [string.Empty, "MAXIMO", "MINIMO"];
-    public IReadOnlyList<string> AmbitosFeriado { get; } = ["NACIONAL", "LOCAL"];
+    public IReadOnlyList<string> SentidosValidacion { get; } = ["Sin validación", "Máximo", "Mínimo"];
+    public IReadOnlyList<string> AmbitosFeriado { get; } = ["Nacional", "Local"];
+    public IReadOnlyList<string> AccionesFeriado { get; } = ["Registrar", "Corregir", "Dar de baja"];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EsAltaFeriado), nameof(EsCorreccionFeriado), nameof(EsAltaOCorreccionFeriado), nameof(EsBajaFeriado), nameof(TituloModalFeriado), nameof(SubtituloModalFeriado))]
+    public partial string AccionFeriado { get; set; } = "Registrar";
+    [ObservableProperty] public partial bool MostrarSelectorAccionFeriado { get; set; } = true;
+    public string TituloModalFeriado => AccionFeriado switch
+    {
+        "Corregir" => "Editar feriado",
+        "Dar de baja" => "Dar de baja feriado",
+        _ => "Agregar feriado",
+    };
+    public string SubtituloModalFeriado => AccionFeriado switch
+    {
+        "Corregir" => "Corrija las fechas, nombre o ámbito del feriado seleccionado.",
+        "Dar de baja" => "Programe el fin de vigencia del feriado seleccionado.",
+        _ => "Registre un nuevo feriado en el calendario hábil.",
+    };
+    public bool EsAltaFeriado => AccionFeriado == "Registrar";
+    public bool EsCorreccionFeriado => AccionFeriado == "Corregir";
+    public bool EsAltaOCorreccionFeriado => EsAltaFeriado || EsCorreccionFeriado;
+    public bool EsBajaFeriado => AccionFeriado == "Dar de baja";
 
     public TablaTextoViewModel TablaParametrosInstitucionales { get; } = new("CÓDIGO", "VALOR", "UNIDAD", "DESDE", "HASTA");
     public TablaTextoViewModel TablaParametros { get; } = new("CÓDIGO", "VALOR", "UNIDAD", "DESDE", "HASTA");
     public TablaTextoViewModel TablaFeriados { get; } = new("FECHA", "NOMBRE", "ÁMBITO", "DESDE", "HASTA");
+    public int CantidadInstitucionales => TablaParametrosInstitucionales.Paginador.TotalRegistros;
+    public int CantidadNormativos => TablaParametros.Paginador.TotalRegistros;
+    public int CantidadFeriados => TablaFeriados.Paginador.TotalRegistros;
 
     // Parámetros institucionales versionados (v14 — sin biblioteca jurídica)
     [ObservableProperty] public partial string InstFiltroCodigo { get; set; } = string.Empty;
@@ -69,88 +119,6 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [ObservableProperty] public partial string InstVigenteDesde { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string InstVigenteHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string InstReferenciaOrigen { get; set; } = string.Empty;
-
-    [RelayCommand]
-    private Task ConsultarParametrosInstitucionalesAsync(CancellationToken ct) =>
-        LeerAsync(
-            token => ClienteSeguridad.ListarParametrosInstitucionalesAsync(
-                new ListarParametrosInstitucionalesSolicitud
-                {
-                    Codigo = InstFiltroCodigo.Trim(),
-                    Limite = 200,
-                },
-                deadline: Plazo(15),
-                cancellationToken: token),
-            static r => r.Exito,
-            static r => r.Error,
-            r =>
-            {
-                TablaParametrosInstitucionales.Cargar(r.Parametros.Select(p => new FilaTexto(
-                    p.Codigo,
-                    p.Valor.ToString(CultureInfo.InvariantCulture),
-                    p.Unidad,
-                    p.VigenteDesde,
-                    p.VigenteHasta,
-                    p.ParametroInstitucionalId)));
-                AvisarExito($"Se consultaron {r.Parametros.Count} parámetros institucionales versionados.");
-            },
-            "No se pudieron consultar los parámetros institucionales.",
-            ct);
-
-    [RelayCommand]
-    private Task RegistrarParametroInstitucionalAsync(CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(InstCodigoParametro) || string.IsNullOrWhiteSpace(InstUnidadParametro))
-        {
-            AvisarError("El código y la unidad del parámetro institucional son obligatorios.");
-            return Task.CompletedTask;
-        }
-
-        if (!long.TryParse(InstValorParametroTexto.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var valor) || valor < 0)
-        {
-            AvisarError("El valor del parámetro institucional debe ser un entero mayor o igual a cero.");
-            return Task.CompletedTask;
-        }
-
-        if (!DateOnly.TryParseExact(InstVigenteDesde.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-        {
-            AvisarError("La fecha de inicio de vigencia debe tener formato yyyy-MM-dd.");
-            return Task.CompletedTask;
-        }
-
-        if (!string.IsNullOrWhiteSpace(InstVigenteHasta)
-            && !DateOnly.TryParseExact(InstVigenteHasta.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-        {
-            AvisarError("La fecha de fin de vigencia debe tener formato yyyy-MM-dd.");
-            return Task.CompletedTask;
-        }
-
-        return EscribirAsync(
-            "institucion.registrar_parametro",
-            (cmdId, token) => ClienteSeguridad.RegistrarParametroInstitucionalAsync(
-                new RegistrarParametroInstitucionalSolicitud
-                {
-                    ComandoId = cmdId,
-                    Codigo = InstCodigoParametro.Trim(),
-                    Valor = valor,
-                    Unidad = InstUnidadParametro.Trim(),
-                    VigenteDesde = InstVigenteDesde.Trim(),
-                    VigenteHasta = InstVigenteHasta.Trim(),
-                    ReferenciaOrigen = InstReferenciaOrigen.Trim(),
-                },
-                deadline: Plazo(15),
-                cancellationToken: token),
-            static r => r.Exito ? null : r.Error,
-            r =>
-            {
-                AvisarExito($"Parámetro institucional {r.Parametro?.Codigo ?? InstCodigoParametro} registrado con vigencia {InstVigenteDesde}.");
-                CerrarFormularioFlotanteAlExito();
-                _ = ConsultarParametrosInstitucionalesAsync(CancellationToken.None);
-            },
-            ct);
-    }
-    public ObservableCollection<OpcionNormaCatalogo> NormasDisponibles { get; } = [];
-    public ObservableCollection<OpcionNormaCatalogo> NormasOpcionalesDisponibles { get; } = [];
 
     [ObservableProperty] public partial OpcionNormaCatalogo? TasaMaxNormaSeleccionada { get; set; }
     [ObservableProperty] public partial OpcionNormaCatalogo? AlivioNormaSeleccionada { get; set; }
@@ -174,7 +142,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [NotifyPropertyChangedFor(nameof(ResumenParametroSuperior))]
     public partial string ParametroSuperiorId { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string SentidoValidacion { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SentidoValidacion { get; set; } = "Sin validación";
 
     // Tasa máxima, alivio y requisitos
     [ObservableProperty]
@@ -216,7 +184,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
 
     [ObservableProperty] public partial string FeriadoFecha { get; set; } = string.Empty;
     [ObservableProperty] public partial string FeriadoNombre { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FeriadoAmbito { get; set; } = "NACIONAL";
+    [ObservableProperty] public partial string FeriadoAmbito { get; set; } = "Nacional";
     [ObservableProperty] public partial string FeriadoDesde { get; set; } = string.Empty;
     [ObservableProperty] public partial string FeriadoHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string FeriadoNormaId { get; set; } = string.Empty;
@@ -240,11 +208,13 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     public string ResumenTasaMaxArticulo => FormatearResumen(TasaMaxArticuloId, "Sin artículo específico vinculado (opcional).", "Artículo normativo");
     public string ResumenReqGrupo => FormatearResumen(ReqGrupoId, "Sin grupo de caja vinculado.", "Grupo de caja");
     public string ResumenReqArticulo => FormatearResumen(ReqArticuloId, "Sin artículo normativo vinculado. Usa Precargar desde sesión.", "Artículo normativo");
-    public string ResumenFeriadoAnterior => FormatearResumen(FeriadoAnteriorId, "Solo para corregir: selecciona un feriado de la tabla.", "Feriado a corregir");
-    public string ResumenBajaFeriado => FormatearResumen(BajaFeriadoId, "Selecciona un feriado de la tabla para darlo de baja.", "Feriado seleccionado");
+    public string ResumenFeriadoAnterior => TablaFeriados.Seleccionada is { } f && f.Id == FeriadoAnteriorId
+        ? $"{f.C2} · {f.C1}" : "Solo para corregir: selecciona un feriado de la tabla.";
+    public string ResumenBajaFeriado => TablaFeriados.Seleccionada is { } f && f.Id == BajaFeriadoId
+        ? $"{f.C2} · {f.C1}" : "Selecciona un feriado de la tabla para darlo de baja.";
 
     private static string FormatearResumen(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} vinculado.";
 
     partial void OnTasaMaxNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
     {
@@ -252,7 +222,17 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         {
             TasaMaxNormaId = value.NormaId;
         }
+
+        AlCambiarNormaTasa(value);
     }
+
+    /// <summary>Permite a las pantallas derivadas precargar datos dependientes de la norma de tasa seleccionada.</summary>
+    protected virtual void AlCambiarNormaTasa(OpcionNormaCatalogo? norma)
+    {
+    }
+
+    /// <summary>Permite a las pantallas derivadas recargar sus listados tras guardar una norma regulatoria.</summary>
+    protected virtual Task RecargarTrasGuardarAsync(CancellationToken ct) => Task.CompletedTask;
 
     partial void OnAlivioNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
     {
@@ -264,7 +244,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
 
     partial void OnFeriadoNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.NormaId) || string.IsNullOrWhiteSpace(FeriadoNormaId)))
+        if (value is not null)
         {
             FeriadoNormaId = value.NormaId;
         }
@@ -280,436 +260,30 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         ArticuloParametroId = TasaMaxArticuloId = ReqArticuloId = op.UltimoArticuloNormaId ?? string.Empty;
     }
 
-    [RelayCommand]
-    private Task ConsultarParametrosAsync(CancellationToken ct)
+    private void InvalidarParametros()
     {
-        if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaConsultaParametros, out var fecha))
-        {
-            AvisarError("La fecha de consulta debe usar formato DD/MM/AAAA.");
-            return Task.CompletedTask;
-        }
-
-        return LeerAsync(
-            token => Cliente.ConsultarParametrosNormativosAsync(
-                new ConsultarParametrosNormativosSolicitud
-                {
-                    Codigo = FiltroCodigo.Trim(),
-                    SoloVigentes = SoloVigentesParametros,
-                    FechaConsulta = fecha,
-                },
-                deadline: Plazo(),
-                cancellationToken: token),
-            static r => r.Exito,
-            static r => r.Error,
-            r =>
-            {
-                TablaParametros.Cargar(r.Parametros.Select(p => new FilaTexto(
-                    p.Codigo,
-                    p.Valor.ToString(CultureInfo.InvariantCulture),
-                    p.Unidad,
-                    FechaVisible.Formatear(p.VigenteDesde),
-                    FechaVisible.Formatear(p.VigenteHasta),
-                    p.ParametroId)));
-                if (r.Parametros.FirstOrDefault() is { } primero)
-                {
-                    Canal.Operativo.UltimoParametroNormativoId = primero.ParametroId;
-                }
-
-                AvisarExito($"Se encontraron {r.Parametros.Count} parámetro(s) normativo(s).");
-            },
-            "No se pudieron consultar los parámetros normativos.",
-            ct,
-            TablaParametros.Limpiar);
+        CancelarConsultaActiva(ConsultarParametrosCommand);
+        TablaParametros.Limpiar();
     }
 
-    [RelayCommand]
-    private async Task VersionarParametroAsync(CancellationToken ct)
+    private void InvalidarFeriados()
     {
-        if (!PuedeEditar)
-        {
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(CodigoParametro)
-            || !FormatosOperativos.TryParseEnteroLargo(ValorParametroTexto, long.MinValue + 1, long.MaxValue, out var valor)
-            || string.IsNullOrWhiteSpace(UnidadParametro)
-            || !FormatosOperativos.TryParseFechaIso(VigenteDesdeParametro, out var desde)
-            || !FormatosOperativos.TryParseUuid(ArticuloParametroId, out var articulo)
-            || !FormatosOperativos.TryParseUuidOpcional(ParametroSuperiorId, out var superior))
-        {
-            AvisarError("Verifique código, valor entero, unidad, fecha vigente (DD/MM/AAAA) y identificador de artículo.");
-            return;
-        }
-
-        var solicitud = new VersionarParametroNormativoSolicitud
-        {
-            Codigo = CodigoParametro.Trim(),
-            Valor = valor,
-            Unidad = UnidadParametro.Trim(),
-            VigenteDesde = desde,
-            ArticuloId = articulo.ToString("D"),
-            ParametroSuperiorId = superior,
-            SentidoValidacion = SentidoValidacion,
-        };
-
-        await EscribirAsync(
-            "D12.VersionarParametroNormativo",
-            (id, token) =>
-            {
-                solicitud.ComandoId = id;
-                return Cliente.VersionarParametroNormativoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-            },
-            static r => r.Exito && r.Parametro is not null ? null : ErrorPorDefecto(r.Error, "No se pudo versionar el parámetro normativo."),
-            r =>
-            {
-                Canal.Operativo.UltimoParametroNormativoId = r.Parametro.ParametroId;
-                ResumenOperacion = $"Parámetro {r.Parametro.Codigo} ({r.Parametro.ParametroId}) = {r.Parametro.Valor} {r.Parametro.Unidad} desde {FechaVisible.Formatear(r.Parametro.VigenteDesde)}.";
-                AvisarExito("Parámetro normativo versionado.");
-                CerrarFormularioFlotanteAlExito();
-            },
-            ct);
-    }
-
-    [RelayCommand]
-    private async Task FijarTasaMaximaAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar)
-        {
-            return;
-        }
-
-        if (!FormatosOperativos.TryParseUuid(SegmentoId, out var segmento)
-            || !FormatosOperativos.TryParsePorcentajeMillonesimas(TasaMaxTexto, out var tasa)
-            || !FormatosOperativos.TryParseFechaIso(TasaMaxDesde, out var desde)
-            || !FormatosOperativos.TryParseUuid(TasaMaxNormaId, out var norma)
-            || !FormatosOperativos.TryParseUuidOpcional(TasaMaxArticuloId, out var articulo))
-        {
-            AvisarError("Verifique identificador segmento, tasa (%), fecha (DD/MM/AAAA) y identificador norma.");
-            return;
-        }
-
-        var solicitud = new FijarTasaMaximaSegmentoSolicitud
-        {
-            SegmentoId = segmento.ToString("D"),
-            TasaEfectivaMaximaMillonesimas = tasa,
-            VigenteDesde = desde,
-            NormaId = norma.ToString("D"),
-            ArticuloId = articulo,
-        };
-
-        await EscribirAsync(
-            "D12.FijarTasaMaximaSegmento",
-            (id, token) =>
-            {
-                solicitud.ComandoId = id;
-                return Cliente.FijarTasaMaximaSegmentoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-            },
-            static r => r.Exito && r.TasaMaxima is not null ? null : ErrorPorDefecto(r.Error, "No se pudo fijar la tasa máxima del segmento."),
-            r =>
-            {
-                ResumenOperacion = $"Tasa máxima {FormatosOperativos.FormatearPorcentaje(r.TasaMaxima.TasaEfectivaMaximaMillonesimas)} para segmento {r.TasaMaxima.CodigoSegmento} desde {FechaVisible.Formatear(r.TasaMaxima.VigenteDesde)}.";
-                AvisarExito("Tasa máxima fijada.");
-            },
-            ct);
-    }
-
-    [RelayCommand]
-    private async Task RegistrarMedidaAlivioAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar)
-        {
-            return;
-        }
-
-        if (!FormatosOperativos.TryParseUuid(AlivioNormaId, out var norma)
-            || string.IsNullOrWhiteSpace(AlivioCodigoReporte)
-            || !FormatosOperativos.TryParseFechaIso(AlivioDesde, out var desde)
-            || !FormatosOperativos.TryParseFechaIso(AlivioHasta, out var hasta)
-            || !FormatosOperativos.TryParseFechaIso(AlivioReportarHasta, out var reportarHasta))
-        {
-            AvisarError("Verifique identificador de norma, código de reporte y fechas de la medida de alivio (DD/MM/AAAA).");
-            return;
-        }
-
-        var solicitud = new RegistrarMedidaAlivioSolicitud
-        {
-            NormaId = norma.ToString("D"),
-            CodigoReporte = AlivioCodigoReporte.Trim(),
-            AplicableDesde = desde,
-            AplicableHasta = hasta,
-            ReportarHasta = reportarHasta,
-        };
-        if (!string.IsNullOrWhiteSpace(AlivioTerritoriosTexto))
-        {
-            foreach (var linea in AlivioTerritoriosTexto.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                var partes = linea.Split('|', StringSplitOptions.TrimEntries);
-                if (partes.Length != 3)
-                {
-                    AvisarError("Cada territorio de alivio debe usar formato: provincia_codigo|canton_codigo|parroquia_codigo");
-                    return;
-                }
-
-                solicitud.Territorios.Add(new TerritorioAlivioDatos
-                {
-                    ProvinciaId = partes[0],
-                    CantonId = partes[1],
-                    ParroquiaId = partes[2],
-                });
-            }
-        }
-
-        await EscribirAsync(
-            "D12.RegistrarMedidaAlivio",
-            (id, token) =>
-            {
-                solicitud.ComandoId = id;
-                return Cliente.RegistrarMedidaAlivioAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-            },
-            static r => r.Exito && r.Medida is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar la medida de alivio."),
-            r =>
-            {
-                ResumenOperacion = $"Medida de alivio {r.Medida.CodigoReporte} ({r.Medida.MedidaId}) registrada ({r.Medida.AplicableDesde}..{r.Medida.AplicableHasta}).";
-                AvisarExito("Medida de alivio registrada.");
-            },
-            ct);
-    }
-
-    [RelayCommand]
-    private async Task VersionarRequisitoCargoAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar)
-        {
-            return;
-        }
-
-        if (!FormatosOperativos.TryParseUuid(ReqGrupoId, out var grupo)
-            || string.IsNullOrWhiteSpace(ReqCargo)
-            || string.IsNullOrWhiteSpace(ReqTexto)
-            || !FormatosOperativos.TryParseFechaIso(ReqDesde, out var desde)
-            || !FormatosOperativos.TryParseUuid(ReqArticuloId, out var articulo))
-        {
-            AvisarError("Verifique identificador de grupo, cargo, requisito, fecha (DD/MM/AAAA) y identificador de artículo.");
-            return;
-        }
-
-        var solicitud = new VersionarRequisitoCargoSolicitud
-        {
-            GrupoId = grupo.ToString("D"),
-            Cargo = ReqCargo.Trim(),
-            Requisito = ReqTexto.Trim(),
-            VigenteDesde = desde,
-            ArticuloId = articulo.ToString("D"),
-        };
-
-        await EscribirAsync(
-            "D12.VersionarRequisitoCargo",
-            (id, token) =>
-            {
-                solicitud.ComandoId = id;
-                return Cliente.VersionarRequisitoCargoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-            },
-            static r => r.Exito && r.Requisito is not null ? null : ErrorPorDefecto(r.Error, "No se pudo versionar el requisito de cargo."),
-            r =>
-            {
-                ResumenOperacion = $"Requisito {r.Requisito.RequisitoId} para {r.Requisito.Cargo} vigente desde {FechaVisible.Formatear(r.Requisito.VigenteDesde)}.";
-                AvisarExito("Requisito de cargo versionado.");
-            },
-            ct);
-    }
-
-    [RelayCommand]
-    private Task ConsultarFeriadosAsync(CancellationToken ct)
-    {
-        if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaReferenciaFeriados, out var refFecha))
-        {
-            AvisarError("La fecha de referencia debe usar formato DD/MM/AAAA.");
-            return Task.CompletedTask;
-        }
-
-        var solicitud = new ConsultarCalendarioFeriadosSolicitud
-        {
-            SoloVigentes = SoloVigentesFeriados,
-            FechaReferencia = refFecha,
-        };
-        if (!string.IsNullOrWhiteSpace(FiltroAnioFeriados))
-        {
-            if (!FormatosOperativos.TryParseEntero(FiltroAnioFeriados, 2000, 2100, out var anio))
-            {
-                AvisarError("El año del calendario debe estar entre 2000 y 2100.");
-                return Task.CompletedTask;
-            }
-
-            solicitud.Anio = anio;
-        }
-
-        return LeerAsync(
-            token => Cliente.ConsultarCalendarioFeriadosAsync(solicitud, deadline: Plazo(), cancellationToken: token),
-            static r => r.Exito,
-            static r => r.Error,
-            r =>
-            {
-                TablaFeriados.Cargar(r.Feriados.Select(f => new FilaTexto(
-                    FechaVisible.Formatear(f.Fecha),
-                    f.Nombre,
-                    f.Ambito,
-                    FechaVisible.Formatear(f.VigenteDesde),
-                    FechaVisible.Formatear(f.VigenteHasta),
-                    f.FeriadoId)));
-                AvisoFeriados = r.RequiereAvisoAnioSiguiente ? r.MensajeAvisoAnioSiguiente : string.Empty;
-                AvisarExito($"Se encontraron {r.Feriados.Count} feriado(s).");
-            },
-            "No se pudo consultar el calendario de feriados.",
-            ct,
-            TablaFeriados.Limpiar);
-    }
-
-    [RelayCommand]
-    private async Task RegistrarFeriadoAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar)
-        {
-            return;
-        }
-
-        if (!FormatosOperativos.TryParseFechaIso(FeriadoFecha, out var fecha)
-            || string.IsNullOrWhiteSpace(FeriadoNombre)
-            || !FormatosOperativos.TryParseFechaIso(FeriadoDesde, out var desde)
-            || !FormatosOperativos.TryParseFechaIsoOpcional(FeriadoHasta, out var hasta)
-            || !FormatosOperativos.TryParseUuidOpcional(FeriadoNormaId, out var norma))
-        {
-            AvisarError("Verifique fecha del feriado, nombre, vigencia (DD/MM/AAAA) y norma opcional.");
-            return;
-        }
-
-        var solicitud = new RegistrarFeriadoSolicitud
-        {
-            Fecha = fecha,
-            Nombre = FeriadoNombre.Trim(),
-            Ambito = FeriadoAmbito,
-            VigenteDesde = desde,
-            VigenteHasta = hasta,
-            NormaId = norma,
-        };
-
-        await EscribirAsync(
-            "D12.RegistrarFeriado",
-            (id, token) =>
-            {
-                solicitud.ComandoId = id;
-                return Cliente.RegistrarFeriadoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-            },
-            static r => r.Exito && r.Feriado is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el feriado."),
-            r =>
-            {
-                FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
-                ResumenOperacion = $"Feriado {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) registrado con código {r.Feriado.FeriadoId}.";
-                AvisarExito("Feriado registrado.");
-                CerrarFormularioFlotanteAlExito();
-            },
-            ct);
-    }
-
-    [RelayCommand]
-    private async Task CorregirFeriadoAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar)
-        {
-            return;
-        }
-
-        if (!FormatosOperativos.TryParseUuid(FeriadoAnteriorId, out var anterior)
-            || !FormatosOperativos.TryParseFechaIso(FeriadoFecha, out var fecha)
-            || string.IsNullOrWhiteSpace(FeriadoNombre)
-            || !FormatosOperativos.TryParseFechaIso(FeriadoDesde, out var desde)
-            || !FormatosOperativos.TryParseFechaIsoOpcional(FeriadoHasta, out var hasta)
-            || !FormatosOperativos.TryParseUuidOpcional(FeriadoNormaId, out var norma)
-            || !FormatosOperativos.TryParseFechaIso(FechaCierreAnterior, out var cierre))
-        {
-            AvisarError("Verifique identificador del feriado anterior, fecha de cierre anterior y nuevos datos (DD/MM/AAAA).");
-            return;
-        }
-
-        var solicitud = new CorregirFeriadoSolicitud
-        {
-            FeriadoAnteriorId = anterior.ToString("D"),
-            NuevaFecha = fecha,
-            NuevoNombre = FeriadoNombre.Trim(),
-            NuevoAmbito = FeriadoAmbito,
-            NuevoVigenteDesde = desde,
-            NuevoVigenteHasta = hasta,
-            NuevaNormaId = norma,
-            FechaCierreAnterior = cierre,
-        };
-
-        await EscribirAsync(
-            "D12.CorregirFeriado",
-            (id, token) =>
-            {
-                solicitud.ComandoId = id;
-                return Cliente.CorregirFeriadoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-            },
-            static r => r.Exito && r.Feriado is not null ? null : ErrorPorDefecto(r.Error, "No se pudo corregir el feriado."),
-            r =>
-            {
-                FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
-                ResumenOperacion = $"Feriado corregido: {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) · código {r.Feriado.FeriadoId}.";
-                AvisarExito("Feriado corregido.");
-                CerrarFormularioFlotanteAlExito();
-            },
-            ct);
-    }
-
-    [RelayCommand]
-    private void SolicitarBajaFeriado()
-    {
-        if (!PuedeEditar)
-        {
-            return;
-        }
-
-        if (!FormatosOperativos.TryParseUuid(BajaFeriadoId, out var feriado)
-            || !FormatosOperativos.TryParseFechaIso(BajaFeriadoHasta, out var hasta))
-        {
-            AvisarError("Verifique identificador del feriado y fecha de baja (DD/MM/AAAA).");
-            return;
-        }
-
-        var solicitud = new DarDeBajaFeriadoSolicitud
-        {
-            FeriadoId = feriado.ToString("D"),
-            VigenteHasta = hasta,
-        };
-
-        CerrarFormularioFlotanteAlExito();
-        Confirmar(
-            "Dar de baja feriado",
-            $"Se cerrará la vigencia del feriado {solicitud.FeriadoId} al {hasta}.",
-            "Dar de baja",
-            ct => EscribirAsync(
-                "D12.DarDeBajaFeriado",
-                (id, token) =>
-                {
-                    solicitud.ComandoId = id;
-                    return Cliente.DarDeBajaFeriadoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                },
-                static r => r.Exito && r.Feriado is not null ? null : ErrorPorDefecto(r.Error, "No se pudo dar de baja el feriado."),
-                r =>
-                {
-                    ResumenOperacion = $"Feriado {r.Feriado.Nombre} cerrado hasta {FechaVisible.Formatear(r.Feriado.VigenteHasta)}.";
-                    AvisarExito("Feriado dado de baja.");
-                },
-                ct));
+        CancelarConsultaActiva(ConsultarFeriadosCommand);
+        TablaFeriados.Limpiar();
     }
 
     protected override void AlCambiarUsuario()
     {
+        Referencias.Limpiar();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarParametrosCommand, ConsultarFeriadosCommand);
     }
 
     protected override void AlLiberar()
     {
+        Referencias.Limpiar();
+        TablaFeriados.FilaSeleccionada -= SeleccionarFeriado;
+        TablaParametrosInstitucionales.FilaSeleccionada -= SeleccionarParametroInstitucional;
         CancelarConsultaActiva(ConsultarParametrosCommand, ConsultarFeriadosCommand);
         base.AlLiberar();
     }
@@ -723,27 +297,42 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             ReqGrupoId = ReqCargo = ReqTexto = ReqDesde = ReqArticuloId = FiltroAnioFeriados = FechaReferenciaFeriados =
             FeriadoFecha = FeriadoNombre = FeriadoDesde = FeriadoHasta = FeriadoNormaId = FeriadoAnteriorId =
             FechaCierreAnterior = BajaFeriadoId = BajaFeriadoHasta = AvisoFeriados = ResumenOperacion = string.Empty;
-        FeriadoAmbito = "NACIONAL";
+        FeriadoAmbito = "Nacional";
         SoloVigentesParametros = SoloVigentesFeriados = true;
         TasaMaxNormaSeleccionada = null;
         AlivioNormaSeleccionada = null;
         FeriadoNormaSeleccionada = NormasOpcionalesDisponibles.FirstOrDefault();
         TablaParametros.Limpiar();
         TablaFeriados.Limpiar();
+        OnPropertyChanged(nameof(CantidadInstitucionales));
+        OnPropertyChanged(nameof(CantidadNormativos));
+        OnPropertyChanged(nameof(CantidadFeriados));
+        _normasPorFeriado.Clear();
     }
 
-    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    protected async Task CargarReferenciasYNormasAsync(bool cargarReferencias, CancellationToken ct)
     {
         if (UsuarioActualId is null)
         {
             return;
         }
 
-        var normasTask = ConsultasRapidasCanal.ListarNormasAsync(Canal, Plazo(), ct);
-        var consultaTask = ConsultarParametrosCommand.CanExecute(null) ? ConsultarParametrosCommand.ExecuteAsync(null) : Task.CompletedTask;
-        await Task.WhenAll(normasTask, consultaTask);
+        var version = VersionSesion;
+        if (cargarReferencias)
+        {
+            await Referencias.RecargarAsync(ct);
+            if (!EsSesionVigente(version) || ct.IsCancellationRequested)
+            {
+                return;
+            }
+        }
 
-        var (normas, aviso) = await normasTask.ConfigureAwait(false);
+        var (normas, aviso) = await ConsultasRapidasCanal.ListarNormasAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version) || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
         NormasDisponibles.Clear();
         NormasOpcionalesDisponibles.Clear();
         NormasOpcionalesDisponibles.Add(new OpcionNormaCatalogo(string.Empty, "Sin norma vinculada"));
@@ -771,6 +360,18 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         }
     }
 
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var referenciasYNormas = CargarReferenciasYNormasAsync(cargarReferencias: true, ct);
+        var consultaTask = ConsultarParametrosCommand.CanExecute(null) ? ConsultarParametrosCommand.ExecuteAsync(null) : Task.CompletedTask;
+        await Task.WhenAll(referenciasYNormas, consultaTask);
+    }
+
     [RelayCommand]
     private void AbrirModalParametroInstitucional()
     {
@@ -785,7 +386,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private void AbrirModalVersionarParametro()
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -801,6 +402,56 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             return;
         }
 
+        MostrarSelectorAccionFeriado = true;
+        AccionFeriado = TablaFeriados.Seleccionada?.Id is { Length: > 0 } ? "Corregir" : "Registrar";
+        AbrirModalFlotante(new FormularioFeriado(this), 720);
+    }
+
+    [RelayCommand]
+    private void AgregarFeriado()
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        FeriadoFecha = FeriadoNombre = FeriadoDesde = FeriadoHasta = FeriadoAnteriorId = FechaCierreAnterior = BajaFeriadoId = BajaFeriadoHasta = string.Empty;
+        FeriadoAmbito = "Nacional";
+        FeriadoNormaId = string.Empty;
+        FeriadoNormaSeleccionada = NormasOpcionalesDisponibles.FirstOrDefault();
+        TablaFeriados.Seleccionada = null;
+        MostrarSelectorAccionFeriado = false;
+        AccionFeriado = "Registrar";
+        AbrirModalFlotante(new FormularioFeriado(this), 720);
+    }
+
+    [RelayCommand]
+    private void EditarFeriadoFila(FilaTexto? fila)
+    {
+        if (!PuedeEscribir || fila is null)
+        {
+            return;
+        }
+
+        TablaFeriados.Seleccionada = fila;
+        SeleccionarFeriado(fila);
+        MostrarSelectorAccionFeriado = false;
+        AccionFeriado = "Corregir";
+        AbrirModalFlotante(new FormularioFeriado(this), 720);
+    }
+
+    [RelayCommand]
+    private void BajaFeriadoFila(FilaTexto? fila)
+    {
+        if (!PuedeEscribir || fila is null)
+        {
+            return;
+        }
+
+        TablaFeriados.Seleccionada = fila;
+        SeleccionarFeriado(fila);
+        MostrarSelectorAccionFeriado = false;
+        AccionFeriado = "Dar de baja";
         AbrirModalFlotante(new FormularioFeriado(this), 720);
     }
 }

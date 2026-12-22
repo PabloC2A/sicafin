@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelCaja"
+             x:DataType="pan:FormularioCaja">
+  <dialogos:DialogoFormulario
+                              Titulo="{Binding Pantalla.TituloFormulario}"
+                              Subtitulo="La caja se asocia a la oficina institucional que se muestra en la pantalla."
+                              TextoAceptar="{Binding Pantalla.TextoGuardar}"
+                              ComandoAceptar="{Binding Pantalla.GuardarCajaCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button Classes="boton-secundario" Content="Verificar operación pendiente"
+              IsVisible="{Binding !Pantalla.CapturaHabilitada}" Command="{Binding Pantalla.VerificarCommand}" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="16" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <TextBlock Text="La caja se registra para la oficina institucional configurada."
+                   Classes="texto-secundario" TextWrapping="Wrap" />
+        <Border Classes="resumen-operacion">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Oficina" Classes="etiqueta-campo" />
+            <TextBlock Text="{Binding Pantalla.Oficina.Direccion}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de caja *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="TipoCaja" ItemsSource="{Binding Pantalla.TiposCaja}" SelectedItem="{Binding Pantalla.TipoCaja, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de caja"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoCaja}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaLimiteCaja" Text="Límite de efectivo (USD) *" Classes="etiqueta-campo" />
+            <TextBox x:Name="LimiteEfectivoCaja" Text="{Binding Pantalla.LimiteEfectivo, Mode=TwoWay}" MaxLength="24"
+                     PlaceholderText="0,00" AutomationProperties.LabeledBy="{Binding #EtiquetaLimiteCaja}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

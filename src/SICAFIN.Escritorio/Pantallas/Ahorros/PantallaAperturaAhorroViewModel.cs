@@ -1,6 +1,6 @@
-﻿using Grpc.Core;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Navegacion;
@@ -17,20 +17,94 @@ public sealed record OfertaApertura(string ProductoId, string VersionId, string 
 /// <summary>Formulario modal para abrir una cuenta de ahorro a la vista.</summary>
 public sealed record FormularioAbrirCuentaAhorro(PantallaAperturaAhorroViewModel Pantalla);
 
-/// <summary>Fila de una cuenta de ahorro abierta durante la sesión operativa.</summary>
-public sealed record FilaCuentaAhorroAbierta(
-    string CuentaAhorroId,
-    string NumeroCuenta,
-    string SocioId,
-    string Estado,
-    string SaldoDisponible,
-    string FechaApertura);
+/// <summary>Destino de una cuenta del padrón.</summary>
+public enum DestinoCuentaAhorro { Operaciones, Bloqueos }
+
+/// <summary>Cuenta consultada en el padrón.</summary>
+public sealed record FilaCuentaAhorroPadron(
+    string CuentaAhorroId, string NumeroCuenta, string SocioId, string TitularNombre,
+    string ProductoNombre, string SaldoDisponible, string Estado, string FechaApertura)
+{
+    public string EstadoVisible => Estado switch
+    {
+        "ACTIVA" => "Activa",
+        "INACTIVA" => "Inactiva",
+        "BLOQUEADA" => "Bloqueada",
+        "CANCELADA" => "Cancelada",
+        _ => "Sin estado",
+    };
+    public string TipoEstado => Estado switch
+    {
+        "ACTIVA" => "activa",
+        "BLOQUEADA" => "pendiente",
+        _ => "inactiva",
+    };
+}
+
+public sealed record EstadoCuentaAhorroFiltro(string Codigo, string Etiqueta);
 
 /// <summary>Apertura de cuentas de ahorro a la vista para socios activos.</summary>
 public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+    : PantallaEscrituraViewModel(canal), IPantalla, IPaginable
 {
-    private readonly List<FilaCuentaAhorroAbierta> _cuentasSesion = [];
+    private readonly DebouncerConsulta _debounceListado = new(canal.Reloj);
+    private int _revisionListado;
+    private CancellationTokenSource _cicloListado = new();
+    private CancellationTokenSource? _consultaListado;
+    private string? _ultimaBusquedaListado;
+    private string? _textoSocioConfirmado;
+
+    internal Action<DestinoCuentaAhorro, FilaCuentaAhorroPadron>? SolicitarNavegacion { get; set; }
+    public IReadOnlyList<EstadoCuentaAhorroFiltro> Estados { get; } =
+        [new("", "Todas"), new("ACTIVA", "Activa"), new("INACTIVA", "Inactiva"), new("BLOQUEADA", "Bloqueada"), new("CANCELADA", "Cancelada")];
+    [ObservableProperty] public partial string Busqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial EstadoCuentaAhorroFiltro? EstadoFiltro { get; set; } = new("", "Todas");
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeEditar))]
+    public partial bool PuedeAbrirCuenta { get; private set; } = false;
+    public override bool PuedeEditar => base.PuedeEditar && PuedeAbrirCuenta;
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        base.AplicarSesion(sesion);
+        PuedeAbrirCuenta = sesion.TieneCapacidad(CatalogoPermisos.AbrirCuentaDeAhorro);
+    }
+
+    public SICAFIN.Escritorio.Controles.BuscadorSocioPredictivoViewModel BuscadorSocio
+    {
+        get
+        {
+            if (_buscadorSocio is null)
+            {
+                _buscadorSocio = new(Canal, SeleccionarSocioAsync, _ => Task.CompletedTask);
+                _buscadorSocio.PropertyChanged += AlEditarBusquedaSocio;
+            }
+            return _buscadorSocio;
+        }
+    }
+
+    private void AlEditarBusquedaSocio(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(BuscadorSocio.Texto) && BuscadorSocio.Texto != _textoSocioConfirmado)
+        {
+            SocioEncontrado = null;
+            SocioId = string.Empty;
+            _textoSocioConfirmado = null;
+        }
+    }
+    private SICAFIN.Escritorio.Controles.BuscadorSocioPredictivoViewModel? _buscadorSocio;
+    private Task SeleccionarSocioAsync(SICAFIN.Escritorio.Controles.OpcionBusquedaSocio opcion)
+    {
+        if (string.Equals(opcion.Estado, "ACTIVO", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(opcion.SocioId))
+        {
+            _textoSocioConfirmado = opcion.Identificacion;
+            BuscadorSocio.Texto = opcion.Identificacion;
+            SocioId = opcion.SocioId;
+            Canal.Operativo.UltimoSocioId = opcion.SocioId;
+            SocioEncontrado = new SocioRapidoEncontrado(opcion.PersonaId, opcion.NombreCompleto, opcion.Identificacion,
+                string.Empty, opcion.SocioId, opcion.NumeroSocio, opcion.Estado);
+        }
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public string Titulo => "Apertura de cuenta de ahorro";
@@ -43,7 +117,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
 
 
     /// <summary>Paginador local de cuentas abiertas en esta sesión (8 filas por hoja).</summary>
-    public PaginadorLista<FilaCuentaAhorroAbierta> PaginadorCuentas { get; } = new(8);
+    public PaginadorLista<FilaCuentaAhorroPadron> PaginadorCuentas { get; } = new(8);
 
     public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
     [ObservableProperty] public partial string TipoIdentificacionBusqueda { get; set; } = "Cédula";
@@ -71,7 +145,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     public partial string TurnoId { get; set; } = string.Empty;
 
     [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
-    [ObservableProperty] public partial FilaCuentaAhorroAbierta? CuentaSeleccionada { get; set; }
+    [ObservableProperty] public partial FilaCuentaAhorroPadron? CuentaSeleccionada { get; set; }
     [ObservableProperty] public partial string ResumenApertura { get; private set; } = string.Empty;
 
     /// <summary>Resumen legible del socio titular seleccionado.</summary>
@@ -79,7 +153,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         ? $"{s.NombreCompleto} · ID {s.Identificacion}"
         : !string.IsNullOrWhiteSpace(SocioId)
             ? "Socio seleccionado desde la sesión."
-            : "Busque arriba al socio por identificación o presione Precargar.";
+            : string.Empty;
 
     /// <summary>Resumen legible del turno operativo para depósito inicial.</summary>
     public string ResumenTurnoApertura => !string.IsNullOrWhiteSpace(TurnoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
@@ -93,21 +167,155 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         {
             var titular = SocioEncontrado is { } s
                 ? $"{s.NombreCompleto} ({s.Identificacion})"
-                : string.IsNullOrWhiteSpace(SocioId) ? "Titular sin seleccionar" : SocioId.Trim();
+                : "Titular sin seleccionar";
             var deposito = FormatosOperativos.TryParseCentavos(DepositoInicialTexto, out var centavos, permitirCero: true)
                 ? FormatosOperativos.FormatearDolares(centavos)
                 : FormatosOperativos.FormatearDolares(0);
-            var caja = string.IsNullOrWhiteSpace(TurnoId) ? "Sin turno indicado" : $"Turno {TurnoId.Trim()}";
+            var caja = string.IsNullOrWhiteSpace(TurnoId) ? "Sin turno indicado" : "Turno vinculado";
             return $"Titular: {titular} · {OfertaSeleccionada?.Descripcion ?? "Seleccione un producto"} · Depósito inicial: {deposito} · {caja}";
         }
     }
 
-    partial void OnCuentaSeleccionadaChanged(FilaCuentaAhorroAbierta? value)
+    partial void OnCuentaSeleccionadaChanged(FilaCuentaAhorroPadron? value)
     {
         if (value is not null)
         {
             Canal.Operativo.UltimaCuentaAhorroId = value.CuentaAhorroId;
             Canal.Operativo.UltimoNumeroCuenta = value.NumeroCuenta;
+        }
+    }
+
+    [ObservableProperty] public partial int PaginaActual { get; private set; } = 1;
+    [ObservableProperty] public partial int TotalRegistros { get; private set; }
+    public int TotalPaginas => Math.Max(1, (int)((TotalRegistros + 7L) / 8));
+    public int MostrandoDesde => TotalRegistros == 0 ? 0 : (PaginaActual - 1) * 8 + 1;
+    public int MostrandoHasta => Math.Min(PaginaActual * 8, TotalRegistros);
+    public IEnumerable<int> NumerosPagina => Enumerable.Range(1, TotalPaginas);
+    System.Windows.Input.ICommand IPaginable.PaginaAnteriorCommand => PaginaAnteriorCommand;
+    System.Windows.Input.ICommand IPaginable.PaginaSiguienteCommand => PaginaSiguienteCommand;
+    System.Windows.Input.ICommand IPaginable.IrAPaginaCommand => IrAPaginaCommand;
+    [RelayCommand] private Task PaginaAnterior(CancellationToken ct) => PaginaActual > 1 ? ConsultarListadoAsync(PaginaActual - 1, ct) : Task.CompletedTask;
+    [RelayCommand] private Task PaginaSiguiente(CancellationToken ct) => PaginaActual < TotalPaginas ? ConsultarListadoAsync(PaginaActual + 1, ct) : Task.CompletedTask;
+    [RelayCommand] private Task IrAPagina(int pagina, CancellationToken ct) => pagina >= 1 && pagina <= TotalPaginas ? ConsultarListadoAsync(pagina, ct) : Task.CompletedTask;
+
+    partial void OnBusquedaChanged(string value)
+    {
+        CancelarListado();
+        _debounceListado.Programar(ConsultarListadoPorDebounceAsync);
+    }
+
+    partial void OnEstadoFiltroChanged(EstadoCuentaAhorroFiltro? value) => CancelarListado();
+
+    private Task ConsultarListadoPorDebounceAsync() =>
+        string.Equals(Busqueda.Trim(), _ultimaBusquedaListado, StringComparison.Ordinal)
+            ? Task.CompletedTask
+            : ConsultarListadoAsync(1, _cicloListado.Token);
+
+    internal void CancelarListado()
+    {
+        _debounceListado.Cancelar();
+        ++_revisionListado;
+        _consultaListado?.Cancel();
+    }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) => ConsultarListadoAsync(1, ct);
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task BuscarListadoAsync(CancellationToken ct)
+    {
+        _debounceListado.Cancelar();
+        return ConsultarListadoAsync(1, ct);
+    }
+
+    [RelayCommand]
+    private Task LimpiarListadoAsync(CancellationToken ct)
+    {
+        Busqueda = string.Empty;
+        EstadoFiltro = Estados[0];
+        return ConsultarListadoAsync(1, ct);
+    }
+
+    [RelayCommand]
+    private Task PaginaListadoAsync(int pagina, CancellationToken ct) => pagina > 0 ? ConsultarListadoAsync(pagina, ct) : Task.CompletedTask;
+
+    private async Task ConsultarListadoAsync(int pagina, CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        _debounceListado.Cancelar();
+        _consultaListado?.Cancel();
+        _ultimaBusquedaListado = Busqueda.Trim();
+        using var consulta = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _consultaListado = consulta;
+        var revision = ++_revisionListado;
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>().ListarCuentasAhorroAsync(
+                new ListarCuentasAhorroSolicitud
+                {
+                    Busqueda = Busqueda.Trim(),
+                    Estado = EstadoFiltro?.Codigo ?? string.Empty,
+                    Pagina = pagina,
+                    TamanoPagina = 8
+                }, deadline: Plazo(), cancellationToken: consulta.Token);
+            var respuesta = await llamada.ResponseAsync;
+            if (revision != _revisionListado || consulta.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (!respuesta.Exito)
+            {
+                PublicarAviso(TipoNotificacion.Error, respuesta.Error?.Mensaje ?? "No se pudieron consultar las cuentas.");
+                NotificarErrorSesion(respuesta.Error?.Codigo);
+                return;
+            }
+            PaginaActual = pagina;
+            TotalRegistros = respuesta.TotalRegistros;
+            OnPropertyChanged(nameof(TotalPaginas));
+            OnPropertyChanged(nameof(MostrandoDesde));
+            OnPropertyChanged(nameof(MostrandoHasta));
+            OnPropertyChanged(nameof(NumerosPagina));
+            PaginadorCuentas.RefrescarFuente(respuesta.Cuentas.Select(c => new FilaCuentaAhorroPadron(
+                c.CuentaAhorroId, c.NumeroCuenta, c.SocioId, c.TitularNombre, c.ProductoNombre,
+                FormatosOperativos.FormatearDolares(c.SaldoDisponibleCentavos), c.Estado, c.FechaApertura)));
+        }
+        catch (OperationCanceledException) when (consulta.IsCancellationRequested) { }
+        catch (RpcException) when (consulta.IsCancellationRequested) { }
+        catch (RpcException)
+        {
+            if (revision == _revisionListado)
+            {
+                PublicarAviso(TipoNotificacion.Error, "No se pudieron consultar las cuentas.");
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_consultaListado, consulta))
+            {
+                _consultaListado = null;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirOperaciones(FilaCuentaAhorroPadron? fila)
+    {
+        if (fila is not null)
+        {
+            SolicitarNavegacion?.Invoke(DestinoCuentaAhorro.Operaciones, fila);
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirBloqueos(FilaCuentaAhorroPadron? fila)
+    {
+        if (fila is not null)
+        {
+            SolicitarNavegacion?.Invoke(DestinoCuentaAhorro.Bloqueos, fila);
         }
     }
 
@@ -223,7 +431,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
             return Task.CompletedTask;
         }
 
-        var socioTexto = string.IsNullOrWhiteSpace(SocioId) ? Canal.Operativo.UltimoSocioId : SocioId;
+        var socioTexto = SocioId;
         var turnoTexto = string.IsNullOrWhiteSpace(TurnoId) ? Canal.Operativo.TurnoActivoId : TurnoId;
         if (!FormatosOperativos.TryParseUuid(socioTexto, out var socio)
             || !FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId))
@@ -273,24 +481,12 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
                 Canal.Operativo.UltimoSocioId = c.SocioId;
                 Canal.Operativo.UltimaCuentaAhorroId = c.CuentaAhorroId;
                 Canal.Operativo.UltimoNumeroCuenta = c.NumeroCuenta;
-                var fila = new FilaCuentaAhorroAbierta(
-                    c.CuentaAhorroId,
-                    c.NumeroCuenta,
-                    c.SocioId,
-                    c.Estado,
-                    FormatosOperativos.FormatearDolares(c.SaldoDisponibleCentavos),
-                    c.FechaApertura);
-                if (_cuentasSesion.All(item => item.CuentaAhorroId != fila.CuentaAhorroId))
-                {
-                    _cuentasSesion.Insert(0, fila);
-                    PaginadorCuentas.RefrescarFuente(_cuentasSesion);
-                }
-
+                _ = ConsultarListadoAsync(PaginaActual, _cicloListado.Token);
                 var detalleDeposito = r.DepositoInicial is { } dep
                     ? $" · Depósito inicial {FormatosOperativos.FormatearDolares(dep.MontoCentavos)} (Comp. {dep.Comprobante})"
                         + (dep.RequiereFormularioLicitud ? " · Requiere formulario de licitud" : string.Empty)
                     : string.Empty;
-                ResumenApertura = $"Cuenta {c.NumeroCuenta} ({c.Estado}) · Saldo {fila.SaldoDisponible}{detalleDeposito}";
+                ResumenApertura = $"Cuenta {c.NumeroCuenta} ({c.Estado}) · Saldo {FormatosOperativos.FormatearDolares(c.SaldoDisponibleCentavos)}{detalleDeposito}";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, r.YaExistia
                     ? $"El socio ya registraba la cuenta {c.NumeroCuenta}."
@@ -299,8 +495,25 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
             ct);
     }
 
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        _debounceListado.Cancelar();
+        CancelarListado();
+    }
+
     protected override void AlLiberar()
     {
+        _cicloListado.Cancel();
+        _cicloListado.Dispose();
+        _debounceListado.Cancelar();
+        ++_revisionListado;
+        _consultaListado?.Cancel();
+        if (_buscadorSocio is not null)
+        {
+            _buscadorSocio.PropertyChanged -= AlEditarBusquedaSocio;
+        }
+
         CancelarConsultaActiva(AbrirFormularioAperturaCommand);
         CancelarConsultaActiva(BuscarSocioCommand);
         base.AlLiberar();
@@ -315,7 +528,10 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         Ofertas = [];
         SocioId = DepositoInicialTexto = TurnoId = DocumentoSoporte = ResumenApertura = string.Empty;
         CuentaSeleccionada = null;
-        _cuentasSesion.Clear();
-        PaginadorCuentas.RefrescarFuente(_cuentasSesion);
+        _debounceListado.Cancelar();
+        _ultimaBusquedaListado = null;
+        ++_revisionListado;
+        _consultaListado?.Cancel();
+        PaginadorCuentas.RefrescarFuente(Array.Empty<FilaCuentaAhorroPadron>());
     }
 }

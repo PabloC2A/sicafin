@@ -8,13 +8,28 @@ public sealed partial class PantallaReportesContables : UserControl
     public PantallaReportesContables()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) =>
+        DataContextChanged += (_, _) => ConectarActual();
+        AttachedToVisualTree += (_, _) => ConectarActual();
+        DetachedFromVisualTree += (_, _) =>
         {
-            if (DataContext is PantallaReportesContablesViewModel modelo)
-            {
-                modelo.ConectarGuardador(SelectorArchivosAvalonia.CrearGuardadorPara(this, "Guardar reporte contable"));
-                modelo.ConectarSelectorRuta(SelectorArchivosAvalonia.CrearSelectorRutaPara(this, "Exportar reporte contable"));
-            }
+            _modelo?.DesconectarArchivos();
+            _modelo = null;
         };
+    }
+
+    private PantallaReportesContablesViewModel? _modelo;
+
+    private void ConectarActual()
+    {
+        _modelo?.DesconectarArchivos();
+        _modelo = null;
+        if (DataContext is not PantallaReportesContablesViewModel modelo)
+        {
+            return;
+        }
+
+        _modelo = modelo;
+        modelo.ConectarGuardador(SelectorArchivosAvalonia.CrearGuardadorPara(this, "Guardar reporte contable"));
+        modelo.ConectarSelectorRuta(SelectorArchivosAvalonia.CrearSelectorRutaPara(this, "Exportar reporte contable"));
     }
 }

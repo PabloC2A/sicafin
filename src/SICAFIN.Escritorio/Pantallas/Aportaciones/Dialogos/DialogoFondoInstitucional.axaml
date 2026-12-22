@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoFondoInstitucional"
+             x:DataType="pan:FormularioFondoInstitucional">
+  <dialogos:DialogoFormulario Titulo="Crear fondo institucional"
+      TextoAceptar="Guardar" ComandoAceptar="{Binding Pantalla.CrearFondoCommand}"
+      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+      MensajeError="{Binding Pantalla.MensajeErrorActual}"
+      Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+              <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+                <TextBlock Text="Crear fondo institucional" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Código *" Texto="{Binding Pantalla.CodigoFondo}" />
+                  <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding Pantalla.NombreFondo}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Modalidad" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Pantalla.ModalidadesFondo}" SelectedItem="{Binding Pantalla.ModalidadFondo}"
+                              HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad fondo" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Contribución periódica (USD)" Texto="{Binding Pantalla.ContribucionFondoTexto}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Periodicidad" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Pantalla.Periodicidades}" SelectedItem="{Binding Pantalla.PeriodicidadFondo}"
+                              HorizontalAlignment="Stretch" AutomationProperties.Name="Periodicidad fondo" />
+                  </StackPanel>
+                  <CheckBox VerticalAlignment="Bottom" Content="Fondo devolutivo" IsChecked="{Binding Pantalla.FondoDevolutivo}" />
+                </diseno:GrillaCamposAdaptativa>
+              </StackPanel>
+
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

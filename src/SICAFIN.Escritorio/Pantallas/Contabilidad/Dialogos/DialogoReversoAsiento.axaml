@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoReversoAsiento"
+             x:DataType="pan:FormularioReversoAsiento">
+  <dialogos:DialogoFormulario Titulo="Corrección o reverso de asiento"
+                              Subtitulo="Emita el reverso contable o apruebe un reverso pendiente."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}"
+                              MostrarBotonAceptar="False">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <Border Classes="banner-informativo">
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAsientoReverso}" FontWeight="SemiBold" />
+        </Border>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="420" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaReversoFecha" Text="Fecha de reverso (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaReverso, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaReversoFecha}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Período del reverso (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPeriodoReverso}" />
+            </Border>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaReversoGlosa" Text="Glosa del reverso (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <TextBox Text="{Binding Pantalla.GlosaReverso, Mode=TwoWay}"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaReversoGlosa}" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaMotivoReverso" Text="Motivo de corrección o reverso *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <TextBox Text="{Binding Pantalla.MotivoReverso, Mode=TwoWay}"
+                   PlaceholderText="Describa el motivo de la corrección"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoReverso}" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaExcepcionReverso" Text="Justificación de excepción al aprobar reverso" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <TextBox Text="{Binding Pantalla.JustificacionExcepcionReverso, Mode=TwoWay}"
+                   PlaceholderText="Complete solo si aplica"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaExcepcionReverso}" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel x:Name="AccionesReversoAsiento" ItemSpacing="10" LineSpacing="8">
+        <Button Classes="boton-secundario" Content="Aprobar reverso pendiente"
+                Command="{Binding Pantalla.AprobarReversoAsientoCommand}" />
+        <Button Classes="boton-primario" Content="Emitir corrección / reverso"
+                Command="{Binding Pantalla.CorregirAsientoCommand}" />
+      </WrapPanel>
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

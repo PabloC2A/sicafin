@@ -6,4 +6,11 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaAuditoriasYHallazgos : UserControl
 {
     public PantallaAuditoriasYHallazgos() => InitializeComponent();
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        (DataContext as PantallaAuditoriasYHallazgosViewModel)?.AlDesmontarVista();
+        base.OnDetachedFromVisualTree(e);
+    }
 }

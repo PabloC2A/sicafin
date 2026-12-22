@@ -43,6 +43,30 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
     private const string CedulaNueva = "0901020305";
 
     [Fact]
+    public async Task ListarPadronSocios_SinSociosRegistrados_RetornaPaginaVaciaSinErrorDeMaterializacion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 20, 45, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        const string clave = "Clave!Secretario#2026";
+        PrepararEscenarioBase(derivador.Derivar(clave), otorgarPermisoSecretario: false);
+
+        var login = CrearServicioIniciarSesion(reloj, derivador);
+        var grpc = new SociosGrpc(CrearServicioConsentimientos(reloj), CrearServicioRegistrarPersona(reloj));
+        var contexto = new ContextoLlamadaGrpcPrueba(ct);
+        var autorizada = await IniciarSesionAsync(login, "cajero.personas", clave, ct);
+
+        using (SesionActual.Establecer(autorizada.UsuarioId, autorizada.NombreUsuario, autorizada.SesionUsuarioId, autorizada.Roles))
+        {
+            var respuesta = await grpc.ListarPadronSocios(new SICAFIN.Contratos.Socios.ListarPadronSociosSolicitud(), contexto);
+            Assert.True(respuesta.Exito);
+            Assert.Equal(0, respuesta.TotalRegistros);
+            Assert.Equal(0, respuesta.TotalPadron);
+            Assert.Empty(respuesta.Socios);
+        }
+    }
+
+    [Fact]
     public async Task ListarPadronSocios_FiltraPaginaYProtegeLosDatosComoBuscarPersona()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -60,6 +84,8 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 SELECT @retirado, persona_id, '002-P', '2026-01-02', 'RETIRADO', 0 FROM per_persona WHERE identificacion = '0102030429'
                 UNION ALL
                 SELECT @fallecido, persona_id, '003-P', '2026-01-03', 'FALLECIDO', 0 FROM per_persona WHERE identificacion = '0102030437';
+                UPDATE per_persona SET tipo_identificacion = 'R', identificacion = '0102030429001' WHERE identificacion = '0102030429';
+                UPDATE per_persona SET tipo_identificacion = 'P', identificacion = 'PAS-0437' WHERE identificacion = '0102030437';
                 INSERT INTO per_persona_contacto (contacto_id, persona_id, tipo, valor, principal)
                 VALUES (@correo, @persona, 'EMAIL', 'ana@ejemplo.ec', 1),
                        (@celular, @persona, 'CELULAR', '0990000001', 1),
@@ -118,8 +144,15 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.NotEqual(Assert.Single(paginaUno.Socios).SocioId, Assert.Single(paginaDos.Socios).SocioId);
             Assert.Equal(3, paginaDos.TotalRegistros);
 
+            solicitud.Pagina = 99;
+            var fueraDeRango = await grpc.ListarPadronSocios(solicitud, contexto);
+            Assert.True(fueraDeRango.Exito);
+            Assert.Equal(3, fueraDeRango.TotalRegistros);
+            Assert.Equal(3, fueraDeRango.TotalPadron);
+            Assert.Empty(fueraDeRango.Socios);
+
             solicitud.Pagina = 1;
-            foreach (var texto in new[] { "SALAZAR", CedulaExistente, "001-P" })
+            foreach (var texto in new[] { "SALAZAR", "Ana Salazar", "Salazar Ana", CedulaExistente, "001-P" })
             {
                 solicitud.Busqueda = texto;
                 solicitud.Estado = "activo";
@@ -127,6 +160,18 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 Assert.Equal(1, filtrada.TotalRegistros);
                 Assert.Equal(3, filtrada.TotalPadron);
                 Assert.Equal(ana.SocioId, Assert.Single(filtrada.Socios).SocioId);
+            }
+
+            solicitud.Estado = string.Empty;
+            foreach (var (identificacion, tipo, numero) in new[] { ("0102030429001", "R", "002-P"), ("PAS-0437", "P", "003-P") })
+            {
+                solicitud.Busqueda = identificacion;
+                var filtrada = await grpc.ListarPadronSocios(solicitud, contexto);
+                Assert.True(filtrada.Exito);
+                Assert.Equal(1, filtrada.TotalRegistros);
+                var socio = Assert.Single(filtrada.Socios);
+                Assert.Equal(numero, socio.NumeroSocio);
+                Assert.Equal(tipo, socio.TipoIdentificacion);
             }
 
             solicitud.Busqueda = string.Empty;

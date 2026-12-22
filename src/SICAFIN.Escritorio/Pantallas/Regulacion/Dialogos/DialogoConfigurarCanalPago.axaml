@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoConfigurarCanalPago"
+             x:DataType="pan:FormularioConfigurarCanalPago">
+  <dialogos:DialogoFormulario Titulo="Configurar canal y orden de imputación"
+                              Subtitulo="Defina el código del canal, el producto asociado, la resolución y el orden de imputación."
+                              TextoAceptar="Guardar configuración"
+                              ComandoAceptar="{Binding Pantalla.ConfigurarCanalCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <form:CampoTexto Etiqueta="Código de canal *" Texto="{Binding Pantalla.CodigoCanal}" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="420" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Producto de crédito *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ProductosDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ProductoSeleccionado, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque un producto"
+                                   AutomationProperties.Name="Producto de crédito" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ResolucionSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque una resolución"
+                                   AutomationProperties.Name="Resolución aprobatoria" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Orden de imputación *" Texto="{Binding Pantalla.OrdenImputacionTexto}"
+                         Ayuda="Separe en orden con coma: MORA, INTERES, CAPITAL" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

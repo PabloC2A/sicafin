@@ -4,6 +4,7 @@
              xmlns:vm="using:SICAFIN.Escritorio"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Controles.Diseno.BarraSuperior"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Styles>
@@ -126,7 +127,7 @@
                     AutomationProperties.Name="Institución"
                     ToolTip.Tip="Institución">
               <Button.Flyout>
-                <MenuFlyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="menu-modulo" />
+                <ui:FAMenuFlyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="menu-modulo" />
               </Button.Flyout>
               <prim:EtiquetaIcono Icono="BankOutline"
                                   Texto="Institución"
@@ -142,7 +143,7 @@
                     AutomationProperties.Name="Contabilidad"
                     ToolTip.Tip="Contabilidad">
               <Button.Flyout>
-                <MenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
+                <ui:FAMenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
               </Button.Flyout>
               <prim:EtiquetaIcono Icono="Calculator"
                                   Texto="Contabilidad"
@@ -158,7 +159,7 @@
                     AutomationProperties.Name="Reportes"
                     ToolTip.Tip="Reportes">
               <Button.Flyout>
-                <MenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
+                <ui:FAMenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
               </Button.Flyout>
               <prim:EtiquetaIcono Icono="FileChartOutline"
                                   Texto="Reportes"
@@ -174,7 +175,7 @@
                     AutomationProperties.Name="Administración"
                     ToolTip.Tip="Administración">
               <Button.Flyout>
-                <MenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
+                <ui:FAMenuFlyout Placement="Bottom" FlyoutPresenterClasses="menu-modulo" />
               </Button.Flyout>
               <prim:EtiquetaIcono Icono="CogOutline"
                                   Texto="Administración"
@@ -217,30 +218,7 @@
                 AutomationProperties.Name="Mi cuenta"
                 ToolTip.Tip="{Binding EtiquetaUsuario}">
           <Button.Flyout>
-            <MenuFlyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu-modulo">
-              <MenuItem x:Name="MenuApariencia"
-                        Foreground="{DynamicResource ColorTextoPrimario}"
-                        Command="{Binding AbrirAparienciaCommand}">
-                <MenuItem.Header>
-                  <prim:EtiquetaIcono Icono="PaletteOutline"
-                                      Texto="Apariencia"
-                                      TamanoIcono="18"
-                                      Separacion="10"
-                                      Negrita="False" />
-                </MenuItem.Header>
-              </MenuItem>
-              <Separator />
-              <MenuItem Foreground="{DynamicResource ColorTextoPrimario}"
-                        Command="{Binding CerrarSesionCommand}">
-                <MenuItem.Header>
-                  <prim:EtiquetaIcono Icono="Logout"
-                                      Texto="Cerrar sesión"
-                                      TamanoIcono="18"
-                                      Separacion="10"
-                                      Negrita="False" />
-                </MenuItem.Header>
-              </MenuItem>
-            </MenuFlyout>
+            <ui:FAMenuFlyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu-modulo" />
           </Button.Flyout>
           <Border Width="38" Height="38"
                   CornerRadius="19"

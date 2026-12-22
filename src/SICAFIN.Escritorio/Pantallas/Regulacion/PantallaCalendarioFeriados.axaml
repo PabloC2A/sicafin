@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCalendarioFeriados"
+             x:DataType="pan:PantallaCalendarioFeriadosViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
+      <diseno:EncabezadoPagina Titulo="Calendario de feriados"
+                               RutaNavegacion="Inicio › Administración › Sistema › Parámetros y feriados › Calendario de feriados"
+                               Subtitulo="Consulte, agregue, edite o dé de baja feriados del calendario hábil institucional."
+                               TextoAccionPrimaria="Agregar feriado"
+                               ComandoAccionPrimaria="{Binding AgregarFeriadoCommand}"
+                               MostrarAccionPrimaria="{Binding PuedeEscribir}"
+                               ComandoRecargar="{Binding ConsultarFeriadosCommand}"
+                               EstaRecargando="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Consultando calendario de feriados"
+                         AutomationProperties.LiveSetting="Polite" />
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Consultar calendario de feriados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Año (opcional)" Texto="{Binding FiltroAnioFeriados}" LongitudMaxima="4" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding FechaReferenciaFeriados, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Fecha referencia" />
+            </StackPanel>
+            <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentesFeriados}" />
+          </diseno:GrillaCamposAdaptativa>
+          <SelectableTextBlock Text="{Binding AvisoFeriados}" TextWrapping="Wrap"
+                               IsVisible="{Binding AvisoFeriados, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+      <Border x:Name="ResultadoFeriados" Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Feriados encontrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <tablas:TablaEstandar x:Name="TablaFeriadosCalendario"
+                                AnchoMinimoContenido="760"
+                                IsVisible="{Binding !TablaFeriados.Paginador.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="115,*,125,115,115,96" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="FECHA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="ÁMBITO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="DESDE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="HASTA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada"
+                       ItemsSource="{Binding TablaFeriados.Paginador.Elementos}"
+                       SelectedItem="{Binding TablaFeriados.Seleccionada, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaTexto">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="115,*,125,115,115,96" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="{Binding C1}" VerticalAlignment="Center" Classes="entidad-mono" />
+                        <TextBlock Grid.Column="1" Text="{Binding C2}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding C3}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding C4}" VerticalAlignment="Center" Classes="entidad-mono" />
+                        <TextBlock Grid.Column="4" Text="{Binding C5}" VerticalAlignment="Center" Classes="entidad-mono" />
+                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <Button Classes="boton-accion-fila"
+                                  AutomationProperties.Name="Editar feriado"
+                                  ToolTip.Tip="Editar feriado"
+                                  IsVisible="{Binding $parent[pan:PantallaCalendarioFeriados].((pan:PantallaCalendarioFeriadosViewModel)DataContext).PuedeEscribir}"
+                                  CommandParameter="{Binding}"
+                                  Command="{Binding $parent[pan:PantallaCalendarioFeriados].((pan:PantallaCalendarioFeriadosViewModel)DataContext).EditarFeriadoFilaCommand}">
+                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                          </Button>
+                          <Button Classes="boton-accion-fila"
+                                  AutomationProperties.Name="Dar de baja feriado"
+                                  ToolTip.Tip="Dar de baja feriado"
+                                  IsVisible="{Binding $parent[pan:PantallaCalendarioFeriados].((pan:PantallaCalendarioFeriadosViewModel)DataContext).PuedeEscribir}"
+                                  CommandParameter="{Binding}"
+                                  Command="{Binding $parent[pan:PantallaCalendarioFeriados].((pan:PantallaCalendarioFeriadosViewModel)DataContext).BajaFeriadoFilaCommand}">
+                            <material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ColorError}" />
+                          </Button>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding TablaFeriados.Paginador}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaFeriados.Paginador.Vacio}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

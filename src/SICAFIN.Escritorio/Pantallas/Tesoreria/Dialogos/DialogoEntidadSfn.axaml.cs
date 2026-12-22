@@ -1,11 +1,19 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 public partial class DialogoEntidadSfn : UserControl
 {
-    public DialogoEntidadSfn()
+    public DialogoEntidadSfn() => InitializeComponent();
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        InitializeComponent();
+        if (DataContext is FormularioEntidadSfn formulario)
+        {
+            formulario.Pantalla.InvalidarBusquedas();
+        }
+
+        base.OnDetachedFromVisualTree(e);
     }
 }

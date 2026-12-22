@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:reg="using:SICAFIN.Escritorio.Pantallas.Regulacion"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaParametrosInstitucionales"
+             x:DataType="pan:PantallaParametrosInstitucionalesViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
+      <diseno:EncabezadoPagina Titulo="Parámetros institucionales"
+                               RutaNavegacion="Inicio › Administración › Sistema › Parámetros y feriados › Parámetros institucionales"
+                               Subtitulo="Consulte y versione los parámetros operativos propios de la institución."
+                               TextoAccionPrimaria="Nuevo parámetro"
+                               ComandoAccionPrimaria="{Binding AbrirModalParametroInstitucionalCommand}"
+                               MostrarAccionPrimaria="{Binding PuedeEscribir}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Consultando parámetros institucionales"
+                         AutomationProperties.LiveSetting="Polite" />
+      <diseno:BarraFiltros Modo="Explicito"
+                           TextoBusqueda="{Binding InstFiltroCodigo, Mode=TwoWay}"
+                           MarcadorBusqueda="Buscar por código de parámetro…"
+                           ComandoBuscar="{Binding ConsultarParametrosInstitucionalesCommand}"
+                           ComandoLimpiar="{Binding LimpiarFiltroInstitucionalCommand}" />
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Parámetros institucionales versionados"
+                     Classes="encabezado-tarjeta"
+                     AutomationProperties.HeadingLevel="2" />
+          <reg:TablaRegulacion Columnas="1.4*,140,145,120,120"
+                               ColumnaNumerica="1"
+                               AnchoMinimo="700"
+                               DataContext="{Binding TablaParametrosInstitucionales}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

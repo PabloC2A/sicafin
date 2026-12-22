@@ -5,6 +5,7 @@
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRegistrarInversion"
              x:DataType="pan:FormularioRegistrarInversion">
@@ -21,13 +22,11 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Entidad SFN *" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenEntidadSfn}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenEntidadSfn}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de inversión *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposInversion}" SelectedItem="{Binding Pantalla.TipoInversion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de inversión"/>
+            <ComboBox ItemsSource="{Binding Pantalla.OpcionesTipoInversion}" SelectedItem="{Binding Pantalla.TipoSeleccionado}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionInversion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de inversión"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
@@ -59,7 +58,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaPeriodicidad" Text="Periodicidad de interés" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.PeriodicidadesPago}" SelectedItem="{Binding Pantalla.PeriodicidadPago}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Periodicidad de interés"/>
+            <ComboBox ItemsSource="{Binding Pantalla.OpcionesPeriodicidadPago}" SelectedItem="{Binding Pantalla.PeriodicidadSeleccionada}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionInversion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Periodicidad de interés"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución (opcional)" Classes="etiqueta-campo" />
@@ -71,9 +70,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenSolicitudAprobacion}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenSolicitudAprobacion}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de transacción (opcional)" Classes="etiqueta-campo" />

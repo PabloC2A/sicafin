@@ -8,7 +8,7 @@ namespace SICAFIN.Escritorio;
 
 public sealed partial class MainWindowViewModel
 {
-    internal TimeSpan DuracionNotificacion { get; set; } = TimeSpan.FromSeconds(3.5);
+    internal TimeSpan DuracionNotificacion { get; set; } = TimeSpan.FromSeconds(3);
 
     /// <summary>Título visible de la notificación flotante.</summary>
     [ObservableProperty]
@@ -95,31 +95,41 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void CerrarNotificacion() => LimpiarNotificacion();
 
-    private void AlEmitirAvisoPantalla(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso)
-    {
+    private void AlEmitirAvisoPantalla(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso) =>
+        EjecutarEnHiloUi(() => NotificarAvisoDePantallaActiva(pantalla, aviso));
+
+    private void AlEmitirErrorDeVista(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso) =>
         EjecutarEnHiloUi(() =>
         {
-            if (Volatile.Read(ref _liberado) != 0
-                || !ReferenceEquals(PantallaActiva, pantalla)
-                || ModalAbiertoEnCarcasa())
+            if (PresentaErrorEnModal(pantalla))
             {
-                return;
+                NotificarAvisoDePantallaActiva(pantalla, aviso);
             }
-
-            var mensaje = string.IsNullOrWhiteSpace(aviso.Codigo) ? aviso.Mensaje : $"{aviso.Mensaje} ({aviso.Codigo})";
-            MostrarNotificacion(aviso.Tipo, mensaje);
         });
+
+    private void NotificarAvisoDePantallaActiva(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso)
+    {
+        if (Volatile.Read(ref _liberado) != 0
+            || (!ReferenceEquals(PantallaActiva, pantalla) && !ReferenceEquals(_bajaContextual, pantalla)))
+        {
+            return;
+        }
+
+        var mensaje = string.IsNullOrWhiteSpace(aviso.Codigo) ? aviso.Mensaje : $"{aviso.Mensaje} ({aviso.Codigo})";
+        MostrarNotificacion(aviso.Tipo, mensaje);
     }
 
-    private bool ModalAbiertoEnCarcasa() =>
-        UsuariosActiva is { MostrarModalNuevoUsuario: true } or { MostrarPanelRoles: true }
-        || ProductosAhorroActiva is { MostrarEditorProducto: true } or { MostrarFormularioCambio: true }
-        || TiposActiva is { MostrarEdicion: true }
-        || CatalogosActiva is { MostrarReferencia: true }
-        || SuplenciaActiva is { MostrarCierre: true }
-        || ConfirmacionCreditoActiva is { MostrarConfirmacion: true }
-        || FormularioFlotanteActivo is { MostrarFormularioFlotante: true }
-        || MostrarModalApariencia;
+    private bool PresentaErrorEnModal(PantallaEscrituraViewModel pantalla) =>
+        ReferenceEquals(FormularioFlotanteActivo, pantalla) && pantalla.MostrarFormularioFlotante
+        || pantalla is PantallaNormativaViewModel { MostrarEditorProducto: true }
+            or PantallaNormativaViewModel { MostrarFormularioCambio: true }
+            or PantallaFichaSocioViewModel { MostrarEditorContacto: true }
+            or PantallaUsuariosViewModel { MostrarModalNuevoUsuario: true }
+            or PantallaUsuariosViewModel { MostrarPanelRoles: true }
+            or PantallaUsuariosViewModel { MostrarModalAcceso: true }
+            or PantallaSuplenciaViewModel { MostrarCierre: true }
+            or PantallaCatalogosExternosViewModel { MostrarReferencia: true }
+            or PantallaTiposTransaccionViewModel { MostrarEdicion: true };
 
     private void IniciarCierreAutomaticoNotificacion()
     {

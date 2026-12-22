@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:pan="using:SICAFIN.Escritorio.Pantallas" xmlns:controles="using:SICAFIN.Escritorio.Controles" xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos" xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos" x:Class="SICAFIN.Escritorio.Pantallas.DialogoLiberarGarantias" x:DataType="pan:FormularioLiberarGarantias">
+  <dialogos:DialogoFormulario Titulo="Liberar garantías" Subtitulo="Seleccione el crédito cancelado para liberar sus garantías y bloqueos." TextoAceptar="Liberar garantías" ComandoAceptar="{Binding Pantalla.LiberarGarantiasCreditoCommand}" ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}" MensajeError="{Binding Pantalla.MensajeErrorActual}" Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <controles:BuscadorCreditoPredictivo Modelo="{Binding Pantalla.BuscadorCreditoLiberacion}" AutomationProperties.Name="Seleccionar crédito cancelado" />
+        <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenCreditoLiberacion}" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

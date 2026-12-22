@@ -1,10 +1,13 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Socios;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
@@ -35,15 +38,36 @@ public sealed record FilaUsuarioTabla(
     DateTimeOffset? UltimoAcceso,
     string Estado,
     bool Activo,
-    bool Bloqueado);
+    bool Bloqueado)
+{
+    /// <summary>Indica que la cuenta se muestra como activa, sin bloqueo.</summary>
+    public bool ActivoSinBloqueo => Activo && !Bloqueado;
+
+    /// <summary>Indica que la cuenta se muestra como inactiva, sin bloqueo.</summary>
+    public bool InactivoSinBloqueo => !Activo && !Bloqueado;
+}
 
 /// <summary>Captura y administración visual de usuarios y asignaciones de roles.</summary>
-public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewModel, IPantalla
 {
     internal const string PermisoGestionarAcceso = CatalogoPermisos.DesbloquearODarDeBajaAUsuario;
 
     private readonly List<FilaUsuarioTabla> _usuariosEnTabla = [];
+    private string? _textoPersonaConfirmada;
     private GestionarAccesoUsuarioSolicitud? _accesoPendiente;
+
+    /// <summary>Inicializa la gestión de usuarios con su buscador de personas.</summary>
+    public PantallaUsuariosViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorPersonaNuevoUsuario = new BuscadorSocioPredictivoViewModel(
+            canal,
+            SeleccionarPersonaParaUsuarioAsync,
+            BuscarTextoPersonaParaUsuarioAsync);
+        BuscadorPersonaNuevoUsuario.PropertyChanged += AlCambiarBuscadorPersona;
+    }
+
+    /// <summary>Buscador de personas para el alta de usuarios.</summary>
+    public BuscadorSocioPredictivoViewModel BuscadorPersonaNuevoUsuario { get; }
 
     /// <summary>Indica si la sesión tiene el rol y el permiso de gestión de acceso.</summary>
     [ObservableProperty]
@@ -125,7 +149,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 
     /// <summary>Resumen legible de la persona localizada para el nuevo usuario.</summary>
     [ObservableProperty]
-    public partial string ResumenPersonaSeleccionada { get; set; } = "Busque por cédula o pasaporte.";
+    public partial string ResumenPersonaSeleccionada { get; set; } = string.Empty;
 
     /// <summary>Catálogo de roles cargados desde el servidor para selección sin UUID.</summary>
     public ObservableCollection<OpcionRolUsuario> RolesDisponibles { get; } = [];
@@ -298,6 +322,47 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
     }
 
+    private void AlCambiarBuscadorPersona(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        var texto = BuscadorPersonaNuevoUsuario.Texto;
+        IdentificacionPersonaBusqueda = texto;
+        if (!string.Equals(texto, _textoPersonaConfirmada, StringComparison.Ordinal))
+        {
+            PersonaId = string.Empty;
+            ResumenPersonaSeleccionada = string.Empty;
+            _textoPersonaConfirmada = null;
+        }
+    }
+
+    private Task SeleccionarPersonaParaUsuarioAsync(OpcionBusquedaSocio opcion)
+    {
+        BuscadorPersonaNuevoUsuario.Texto = opcion.Identificacion;
+        _textoPersonaConfirmada = opcion.Identificacion;
+        IdentificacionPersonaBusqueda = opcion.Identificacion;
+        PersonaId = opcion.PersonaId;
+        ResumenPersonaSeleccionada = $"{opcion.Identificacion} · {opcion.NombreCompleto}";
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoPersonaParaUsuarioAsync(string texto)
+    {
+        IdentificacionPersonaBusqueda = texto;
+        if (texto.Length == 0)
+        {
+            PersonaId = string.Empty;
+            ResumenPersonaSeleccionada = string.Empty;
+            _textoPersonaConfirmada = null;
+            return Task.CompletedTask;
+        }
+
+        return BuscarPersonaParaUsuarioCommand.ExecuteAsync(null);
+    }
+
     [RelayCommand]
     private async Task BuscarPersonaParaUsuarioAsync(CancellationToken ct)
     {
@@ -321,6 +386,14 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
                 return;
             }
 
+            _textoPersonaConfirmada = respuesta.Persona.Identificacion is { Length: > 0 } identificacion
+                ? identificacion
+                : BuscadorPersonaNuevoUsuario.Texto;
+            if (respuesta.Persona.Identificacion is { Length: > 0 } identificacionConfirmada)
+            {
+                BuscadorPersonaNuevoUsuario.Texto = identificacionConfirmada;
+                IdentificacionPersonaBusqueda = identificacionConfirmada;
+            }
             PersonaId = respuesta.Persona.PersonaId;
             ResumenPersonaSeleccionada = $"{respuesta.Persona.Identificacion} · {respuesta.Persona.Nombres} {respuesta.Persona.Apellidos}".Trim();
             PublicarAviso(TipoNotificacion.Exito, $"Persona localizada: {ResumenPersonaSeleccionada}");
@@ -331,7 +404,8 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
         catch (Exception ex)
         {
-            PublicarAviso(TipoNotificacion.Error, $"No se pudo consultar la persona: {ex.Message}");
+            Trace.TraceWarning("No se pudo consultar la persona: {0}", ex.GetType().Name);
+            PublicarAviso(TipoNotificacion.Error, "No se pudo consultar la persona. Verifique la conexión e intente nuevamente.");
         }
     }
 
@@ -402,7 +476,8 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            PublicarAviso(TipoNotificacion.Advertencia, $"No se pudo cargar el catálogo de roles ({ex.Message}). Reabra el panel para reintentar.");
+            Trace.TraceWarning("No se pudo cargar el catálogo de roles: {0}", ex.GetType().Name);
+            PublicarAviso(TipoNotificacion.Advertencia, "No se pudo cargar el catálogo de roles. Reabra el panel para reintentar.");
         }
     }
 
@@ -680,6 +755,9 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     protected override void LimpiarFormulario()
     {
         PersonaId = NombreUsuario = ContraseniaInicial = FechaAlta = RolesInicialesTexto = string.Empty;
+        IdentificacionPersonaBusqueda = ResumenPersonaSeleccionada = string.Empty;
+        _textoPersonaConfirmada = null;
+        BuscadorPersonaNuevoUsuario.Texto = string.Empty;
         UsuarioId = RolId = Desde = Hasta = FechaRetiro = string.Empty;
         SegundoFactorActivo = false;
         UsuarioAccesoId = FechaBajaAcceso = string.Empty;

@@ -36,8 +36,8 @@
         <CheckBox Content="Afecta datos personales" IsChecked="{Binding Pantalla.AfectaDatosPersonales}" />
         <TextBlock Text="Medidas y evidencias" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <form:CampoTexto Etiqueta="Medidas iniciales *" Texto="{Binding Pantalla.MedidasIniciales}" Multilinea="True" />
-        <form:CampoTexto Etiqueta="Identificador archivos evidencia (opcional)" Texto="{Binding Pantalla.EvidenciasInicialesTexto}"
-                         Ayuda="Separe los identificadores con una coma o un salto de línea." />
+        <form:CampoTexto Etiqueta="Referencias de evidencias (opcional)" Texto="{Binding Pantalla.EvidenciasInicialesTexto}"
+                         Ayuda="Separe las referencias con una coma o un salto de línea." />
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

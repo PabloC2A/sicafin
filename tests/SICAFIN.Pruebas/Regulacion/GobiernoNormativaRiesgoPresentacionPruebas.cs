@@ -16,7 +16,7 @@ public sealed class GobiernoNormativaRiesgoPresentacionPruebas
             canal =>
             {
                 var modelo = new PantallaAdoptarResolucionViewModel(canal);
-                return (modelo, new PantallaAdoptarResolucion { DataContext = modelo });
+                return (modelo, new PanelAdoptarResolucion { DataContext = new FormularioAdoptarResolucion(modelo) });
             },
             vista =>
             {
@@ -64,9 +64,10 @@ public sealed class GobiernoNormativaRiesgoPresentacionPruebas
                     .OfType<TextBlock>()
                     .Where(texto => texto.IsEffectivelyVisible)
                     .ToArray();
-                Assert.Contains(
-                    textos,
-                    texto => texto.Text == "Seleccione la resolución aprobada y verifique el crédito en categoría E vinculado desde la sesión antes de confirmar el castigo. Esta pantalla no lista los créditos elegibles.");
+                Assert.Contains(textos, texto => texto.Text == "Crédito seleccionado");
+                Assert.Contains(textos, texto => texto.Text == "Resolución aprobada *");
+                Assert.Contains(textos, texto => texto.Text == "Doble firma y respaldo");
+                Assert.Contains(textos, texto => texto.Text == "Castigo por incobrabilidad declarada");
                 Assert.DoesNotContain(textos, texto => texto.Text?.Contains("D7 aún no expone", StringComparison.Ordinal) == true);
             });
 }

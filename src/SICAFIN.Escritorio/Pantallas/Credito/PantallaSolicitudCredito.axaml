@@ -1,5 +1,7 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
@@ -11,7 +13,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSolicitudCredito"
              x:DataType="pan:PantallaSolicitudCreditoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Solicitud y expediente"
                                RutaNavegacion="Inicio › Institución › Créditos › Solicitud y expediente"
@@ -21,32 +23,15 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud de crédito" AutomationProperties.LiveSetting="Polite"
+                         Width="24" Height="24" IsVisible="{Binding Ocupado}" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Recibir solicitud" IsVisible="{Binding PuedeRecibirSolicitud}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
                 <TextBlock Text="1. Socio solicitante *" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <Grid ColumnDefinitions="140,*,Auto" ColumnSpacing="10">
-                  <ComboBox ItemsSource="{Binding TiposIdentificacionBusqueda}"
-                            SelectedItem="{Binding TipoIdentificacionBusqueda}"
-                            HorizontalAlignment="Stretch"
-                            AutomationProperties.Name="Tipo de identificación" />
-                  <TextBox Grid.Column="1" Text="{Binding IdentificacionBusqueda}"
-                           PlaceholderText="Cédula, RUC o pasaporte para buscar al socio"
-                           AutomationProperties.Name="Identificación del socio">
-                    <TextBox.KeyBindings>
-                      <KeyBinding Gesture="Enter" Command="{Binding BuscarSocioCommand}" />
-                    </TextBox.KeyBindings>
-                  </TextBox>
-                  <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar socio"
-                          Command="{Binding BuscarSocioCommand}" />
-                </Grid>
+                <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocio}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding SocioEncontrado, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
@@ -62,12 +47,6 @@
                 </Border>
                 <TextBlock Text="{Binding AvisoBusquedaSocio}" Classes="texto-secundario" TextWrapping="Wrap"
                            IsVisible="{Binding AvisoBusquedaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <StackPanel Spacing="4">
-                  <TextBlock Text="Socio solicitante *" Classes="etiqueta-campo" />
-                  <Border Classes="resumen-operacion">
-                    <TextBlock Text="{Binding ResumenSocioSeleccionado}" TextWrapping="Wrap" />
-                  </Border>
-                </StackPanel>
               </StackPanel>
             </Border>
 
@@ -207,7 +186,7 @@
                 <TextBlock Text="Documentos adjuntos" Classes="encabezado-tarjeta" IsVisible="{Binding !PaginadorAdjuntos.Vacio}"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding !PaginadorAdjuntos.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="130,*,110,100" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="110,*,115,90" ColumnSpacing="10">
                       <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="ARCHIVO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="FECHA" Classes="encabezado-lista-entidad" />
@@ -219,7 +198,7 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaDocumentoAdjuntoTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="130,*,110,100" ColumnSpacing="10">
+                            <Grid ColumnDefinitions="110,*,115,90" ColumnSpacing="10">
                               <TextBlock Grid.Column="0" Text="{Binding Tipo}" />
                               <TextBlock Grid.Column="1" Text="{Binding NombreArchivo}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Column="2" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />

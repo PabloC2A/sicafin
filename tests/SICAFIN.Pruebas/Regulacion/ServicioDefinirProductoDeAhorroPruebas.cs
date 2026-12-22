@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -579,8 +579,12 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             SELECT COUNT(*) FROM aho_version_producto v JOIN aho_tasa_ahorro t USING (version_producto_id)
             WHERE v.version_producto_id = @id AND v.numero_version = 1 AND v.activo = 0
               AND v.saldo_minimo = @minimo AND t.tasa_nominal_anual = @tasa AND t.vigente_hasta IS NULL;
-            """, new { id = original.VersionProductoId.ToString("D"), minimo = original.SaldoMinimoCentavos,
-                tasa = Assert.Single(original.Tasas).TasaNominalAnualMillonesimas }));
+            """, new
+        {
+            id = original.VersionProductoId.ToString("D"),
+            minimo = original.SaldoMinimoCentavos,
+            tasa = Assert.Single(original.Tasas).TasaNominalAnualMillonesimas
+        }));
         Assert.Equal(2L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_version_producto;"));
         Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
@@ -1937,7 +1941,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
         }
         finally
         {
-            await aplicacion.StopAsync(CancellationToken.None);
+            await aplicacion.StopAsync(TestContext.Current.CancellationToken);
         }
     }
 

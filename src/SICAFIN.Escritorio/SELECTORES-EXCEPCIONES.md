@@ -18,7 +18,7 @@ Los selectores consultan los servicios existentes. No crean ni modifican catálo
 ## Vías de contingencia con una consulta existente
 
 - La búsqueda por identificación es la vía principal para `AuditorPersonaId` (Auditoría), `SocioId` (Derechos del titular), `SocioId` y `PersonaId` (Posesión) y `SociosIdsTexto` (Multas). Si no se puede consultar, el formulario presenta la captura de contingencia sin alterar los permisos del servidor.
-- `PoliticaId` (Adoptar resolución), `PoliticaRetencionId` (Dignatarios) y `SelloPoliticaId` (Operación técnica) ofrecen el catálogo administrativo o las opciones institucionales. Para un rol que no puede listar una política personalizada, se admite su referencia manual.
+- `PoliticaId` (Adoptar resolución) y `PoliticaRetencionId` (Dignatarios) ofrecen el catálogo administrativo o las opciones institucionales. Para un rol que no puede listar una política personalizada, se admite su referencia manual.
 - `DignatarioConsultaId` ya era una búsqueda fuera de los 54 campos inventariados. Se conserva porque permite llegar a los requisitos y a las referencias seleccionables del resultado.
 
-- La selección de usuarios activos es la vía principal para `ResponsableId` (Plan de auditoría) y `ResponsableAlertaId` (Operación técnica). Si el rol no puede consultar el catálogo administrativo, se habilita la referencia manual.
+- La selección de usuarios activos es la vía principal para `ResponsableId` (Plan de auditoría). Si el rol no puede consultar el catálogo administrativo, se habilita la referencia manual.

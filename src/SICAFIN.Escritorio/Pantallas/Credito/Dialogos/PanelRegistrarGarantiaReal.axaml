@@ -5,6 +5,9 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRegistrarGarantiaReal"
              x:DataType="pan:FormularioRegistrarGarantiaReal">
   <dialogos:DialogoFormulario Classes="formulario-lateral"
@@ -21,9 +24,7 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Crédito *" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenCreditoGarantia}" TextWrapping="Wrap" />
-            </Border>
+            <controles:BuscadorCreditoPredictivo Modelo="{Binding Pantalla.BuscadorCreditoGarantia}" AutomationProperties.Name="Buscar crédito por operación o socio" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaTipoGarantia" Text="Tipo de garantía *" Classes="etiqueta-campo" />
@@ -34,11 +35,10 @@
           <form:CampoTexto Etiqueta="Número de registro *" Texto="{Binding Pantalla.NumeroRegistro}" />
           <StackPanel Spacing="4">
             <TextBlock Text="Persona propietaria (cédula o RUC) *" Classes="etiqueta-campo" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding Pantalla.IdentificacionPropietariaBusqueda}" PlaceholderText="Cédula o RUC" AutomationProperties.Name="Cédula o RUC de persona propietaria" />
-              <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar" Command="{Binding Pantalla.BuscarPersonaPropietariaCommand}" />
-            </Grid>
-            <TextBlock Text="{Binding Pantalla.ResumenPersonaPropietaria}" Classes="texto-secundario" TextWrapping="Wrap" />
+            <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorPropietaria}"
+                                               AutomationProperties.Name="Persona propietaria por nombre, cédula o RUC" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersonaPropietaria}"
+                                   IsVisible="{Binding Pantalla.ResumenPersonaPropietaria, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <TextBlock Text="Avalúo y cobertura" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

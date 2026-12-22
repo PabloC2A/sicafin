@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoPlanAnualPrevencion"
+             x:DataType="pan:FormularioPlanAnualPrevencion">
+  <dialogos:DialogoFormulario Titulo="Planificar año de prevención"
+                              Subtitulo="Registre el plan anual PLA aprobado por resolución institucional."
+                              TextoAceptar="Registrar plan anual"
+                              ComandoAceptar="{Binding Pantalla.PlanificarPrevencionCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Año *" Texto="{Binding Pantalla.AnioPlanTexto}" LongitudMaxima="4" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaResolucionPlan" Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
+                      SelectedItem="{Binding Pantalla.ResolucionAprobacionSeleccionada}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaResolucionPlan}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Archivo informe anual (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenArchivoInformeAnual}" />
+            </Border>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <CheckBox Content="Registrar también un oficial nuevo usando los datos del formulario de oficial"
+                  IsChecked="{Binding Pantalla.IncluirOficialEnPlan}"
+                  AutomationProperties.Name="Registrar también un oficial nuevo en el plan anual" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

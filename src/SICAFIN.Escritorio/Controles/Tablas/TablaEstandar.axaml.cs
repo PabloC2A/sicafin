@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace SICAFIN.Escritorio.Controles.Tablas;
 
@@ -17,6 +18,17 @@ public sealed partial class TablaEstandar : UserControl
     /// <summary>Propiedad del ancho mínimo compartido que evita comprimir columnas.</summary>
     public static readonly StyledProperty<double> AnchoMinimoContenidoProperty =
         AvaloniaProperty.Register<TablaEstandar, double>(nameof(AnchoMinimoContenido), 0);
+
+    /// <summary>Limita las filas al espacio disponible para permitir desplazamiento interno.</summary>
+    public static readonly StyledProperty<bool> DesplazamientoVerticalInternoProperty =
+        AvaloniaProperty.Register<TablaEstandar, bool>(nameof(DesplazamientoVerticalInterno));
+
+    /// <summary>Activa el diseño con filas acotadas y pie fijo.</summary>
+    public bool DesplazamientoVerticalInterno
+    {
+        get => GetValue(DesplazamientoVerticalInternoProperty);
+        set => SetValue(DesplazamientoVerticalInternoProperty, value);
+    }
 
     /// <summary>Propiedad de la cabecera de columnas de la tabla.</summary>
     public static readonly StyledProperty<object?> EncabezadoProperty =
@@ -38,10 +50,7 @@ public sealed partial class TablaEstandar : UserControl
     {
         InitializeComponent();
         _visor = this.FindControl<ScrollViewer>("VisorTabla");
-        if (_visor is not null)
-        {
-            _visor.ScrollChanged += (_, _) => ActualizarAnchoContenido();
-        }
+
     }
 
     /// <summary>Ancho efectivo compartido entre la cabecera y las filas.</summary>
@@ -79,6 +88,19 @@ public sealed partial class TablaEstandar : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == DesplazamientoVerticalInternoProperty)
+        {
+            if (this.FindControl<Grid>("Distribucion") is { } distribucion)
+            {
+                distribucion.RowDefinitions = new RowDefinitions(DesplazamientoVerticalInterno ? "*,Auto" : "Auto,Auto");
+            }
+
+            if (this.FindControl<Grid>("ContenidoTabla") is { } contenido)
+            {
+                contenido.RowDefinitions = new RowDefinitions(DesplazamientoVerticalInterno ? "Auto,*" : "Auto,Auto");
+            }
+        }
+
         if (change.Property == EncabezadoProperty && Encabezado is Grid grilla)
         {
             ActualizarAnchoMinimo(grilla);
@@ -100,6 +122,33 @@ public sealed partial class TablaEstandar : UserControl
         }
 
         ActualizarAnchoContenido();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (_visor is not null)
+        {
+            _visor.ScrollChanged += AlCambiarDesplazamiento;
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_visor is not null)
+        {
+            _visor.ScrollChanged -= AlCambiarDesplazamiento;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void AlCambiarDesplazamiento(object? sender, ScrollChangedEventArgs e)
+    {
+        if (e.ViewportDelta.X != 0)
+        {
+            ActualizarAnchoContenido();
+        }
     }
 
     private void ActualizarAnchoMinimo(Grid grilla)

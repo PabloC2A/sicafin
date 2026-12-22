@@ -28,12 +28,25 @@ public sealed record FilaMatrizContableTabla(
     string CuentaDebe,
     string CuentaHaber,
     string EstadoCartera,
-    string VigenteDesde);
+    string VigenteDesde)
+{
+    public bool TieneEstadoCartera => !string.IsNullOrWhiteSpace(EstadoCartera) && EstadoCartera != "—";
+
+    public string TipoEstadoCartera => EstadoCartera switch
+    {
+        "Vigente" => "activa",
+        "Por vencer" => "pendiente",
+        "Vencida" or "Vencido" => "vencida",
+        "Castigada" or "Castigado" => "inactiva",
+        _ => "info",
+    };
+}
 
 public sealed partial class PantallaContabilidadViewModel
 {
     private readonly List<FilaPlanCuentaTabla> _planCuentasEnTabla = [];
     private readonly List<FilaMatrizContableTabla> _matrizEnTabla = [];
+    private readonly List<FilaConceptoSesionTabla> _conceptosSesion = [];
     private string _filtroPlanAplicado = string.Empty;
     private bool _soloVigentesAplicado = true;
     private bool _soloMovimientoAplicado;
@@ -42,12 +55,18 @@ public sealed partial class PantallaContabilidadViewModel
     private string _moduloMatrizAplicado = string.Empty;
     private bool _matrizConsultada;
     private bool _planModificadoPendienteReconsulta;
+    private readonly DebouncerConsulta _debouncePlanCuentas;
+    private readonly DebouncerConsulta _debounceMatrizContable;
+    private bool _omitiendoDebounceContable;
 
-    /// <summary>Paginador de cuentas contables consultadas (10 filas por hoja).</summary>
-    public PaginadorLista<FilaPlanCuentaTabla> PaginadorPlanCuentas { get; } = new(10);
+    /// <summary>Paginador de cuentas contables consultadas (8 filas por hoja).</summary>
+    public PaginadorLista<FilaPlanCuentaTabla> PaginadorPlanCuentas { get; } = new(8);
 
-    /// <summary>Paginador de reglas contables consultadas (10 filas por hoja).</summary>
-    public PaginadorLista<FilaMatrizContableTabla> PaginadorMatrizContable { get; } = new(10);
+    /// <summary>Paginador de reglas contables consultadas (8 filas por hoja).</summary>
+    public PaginadorLista<FilaMatrizContableTabla> PaginadorMatrizContable { get; } = new(8);
+
+    /// <summary>Paginador de conceptos de nómina registrados en la sesión (8 filas por hoja).</summary>
+    public PaginadorLista<FilaConceptoSesionTabla> PaginadorConceptosSesion { get; } = new(8);
 
     /// <summary>Módulos opcionales para filtrar la matriz contable.</summary>
     public IReadOnlyList<OpcionContable> ModulosMatriz { get; } =
@@ -89,17 +108,87 @@ public sealed partial class PantallaContabilidadViewModel
     public partial FilaMatrizContableTabla? ReglaMatrizSeleccionada { get; set; }
 
     [RelayCommand]
+    private void AbrirFormularioCuenta()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirDrawerFlotante(new PanelFormularioCuentaContable(this));
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirFormularioMatriz()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirDrawerFlotante(new PanelFormularioMatrizContable(this));
+        }
+    }
+
+    [RelayCommand]
     private void UsarCuentaComoPadre()
     {
         if (PuedeEditar && CuentaSeleccionada is { } cuenta)
         {
             Cuenta.CodigoPadre = cuenta.Codigo;
+            AbrirFormularioCuenta();
         }
     }
 
     [RelayCommand]
-    private Task BuscarPlanCuentasAsync(CancellationToken ct) =>
-        ConsultarPlanCuentasAsync(BusquedaPlanCuentas.Trim(), SoloVigentesPlan, SoloMovimientoPlan, ct);
+    private void UsarCuentaComoPadreFila(FilaPlanCuentaTabla? fila)
+    {
+        if (PuedeEditar && fila is not null)
+        {
+            Cuenta.CodigoPadre = fila.Codigo;
+            AbrirFormularioCuenta();
+        }
+    }
+
+    partial void OnBusquedaPlanCuentasChanged(string value) => ProgramarConsultaPlanPorCambio();
+    partial void OnSoloVigentesPlanChanged(bool value) => ProgramarConsultaPlanPorCambio();
+    partial void OnSoloMovimientoPlanChanged(bool value) => ProgramarConsultaPlanPorCambio();
+    partial void OnBusquedaMatrizContableChanged(string value) => ProgramarConsultaMatrizPorCambio();
+    partial void OnModuloFiltroMatrizChanged(string value) => ProgramarConsultaMatrizPorCambio();
+
+    private void ProgramarConsultaPlanPorCambio()
+    {
+        if (_omitiendoDebounceContable || !PuedeConsultarContabilidad())
+        {
+            return;
+        }
+
+        _debouncePlanCuentas.Programar(async () =>
+        {
+            if (BuscarPlanCuentasCommand.CanExecute(null))
+            {
+                await BuscarPlanCuentasCommand.ExecuteAsync(null);
+            }
+        });
+    }
+
+    private void ProgramarConsultaMatrizPorCambio()
+    {
+        if (_omitiendoDebounceContable || !PuedeConsultarContabilidad())
+        {
+            return;
+        }
+
+        _debounceMatrizContable.Programar(async () =>
+        {
+            if (BuscarMatrizContableCommand.CanExecute(null))
+            {
+                await BuscarMatrizContableCommand.ExecuteAsync(null);
+            }
+        });
+    }
+
+    [RelayCommand]
+    private Task BuscarPlanCuentasAsync(CancellationToken ct)
+    {
+        _debouncePlanCuentas.Cancelar();
+        return ConsultarPlanCuentasAsync(BusquedaPlanCuentas.Trim(), SoloVigentesPlan, SoloMovimientoPlan, ct);
+    }
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
@@ -119,15 +208,28 @@ public sealed partial class PantallaContabilidadViewModel
             return Task.CompletedTask;
         }
 
-        BusquedaPlanCuentas = string.Empty;
-        SoloVigentesPlan = true;
-        SoloMovimientoPlan = false;
+        _omitiendoDebounceContable = true;
+        try
+        {
+            BusquedaPlanCuentas = string.Empty;
+            SoloVigentesPlan = true;
+            SoloMovimientoPlan = false;
+        }
+        finally
+        {
+            _omitiendoDebounceContable = false;
+        }
+
+        _debouncePlanCuentas.Cancelar();
         return ConsultarPlanCuentasAsync(string.Empty, soloVigentes: true, soloMovimiento: false, ct);
     }
 
     [RelayCommand]
-    private Task BuscarMatrizContableAsync(CancellationToken ct) =>
-        ConsultarMatrizContableAsync(BusquedaMatrizContable.Trim(), ModuloFiltroMatriz.Trim(), ct);
+    private Task BuscarMatrizContableAsync(CancellationToken ct)
+    {
+        _debounceMatrizContable.Cancelar();
+        return ConsultarMatrizContableAsync(BusquedaMatrizContable.Trim(), ModuloFiltroMatriz.Trim(), ct);
+    }
 
     [RelayCommand]
     private Task LimpiarMatrizContableAsync(CancellationToken ct)
@@ -137,8 +239,18 @@ public sealed partial class PantallaContabilidadViewModel
             return Task.CompletedTask;
         }
 
-        BusquedaMatrizContable = string.Empty;
-        ModuloFiltroMatriz = string.Empty;
+        _omitiendoDebounceContable = true;
+        try
+        {
+            BusquedaMatrizContable = string.Empty;
+            ModuloFiltroMatriz = string.Empty;
+        }
+        finally
+        {
+            _omitiendoDebounceContable = false;
+        }
+
+        _debounceMatrizContable.Cancelar();
         return ConsultarMatrizContableAsync(string.Empty, string.Empty, ct);
     }
 
@@ -237,7 +349,7 @@ public sealed partial class PantallaContabilidadViewModel
             consultar,
             (resultado, _) =>
             {
-                Procesar(resultado);
+                Procesar(resultado, operacion);
                 return Task.CompletedTask;
             },
             ct);
@@ -260,19 +372,29 @@ public sealed partial class PantallaContabilidadViewModel
     private void ReiniciarConsultasContables()
     {
         CancelarConsultasContables();
-        BusquedaPlanCuentas = string.Empty;
-        SoloVigentesPlan = true;
-        SoloMovimientoPlan = false;
-        _filtroPlanAplicado = string.Empty;
-        _soloVigentesAplicado = true;
-        _soloMovimientoAplicado = false;
-        BusquedaMatrizContable = string.Empty;
-        ModuloFiltroMatriz = string.Empty;
-        _filtroMatrizAplicado = string.Empty;
-        _moduloMatrizAplicado = string.Empty;
-        _planModificadoPendienteReconsulta = false;
-        LimpiarTablaPlanCuentas();
-        LimpiarTablaMatrizContable();
+        _omitiendoDebounceContable = true;
+        try
+        {
+            BusquedaPlanCuentas = string.Empty;
+            SoloVigentesPlan = true;
+            SoloMovimientoPlan = false;
+            _filtroPlanAplicado = string.Empty;
+            _soloVigentesAplicado = true;
+            _soloMovimientoAplicado = false;
+            BusquedaMatrizContable = string.Empty;
+            ModuloFiltroMatriz = string.Empty;
+            _filtroMatrizAplicado = string.Empty;
+            _moduloMatrizAplicado = string.Empty;
+            _planModificadoPendienteReconsulta = false;
+            LimpiarTablaPlanCuentas();
+            LimpiarTablaMatrizContable();
+        }
+        finally
+        {
+            _omitiendoDebounceContable = false;
+            _debouncePlanCuentas.Cancelar();
+            _debounceMatrizContable.Cancelar();
+        }
     }
 
     private void LimpiarTablaPlanCuentas()
@@ -298,6 +420,8 @@ public sealed partial class PantallaContabilidadViewModel
             BuscarMatrizContableCommand,
             LimpiarMatrizContableCommand);
 
+    internal void CancelarConsultasAlSepararVista() => CancelarConsultasContables();
+
     private static FilaPlanCuentaTabla MapearPlanCuenta(PlanCuentaResumen cuenta)
     {
         var vigencia = string.IsNullOrWhiteSpace(cuenta.VigenteHasta)
@@ -315,13 +439,85 @@ public sealed partial class PantallaContabilidadViewModel
             cuenta.UsadaPorCaja);
     }
 
+    private void RegistrarConceptoEnSesion()
+    {
+        var codigo = (Concepto.Codigo ?? string.Empty).Trim();
+        var tipoEtiqueta = TiposConcepto.FirstOrDefault(o => string.Equals(o.Codigo, Concepto.Tipo, StringComparison.OrdinalIgnoreCase))?.Nombre
+            ?? TraducirCodigoGenerico(Concepto.Tipo);
+        var calculoEtiqueta = FormasCalculo.FirstOrDefault(o => string.Equals(o.Codigo, Concepto.Calculo, StringComparison.OrdinalIgnoreCase))?.Nombre
+            ?? TraducirCodigoGenerico(Concepto.Calculo);
+        var vigencia = Concepto.VigenteDesde is { } fecha ? fecha.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) : "—";
+
+        _conceptosSesion.RemoveAll(c => string.Equals(c.Codigo, codigo, StringComparison.OrdinalIgnoreCase));
+        _conceptosSesion.Insert(0, new FilaConceptoSesionTabla(
+            codigo,
+            (Concepto.Nombre ?? string.Empty).Trim(),
+            tipoEtiqueta,
+            calculoEtiqueta,
+            vigencia));
+        PaginadorConceptosSesion.RefrescarFuente(_conceptosSesion);
+    }
+
     private static FilaMatrizContableTabla MapearMatriz(MatrizContableResumen regla) => new(
         regla.MatrizId,
         regla.TipoCodigo,
-        regla.TipoModulo,
-        string.IsNullOrWhiteSpace(regla.Componente) ? "—" : regla.Componente,
+        TraducirModulo(regla.TipoModulo),
+        TraducirComponente(regla.Componente),
         $"{regla.CuentaDebeCodigo} · {regla.CuentaDebeNombre}",
         $"{regla.CuentaHaberCodigo} · {regla.CuentaHaberNombre}",
-        string.IsNullOrWhiteSpace(regla.EstadoCartera) ? "—" : regla.EstadoCartera,
+        TraducirEstadoCartera(regla.EstadoCartera),
         regla.VigenteDesde);
+
+    private static string TraducirModulo(string codigo) => codigo.Trim().ToUpperInvariant() switch
+    {
+        "" => "—",
+        "AHO" => "Ahorro",
+        "CRE" => "Crédito",
+        "TES" => "Tesorería",
+        "PER" => "Socios y personal",
+        "CON" => "Contabilidad",
+        "CAJ" => "Caja",
+        "APO" => "Aportaciones",
+        "NOM" => "Nómina",
+        "CIE" => "Cierre",
+        _ => TraducirCodigoGenerico(codigo),
+    };
+
+    private static string TraducirComponente(string codigo) => codigo.Trim().ToUpperInvariant() switch
+    {
+        "" => "—",
+        "CAPITAL" => "Capital",
+        "INTERES" => "Interés",
+        "MORA" => "Mora",
+        "FONDEO_EFECTIVO" => "Fondeo: efectivo",
+        "FONDEO_AHORRO" => "Fondeo: ahorro",
+        "FONDEO_BANCO" => "Fondeo: banco",
+        "FONDEO_APORTACION" => "Fondeo: aportación",
+        "AHORRO" => "Ahorro",
+        "APORTACION_PATRIMONIAL" => "Aportación patrimonial",
+        "FONDO_INSTITUCIONAL" => "Fondo institucional",
+        "CARGO_SOCIO" => "Cargo al socio",
+        _ => TraducirCodigoGenerico(codigo),
+    };
+
+    private static string TraducirCodigoGenerico(string? codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return "—";
+        }
+
+        var limpio = codigo.Trim().Replace('_', ' ').ToLowerInvariant();
+        return char.ToUpperInvariant(limpio[0]) + limpio[1..];
+    }
+
+    private static string TraducirEstadoCartera(string codigo) => codigo switch
+    {
+        "" => "—",
+        "POR_VENCER" => "Por vencer",
+        "NO_DEVENGA" => "No devenga",
+        "VENCIDA" => "Vencida",
+        "CASTIGADA" => "Castigada",
+        _ => TraducirCodigoGenerico(codigo),
+    };
 }

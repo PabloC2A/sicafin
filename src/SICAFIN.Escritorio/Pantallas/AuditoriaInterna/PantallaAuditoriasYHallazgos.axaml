@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
@@ -6,17 +6,19 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAuditoriasYHallazgos"
              x:DataType="pan:PantallaAuditoriasYHallazgosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Auditorías y hallazgos"
                                RutaNavegacion="Inicio › Institución › Auditoría interna › Auditorías y hallazgos"
                                Subtitulo="Planifica auditorías, registra al auditor calificado, documenta hallazgos y emite el informe final.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
@@ -24,13 +26,9 @@
         <TextBlock Text="El servicio de auditoría consulta expedientes por identificador y exige independencia del auditor en cada operación."
                    TextWrapping="Wrap" />
       </Border>
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
       <TabControl>
         <TabItem Header="Consultar auditoría">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar auditoría por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -45,32 +43,32 @@
                 <TextBlock Text="Hallazgos de la auditoría" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <SelectableTextBlock Text="{Binding ResumenAuditoria}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenAuditoria, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaTexto DataContext="{Binding TablaHallazgos}" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12" IsVisible="{Binding ResumenAuditoria, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <Border Classes="resumen-operacion"><StackPanel Spacing="4"><TextBlock Text="Hallazgos" Classes="texto-secundario" /><TextBlock Text="{Binding TotalHallazgos}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+                  <Border Classes="resumen-operacion"><StackPanel Spacing="4"><TextBlock Text="Riesgo alto o crítico" Classes="texto-secundario" /><TextBlock Text="{Binding HallazgosRiesgoAlto}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+                  <Border Classes="resumen-operacion"><StackPanel Spacing="4"><TextBlock Text="Evidencias" Classes="texto-secundario" /><TextBlock Text="{Binding TotalEvidencias}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+                </diseno:GrillaCamposAdaptativa>
+                <pan:TablaHallazgosAuditoria DataContext="{Binding TablaHallazgos}" />
               </StackPanel>
             </Border>
           </StackPanel>
         </TabItem>
 
         <TabItem Header="Auditor y apertura">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar o actualizar auditor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="6">
                     <TextBlock Text="Persona auditora" Classes="etiqueta-campo" />
-                    <DockPanel LastChildFill="True">
-                      <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Buscar" Command="{Binding BuscarAuditorCommand}"
-                              AutomationProperties.Name="Buscar por cédula o RUC: persona auditora" />
-                      <TextBox Text="{Binding IdentificacionAuditorBusqueda}" MaxLength="13" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Cédula o RUC: persona auditora" />
-                    </DockPanel>
-                      <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding MostrarCapturaAuditor}">
-                        <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding AuditorPersonaId}" LongitudMaxima="36" />
-                      </Expander>
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenPersonaAuditora}" TextWrapping="Wrap" />
-                    </Border>
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorAuditor}"
+                                                       AutomationProperties.Name="Persona auditora por nombre, cédula o RUC" />
+                    <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding MostrarCapturaAuditor}">
+                      <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding AuditorPersonaId}" LongitudMaxima="36" />
+                    </Expander>
+                    <prim:TextoResumenLinea Text="{Binding ResumenPersonaAuditora}"
+                                           IsVisible="{Binding ResumenPersonaAuditora, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                   <Border Classes="resumen-operacion">
                     <TextBlock Text="{Binding ResumenAuditorSeleccionado}" TextWrapping="Wrap" />
@@ -129,7 +127,7 @@
         </TabItem>
 
         <TabItem Header="Hallazgos e informe">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar hallazgo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>

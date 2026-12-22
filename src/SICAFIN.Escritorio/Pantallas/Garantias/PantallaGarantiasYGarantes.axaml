@@ -1,37 +1,41 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaGarantiasYGarantes"
              x:DataType="pan:PantallaGarantiasYGarantesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Garantías y garantes"
                                RutaNavegacion="Inicio › Institución › Créditos › Garantías y garantes"
                                Subtitulo="Registra y revalúa garantías reales, vincula garantes solidarios con bloqueo de ahorro y libera garantías al cancelar.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
             <Button Classes="boton-primario" Content="Registrar garantía real"
                     Command="{Binding AbrirRegistrarGarantiaRealCommand}" IsEnabled="{Binding PuedeEditar}" />
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         AutomationProperties.Name="Procesando garantías y garantes" AutomationProperties.LiveSetting="Polite"
+                         HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
       <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenGarantia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding ResumenGarantia}" TextWrapping="Wrap" />
       </Border>
+      <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="12">
+        <tarjetas:TarjetaKpi Icono="Creditos" Etiqueta="Garantías registradas en esta sesión" Valor="{Binding PaginadorGarantias.TotalRegistros}" />
+        <tarjetas:TarjetaKpi Icono="Personas" Etiqueta="Garantes registrados en esta sesión" Valor="{Binding PaginadorGarantes.TotalRegistros}" />
+      </diseno:GrillaCamposAdaptativa>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Garantías reales">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -43,15 +47,16 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Garantías registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorGarantias.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="900" IsVisible="{Binding !PaginadorGarantias.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="200,70,110,110,110,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="GARANTÍA ID" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="145,135,125,130,110,*,72" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="AVALÚO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="3" Text="COBERTURA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="4" Text="FECHA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="5" Text="PERITO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="6" Text="ACCIONES" Classes="encabezado-lista-entidad" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -60,13 +65,14 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaGarantiaRegistradaTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="200,70,110,110,110,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding GarantiaId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GarantiaId}" />
+                            <Grid ColumnDefinitions="145,135,125,130,110,*,72" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Text="{Binding ReferenciaLegible}" />
                               <TextBlock Grid.Column="1" Text="{Binding Tipo}" />
                               <TextBlock Grid.Column="2" Text="{Binding ValorAvaluo}" TextAlignment="Right" />
                               <TextBlock Grid.Column="3" Text="{Binding ValorCubierto}" TextAlignment="Right" />
                               <TextBlock Grid.Column="4" Text="{Binding FechaAvaluo, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="5" Text="{Binding Perito}" TextTrimming="CharacterEllipsis" />
+                              <Button Grid.Column="6" Classes="boton-accion-fila" Command="{Binding $parent[UserControl].((pan:PantallaGarantiasYGarantesViewModel)DataContext).AbrirRevaluarGarantiaCommand}" CommandParameter="{Binding}" ToolTip.Tip="Revaluar garantía real" AutomationProperties.Name="Revaluar garantía real"><material:MaterialIcon Kind="ScaleBalance" Width="18" Height="18" /></Button>
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -86,39 +92,6 @@
               </StackPanel>
             </Border>
 
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Revaluar garantía real" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Garantía real seleccionada" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenGarantiaRevaluo}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Nueva fecha de avalúo (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding NuevaFechaAvaluo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Nueva fecha de avalúo" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Nuevo valor de avalúo (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NuevoValorAvaluoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Nuevo valor de avalúo (USD)"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Nuevo valor de realización (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NuevoValorRealizacionTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Nuevo valor de realización (USD)"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Nuevo perito valuador" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NuevoPerito}"  AutomationProperties.Name="Nuevo perito valuador"/>
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Revaluar garantía"
-                        Command="{Binding RevaluarGarantiaRealCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenRevaluo}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenRevaluo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
           </StackPanel>
         </TabItem>
 
@@ -135,16 +108,11 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Crédito vinculado" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenCreditoGarante}" TextWrapping="Wrap" />
-                    </Border>
+                    <controles:BuscadorCreditoPredictivo Modelo="{Binding BuscadorCreditoGarante}" AutomationProperties.Name="Buscar crédito por operación o socio" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Socio garante (cédula o RUC)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Text="{Binding IdentificacionGaranteBusqueda}" PlaceholderText="Cédula o RUC del garante" AutomationProperties.Name="Cédula o RUC del socio garante" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar" Command="{Binding BuscarSocioGaranteCommand}" />
-                    </Grid>
+                    <TextBlock Text="Socio garante" Classes="etiqueta-campo" />
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocioGarante}" />
                     <TextBlock Text="{Binding ResumenSocioGarante}" Classes="texto-secundario" TextWrapping="Wrap" />
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -162,10 +130,10 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Garantes registrados en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorGarantes.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding !PaginadorGarantes.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="200,200,100,120,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="GARANTE ID" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="145,2*,105,135,125" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="SOCIO GARANTE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="BLOQUEO %" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="3" Text="MONTO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -177,12 +145,12 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaGaranteRegistradoTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="200,200,100,120,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding GaranteId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GaranteId}" />
-                              <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding SocioGaranteId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SocioGaranteId}" />
+                            <Grid ColumnDefinitions="145,2*,105,135,125" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Text="{Binding ReferenciaLegible}" />
+                              <TextBlock Grid.Column="1" Text="{Binding SocioLegible}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SocioLegible}" />
                               <TextBlock Grid.Column="2" Text="{Binding PorcentajeBloqueo}" TextAlignment="Right" />
                               <TextBlock Grid.Column="3" Text="{Binding MontoBloqueado}" TextAlignment="Right" />
-                              <TextBlock Grid.Column="4" Text="{Binding EstadoBloqueo}" />
+                              <prim:InsigniaEstado Grid.Column="4" Texto="{Binding EstadoBloqueo}" Tipo="{Binding TipoEstadoBloqueo}" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -199,21 +167,7 @@
               </StackPanel>
             </Border>
 
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Liberar garantías y bloqueos de crédito cancelado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <StackPanel Spacing="4">
-                  <TextBlock Text="Crédito cancelado" Classes="etiqueta-campo" />
-                  <Border Classes="resumen-operacion">
-                    <TextBlock Text="{Binding ResumenCreditoLiberacion}" TextWrapping="Wrap" />
-                  </Border>
-                </StackPanel>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Liberar garantías del crédito"
-                        Command="{Binding LiberarGarantiasCreditoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenLiberacion}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenLiberacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
+            <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Liberar garantías" Command="{Binding AbrirLiberarGarantiasCommand}" />
           </StackPanel>
         </TabItem>
       </TabControl>

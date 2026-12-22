@@ -1,0 +1,19 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:vm="using:SICAFIN.Escritorio"
+             x:Class="SICAFIN.Escritorio.Controles.Dialogos.DialogoConexionServidor"
+             x:DataType="vm:MainWindowViewModel"
+             AutomationProperties.Name="Sin conexión con el servidor">
+  <StackPanel Margin="24" Spacing="12">
+    <material:MaterialIcon Kind="CloudOffOutline" Width="32" Height="32" HorizontalAlignment="Left" />
+    <TextBlock Classes="titulo-dialogo" AutomationProperties.HeadingLevel="1" Text="Sin conexión con el servidor" />
+    <TextBlock Classes="mensaje-dialogo" Text="{Binding MensajeConexion}" />
+    <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+      <Button x:Name="BotonReintentarConexion" Classes="boton-primario" Content="Reintentar conexión"
+              IsEnabled="{Binding !CerrarSesionCommand.IsRunning}" Command="{Binding ReintentarConexionCommand}" />
+      <Button x:Name="BotonCerrarSesion" Classes="boton-secundario" Content="Cerrar sesión"
+              Command="{Binding CerrarSesionCommand}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

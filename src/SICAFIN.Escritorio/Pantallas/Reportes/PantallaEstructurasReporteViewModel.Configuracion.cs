@@ -34,6 +34,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             catalogoId));
         OrdenCampoTexto = (orden + 1).ToString(CultureInfo.InvariantCulture);
         NombreCampo = DominioCampo = OrigenCampo = CatalogoCampoId = string.Empty;
+        CatalogoCampoSeleccionado = CatalogosDisponibles.FirstOrDefault();
     }
 
     [RelayCommand]
@@ -63,8 +64,13 @@ public sealed partial class PantallaEstructurasReporteViewModel
             cuentaId.ToString("D"),
             FiltroRegla.Trim(),
             toleranciaCentavos,
-            FormatosOperativos.FormatearDolares(toleranciaCentavos)));
+            FormatosOperativos.FormatearDolares(toleranciaCentavos))
+        {
+            CuentaVisible = CuentaReglaSeleccionada?.CuentaContableId == cuentaId.ToString("D")
+                ? CuentaReglaSeleccionada.Etiqueta : FilaValorReglaEntrada.ReferenciaCorta(cuentaId.ToString("D"))
+        });
         DescripcionRegla = CuentaReglaId = FiltroRegla = string.Empty;
+        CuentaReglaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
         ToleranciaReglaTexto = "0.00";
     }
 
@@ -91,6 +97,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             || string.IsNullOrWhiteSpace(VersionManual)
             || string.IsNullOrWhiteSpace(PatronNombre)
             || string.IsNullOrWhiteSpace(Aplicabilidad)
+            || !FormatosEstructura.Contains(FormatoEstructura)
             || !FormatosOperativos.TryParseFechaIso(VigenteDesde, out var desde)
             || !FormatosOperativos.TryParseFechaIsoOpcional(VigenteHasta, out var hasta)
             || !FormatosOperativos.TryParseUuidOpcional(RequiereEstructuraId, out var reqId)
@@ -106,7 +113,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             EnteId = enteId.ToString("D"),
             Codigo = CodigoEstructuraConfig.Trim(),
             VersionManual = VersionManual.Trim(),
-            Formato = string.IsNullOrWhiteSpace(FormatoEstructura) ? "XML" : FormatoEstructura,
+            Formato = FormatoEstructura,
             PatronNombre = PatronNombre.Trim(),
             Aplicabilidad = Aplicabilidad.Trim(),
             VigenteDesde = desde,
@@ -147,7 +154,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             {
                 var e = r.Estructura!;
                 CodigoEstructuraPreparar = e.Codigo;
-                ResumenConfiguracion = $"Estructura {e.Codigo} v{e.VersionManual} ({e.Formato}) · Campos: {e.CantidadCampos} · Reglas: {e.CantidadReglasCuadre}";
+                ResumenConfiguracion = $"Estructura {e.Codigo} v{e.VersionManual} · Campos: {e.CantidadCampos} · Reglas: {e.CantidadReglasCuadre}";
                 PublicarAviso(TipoNotificacion.Exito, $"Estructura {e.Codigo} configurada.");
             },
             ct);

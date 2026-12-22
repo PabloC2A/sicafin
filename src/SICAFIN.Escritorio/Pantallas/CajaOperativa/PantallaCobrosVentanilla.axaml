@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -6,10 +6,12 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:socios="using:SICAFIN.Escritorio.Controles"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCobrosVentanilla"
              x:DataType="pan:PantallaCobrosVentanillaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Cobros de cuotas y cargos"
                                RutaNavegacion="Inicio › Institución › Caja y ventanilla › Cobros de cuotas y cargos"
@@ -19,26 +21,22 @@
                   Command="{Binding PrecargarTurnoCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando cobro" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Cuotas de crédito" IsVisible="{Binding PuedeCobrarCuota}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCredito, Mode=TwoWay}"
-                                 MarcadorBusqueda="Número o código de operación del crédito"
-                                 ComandoBuscar="{Binding BuscarCreditoCommand}"
-                                 ComandoLimpiar="{Binding LimpiarCreditoCommand}" />
+            <Border Classes="superficie-tabla" Padding="16,12">
+              <socios:BuscadorCreditoPredictivo Modelo="{Binding BuscadorCredito}" AutomationProperties.Name="Buscar crédito por operación o socio" />
+            </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cuotas pendientes de cobro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <SelectableTextBlock Text="{Binding ResumenCredito}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenCredito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <prim:TextoResumenLinea Text="{Binding ResumenCredito}" IsVisible="{Binding ResumenCredito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuotas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="0.65*,1.05*,1*,1*,1*,1.3*,1.15*" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="64,106,96,96,96,116,*" ColumnSpacing="10">
                       <TextBlock Grid.Column="0" Text="N.º" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="VENCE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="CAPITAL" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -53,7 +51,7 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCuotaCobroTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="0.65*,1.05*,1*,1*,1*,1.3*,1.15*" ColumnSpacing="10">
+                            <Grid ColumnDefinitions="64,106,96,96,96,116,*" ColumnSpacing="10">
                               <TextBlock Grid.Column="0" Text="{Binding Numero}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="1" Text="{Binding Vencimiento, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="2" Text="{Binding Capital}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -89,7 +87,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoCuota}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenTurnoCuota}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -106,7 +104,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenAprobacionCuota}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenAprobacionCuota}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -127,11 +125,11 @@
         </TabItem>
 
         <TabItem Header="Cargos del socio" IsVisible="{Binding PuedeCobrarCargo}">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaSocioCargos, Mode=TwoWay}"
-                                 MarcadorBusqueda="Cédula o código del socio"
-                                 ComandoBuscar="{Binding BuscarCargosSocioCommand}"
-                                 ComandoLimpiar="{Binding LimpiarCargosSocioCommand}" />
+          <StackPanel Margin="0,12,0,0" Spacing="16">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Buscar socio para consultar sus cargos pendientes" Classes="etiqueta-campo" />
+              <socios:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocioCargos}" IsEnabled="{Binding PuedeBuscarSocioCargos}" />
+            </StackPanel>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cargos pendientes del socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -139,7 +137,7 @@
                                      IsVisible="{Binding ResumenSocioCargos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorCargos.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="1.6*,1.05*,1*,1*,1.3*,1.15*" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="*,106,96,96,116,112" ColumnSpacing="10">
                       <TextBlock Grid.Column="0" Text="CONCEPTO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="VALOR" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -154,7 +152,7 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCargoSocioTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="1.6*,1.05*,1*,1*,1.3*,1.15*" ColumnSpacing="10">
+                            <Grid ColumnDefinitions="*,106,96,96,116,112" ColumnSpacing="10">
                               <TextBlock Grid.Column="0" Text="{Binding CodigoConcepto}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="2" Text="{Binding Valor}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -179,13 +177,13 @@
             </Border>
 
             <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
+              <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
                 <TextBlock Text="Registrar cobro de cargo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cargo seleccionado" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenCargoSeleccionado}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenCargoSeleccionado}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -195,7 +193,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoCargo}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenTurnoCargo}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -208,7 +206,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenAprobacionCargo}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenAprobacionCargo}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">

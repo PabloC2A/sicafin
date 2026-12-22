@@ -1,115 +1,102 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.EditorProductoAhorro"
              x:DataType="pan:PantallaNormativaViewModel">
-  <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" Margin="20">
-    <dia:EncabezadoDialogo Titulo="Nuevo producto de ahorro"
-                            Subtitulo="Complete las condiciones y la tasa inicial."
-                            ComandoCerrar="{Binding CancelarAltaCommand}" IsEnabled="{Binding !Ocupado}" />
-    <Border Grid.Row="1" Classes="alerta-error-formulario"
-            IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding MensajeErrorActual}" Classes="alerta-error-formulario-texto" TextWrapping="Wrap" />
-    </Border>
-    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0" Spacing="16">
-      <Border Classes="banner-informativo">
-        <TextBlock Text="El producto se registra en evaluación. Esta acción no lo activa ni lo habilita para abrir cuentas."
-                   TextWrapping="Wrap" />
-      </Border>
-      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Identificación y aprobación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="400" ColumnSpacing="14" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Código *" Classes="etiqueta-campo" />
-                <TextBox x:Name="CodigoProductoAhorro" Text="{Binding CodigoProducto, Mode=TwoWay}" MaxLength="200"
-                         AutomationProperties.Name="Código del producto" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Nombre *" Classes="etiqueta-campo" />
-                <TextBox x:Name="NombreProductoAhorro" Text="{Binding NombreProducto, Mode=TwoWay}" MaxLength="200"
-                         AutomationProperties.Name="Nombre del producto" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock x:Name="EtiquetaVigenciaProducto" Text="Vigente desde *" Classes="etiqueta-campo" />
-                <form:CampoFecha x:Name="VigenciaProductoAhorro" AutomationProperties.Name="Vigente desde"
-                                 AutomationProperties.LabeledBy="{Binding #EtiquetaVigenciaProducto}"
-                                 SelectedDate="{Binding VigenciaProducto, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <ComboBox x:Name="ResolucionProductoAhorro"
-                          ItemsSource="{Binding ResolucionesDisponibles}"
-                          SelectedItem="{Binding ResolucionProductoSeleccionada, Mode=TwoWay}"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                          HorizontalAlignment="Stretch"
-                          PlaceholderText="Seleccione una resolución..."
-                          AutomationProperties.Name="Resolución aprobada" />
-                <TextBlock Text="Seleccione la resolución de aprobación del producto."
-                           Classes="ayuda-campo" TextWrapping="Wrap" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-          </StackPanel>
+  <dia:DialogoFormulario Classes="formulario-lateral"
+                         Titulo="Nuevo producto de ahorro"
+                         Subtitulo="Complete las condiciones y la tasa inicial."
+                         ComandoCancelar="{Binding CancelarAltaCommand}"
+                         MensajeError="{Binding MensajeErrorActual}"
+                         Ocupado="{Binding Ocupado}"
+                         MostrarBotonAceptar="False">
+    <dia:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="banner-informativo">
+          <TextBlock Text="El producto se registra en evaluación. Esta acción no lo activa ni lo habilita para abrir cuentas."
+                     TextWrapping="Wrap" />
         </Border>
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Condiciones y tasa inicial" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa x:Name="CamposCondicionesProducto" ColumnasMaximas="2" AnchoColapso="400" ColumnSpacing="14" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Monto de apertura (USD) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <TextBox x:Name="MinimoAperturaAhorro" Text="{Binding MinimoApertura, Mode=TwoWay}" MaxLength="24"
-                         PlaceholderText="0,00" AutomationProperties.Name="Monto de apertura en dólares" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Saldo mínimo (USD) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <TextBox x:Name="SaldoMinimoAhorro" Text="{Binding SaldoMinimo, Mode=TwoWay}" MaxLength="24"
-                         PlaceholderText="0,00" AutomationProperties.Name="Saldo mínimo en dólares" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Tasa nominal anual (%) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <TextBox x:Name="TasaInicialAhorro" Text="{Binding TasaInicial, Mode=TwoWay}" MaxLength="24"
-                         PlaceholderText="0,0000" AutomationProperties.Name="Tasa nominal anual en porcentaje" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Código de modalidad (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <TextBox Text="{Binding CodigoModalidad, Mode=TwoWay}" MaxLength="200"
-                         PlaceholderText="AHORRO_VISTA" AutomationProperties.Name="Código de modalidad" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Aporte periódico (USD, opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <TextBox x:Name="AporteProductoAhorro" Text="{Binding AportePeriodico, Mode=TwoWay}" MaxLength="24"
-                         AutomationProperties.Name="Aporte periódico en dólares" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Periodicidad del aporte" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <ComboBox x:Name="PeriodicidadProductoAhorro" ItemsSource="{Binding Periodicidades}" SelectedItem="{Binding Periodicidad, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch" AutomationProperties.Name="Periodicidad del aporte">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="pan:PeriodicidadAhorro"><TextBlock Text="{Binding Etiqueta}" /></DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <CheckBox Content="Permitir retiros" IsChecked="{Binding Retirable, Mode=TwoWay}" />
+        <TextBlock Text="Identificación y aprobación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="400" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Código *" Classes="etiqueta-campo" />
+            <TextBox x:Name="CodigoProductoAhorro" Text="{Binding CodigoProducto, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.Name="Código del producto" />
           </StackPanel>
-        </Border>
-        </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Nombre *" Classes="etiqueta-campo" />
+            <TextBox x:Name="NombreProductoAhorro" Text="{Binding NombreProducto, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.Name="Nombre del producto" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaVigenciaProducto" Text="Vigente desde *" Classes="etiqueta-campo" />
+            <form:CampoFecha x:Name="VigenciaProductoAhorro" AutomationProperties.Name="Vigente desde"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaVigenciaProducto}"
+                             SelectedDate="{Binding VigenciaProducto, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:SelectorBuscable x:Name="ResolucionProductoAhorro"
+                                   Elementos="{Binding ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding ResolucionProductoSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque una resolución aprobada"
+                                   AutomationProperties.Name="Resolución aprobada" />
+            <TextBlock Text="Seleccione la resolución de aprobación del producto."
+                       Classes="ayuda-campo" TextWrapping="Wrap" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <TextBlock Text="Condiciones y tasa inicial" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa x:Name="CamposCondicionesProducto" ColumnasMaximas="2" AnchoColapso="400" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Monto de apertura (USD) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox x:Name="MinimoAperturaAhorro" Text="{Binding MinimoApertura, Mode=TwoWay}" MaxLength="24"
+                     PlaceholderText="0,00" AutomationProperties.Name="Monto de apertura en dólares" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Saldo mínimo (USD) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox x:Name="SaldoMinimoAhorro" Text="{Binding SaldoMinimo, Mode=TwoWay}" MaxLength="24"
+                     PlaceholderText="0,00" AutomationProperties.Name="Saldo mínimo en dólares" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tasa nominal anual (%) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox x:Name="TasaInicialAhorro" Text="{Binding TasaInicial, Mode=TwoWay}" MaxLength="24"
+                     PlaceholderText="0,0000" AutomationProperties.Name="Tasa nominal anual en porcentaje" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Código de modalidad (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox Text="{Binding CodigoModalidad, Mode=TwoWay}" MaxLength="200"
+                     PlaceholderText="Ej. Ahorro a la vista" AutomationProperties.Name="Código de modalidad" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Aporte periódico (USD, opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox x:Name="AporteProductoAhorro" Text="{Binding AportePeriodico, Mode=TwoWay}" MaxLength="24"
+                     AutomationProperties.Name="Aporte periódico en dólares" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Periodicidad del aporte" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <ComboBox x:Name="PeriodicidadProductoAhorro" ItemsSource="{Binding Periodicidades}" SelectedItem="{Binding Periodicidad, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Periodicidad del aporte">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:PeriodicidadAhorro"><TextBlock Text="{Binding Etiqueta}" /></DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <CheckBox Content="Permitir retiros" IsChecked="{Binding Retirable, Mode=TwoWay}" />
       </StackPanel>
-    </ScrollViewer>
-    <WrapPanel Grid.Row="3" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
-      <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarAltaCommand}"
-              IsEnabled="{Binding !Ocupado}" />
-      <Button Classes="boton-secundario" Content="Verificar resultado" Command="{Binding VerificarCommand}"
-              IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" />
-      <Button x:Name="GuardarProductoAhorro" Classes="boton-primario" Content="Registrar producto"
-              Command="{Binding GuardarProductoCommand}" IsEnabled="{Binding PuedeEditar}" />
-    </WrapPanel>
-  </Grid>
+    </dia:DialogoFormulario.ContenidoFormulario>
+    <dia:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Classes="boton-secundario" Content="Verificar resultado" Command="{Binding VerificarCommand}"
+                IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" />
+        <Button x:Name="GuardarProductoAhorro" Classes="boton-primario" Content="Registrar producto"
+                Command="{Binding GuardarProductoCommand}" IsEnabled="{Binding PuedeEditar}" />
+      </WrapPanel>
+    </dia:DialogoFormulario.AccionesAdicionales>
+  </dia:DialogoFormulario>
 </UserControl>

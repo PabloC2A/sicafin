@@ -1,10 +1,24 @@
-﻿using System.Net.Http;
+﻿using System.ComponentModel;
+using System.Net.Http;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
+using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Contratos.Socios;
+using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Controles.Tarjetas;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -16,7 +30,61 @@ namespace SICAFIN.Pruebas.Socios;
 public sealed class SociosEscritorioPruebas
 {
     [Fact]
-    public Task BuscadorDeEmpleadosYProveedoresNoRestringeElRotuloACedulaORuc() =>
+    public Task BajaContextual_AlNavegarCierraDrawerYDejaDePropagarSusAvisos() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona, CatalogoPermisos.DarDeBajaSocio);
+            using var canal = sesion.ConstruirCanal();
+            using var padron = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
+            using var ficha = sesion.PrepararPantalla(new PantallaFichaSocioViewModel(canal));
+            using var principal = new MainWindowViewModel(new CatalogoPantallas([padron, baja, ficha]), canal);
+            principal.PantallaActiva = padron;
+            await padron.ConsultarPadronCommand.ExecuteAsync(null);
+
+            var fila = Assert.Single(padron.FilasPadron);
+            await padron.AbrirBajaPadronCommand.ExecuteAsync(fila);
+            Assert.Same(padron, principal.PantallaActiva);
+            Assert.Same(baja, principal.FormularioFlotanteActivo);
+            Assert.True(baja.MostrarFormularioFlotante);
+
+            baja.PublicarAviso(TipoNotificacion.Error, "Debe indicar un motivo.");
+            Assert.Equal("Debe indicar un motivo.", baja.MensajeErrorActual);
+            Assert.Equal("Debe indicar un motivo.", principal.MensajeNotificacion);
+            principal.LimpiarNotificacion();
+
+            principal.PantallaActiva = ficha;
+            Assert.False(baja.MostrarFormularioFlotante);
+            Assert.NotSame(baja, principal.FormularioFlotanteActivo);
+
+            baja.PublicarAviso(TipoNotificacion.Informacion, "Aviso de la pantalla anterior.");
+            Assert.Empty(principal.MensajeNotificacion);
+        });
+
+    [Fact]
+    public async Task BajaContextual_SeleccionNoValida_PublicaAdvertenciaSinAbrirDrawer()
+    {
+        using var transporte = new TransporteSocios();
+        var sesion = new ConstructorSesionEscritorio()
+            .ConServidor(transporte)
+            .ConCapacidades(CatalogoPermisos.RegistrarPersona, CatalogoPermisos.DarDeBajaSocio);
+        using var canal = sesion.ConstruirCanal();
+        using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
+        AvisoPantalla? aviso = null;
+        baja.AvisoEmitido += (_, notificacion) => aviso = notificacion;
+
+        await baja.AbrirBajaContextualAsync(new OpcionBusquedaSocio(
+            "persona-1", string.Empty, string.Empty, "C", "123", "Socio inactivo", "INACTIVO"));
+
+        Assert.False(baja.MostrarFormularioFlotante);
+        Assert.Equal(TipoNotificacion.Advertencia, aviso?.Tipo);
+        Assert.Contains("socio activo", aviso?.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public Task EmpleadosYProveedoresComparteElBuscadorYCentraLaSeleccion() =>
         SesionAvalonia.EjecutarAsync(() =>
         {
             using var transporte = new TransporteSocios();
@@ -29,10 +97,22 @@ public sealed class SociosEscritorioPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
 
-                var buscador = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
-                Assert.Equal("Número de identificación", buscador.MarcadorPosicion);
-                Assert.Contains(modelo.TiposIdentificacion, tipo => tipo.Etiqueta == "Pasaporte");
-                Assert.Contains(modelo.TiposIdentificacion, tipo => tipo.Etiqueta == "Refugiado");
+                var buscador = Assert.Single(vista.GetVisualDescendants().OfType<BuscadorSocioPredictivo>());
+                var caja = Assert.Single(buscador.GetVisualDescendants().OfType<TextBox>());
+                Assert.Equal(new CornerRadius(10), caja.CornerRadius);
+                Assert.Contains(caja.GetVisualDescendants().OfType<PathIcon>(),
+                    icono => icono.Name == "LupaBusquedaSocio" && icono.IsEffectivelyVisible);
+
+                modelo.TipoRolRegistro = modelo.TiposRol[0];
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+                var combo = Assert.Single(vista.GetVisualDescendants().OfType<ComboBox>(),
+                    control => ReferenceEquals(control.SelectedItem, modelo.TipoRolRegistro));
+                var texto = Assert.Single(combo.GetVisualDescendants().OfType<TextBlock>(), bloque => bloque.Text == "Empleado");
+                var posicion = texto.TranslatePoint(default, combo);
+                Assert.NotNull(posicion);
+                var centroTexto = posicion.Value.Y + (texto.DesiredSize.Height / 2);
+                Assert.InRange(centroTexto, (combo.Bounds.Height / 2) - 2, (combo.Bounds.Height / 2) + 2);
             }
             finally
             {
@@ -64,39 +144,40 @@ public sealed class SociosEscritorioPruebas
             modelo.NotificarApertura();
             await cargado.Task.WaitAsync(ct);
             Assert.Equal(21, modelo.TotalPadron);
+            Assert.Equal(8, transporte.UltimoTamanoPaginaPadron);
+            Assert.Equal(3, modelo.TotalPaginas);
             Assert.True(modelo.MostrarPadron);
 
             await modelo.PaginaSiguientePadronCommand.ExecuteAsync(null);
             Assert.Equal(2, modelo.PaginaActual);
             var fila = Assert.Single(modelo.FilasPadron);
             Assert.Equal("S-021", fila.Numero);
+            using var ficha = sesion.PrepararPantalla(new PantallaFichaSocioViewModel(canal));
+            ((IPantallaConIntencionSocios)modelo).SolicitarNavegacionSocios = (destino, opcion) =>
+            {
+                Assert.Equal(DestinoSocios.Ficha, destino);
+                Assert.NotNull(opcion);
+                return ((IPantallaConIntencionSocios)ficha).AplicarIntencionSociosAsync(new IntencionSocios(destino, opcion));
+            };
             await modelo.AbrirFichaPadronCommand.ExecuteAsync(fila);
-            Assert.True(modelo.MostrarFichaSocio);
-            Assert.False(modelo.MostrarPadron);
-            Assert.Equal("01/01/2026", modelo.FechaIngresoFicha);
-            Assert.Equal(transporte.SocioId, modelo.BajaSocioId);
-
-            await modelo.VolverAlPadronCommand.ExecuteAsync(null);
+            Assert.True(ficha.HayPersona);
             Assert.True(modelo.MostrarPadron);
-            Assert.Null(modelo.Persona);
-            Assert.Equal(1, modelo.PaginaActual);
+            Assert.Equal("01/01/2026", ficha.FechaIngresoFicha);
 
-            modelo.TipoIdentificacion = modelo.TiposIdentificacion[0];
-            modelo.Identificacion = "0102030429";
-            await modelo.AbrirFichaPorDocumentoCommand.ExecuteAsync(null);
-            Assert.True(modelo.MostrarFichaSocio);
-            Assert.Equal("Persona registrada", modelo.EstadoFicha);
-            Assert.Equal("—", modelo.NumeroFicha);
-            Assert.Empty(modelo.BajaSocioId);
+            await ficha.Buscador.BuscarTextoAsync("0102030429");
+            Assert.True(ficha.HayPersona);
+            Assert.Equal("Persona registrada", ficha.EstadoFicha);
+            Assert.Equal("—", ficha.NumeroFicha);
 
+            using var liquidacion = sesion.PrepararPantalla(new PantallaLiquidacionHaberesViewModel(canal));
             canal.Operativo.UltimoSocioId = transporte.SocioId;
             canal.Operativo.UltimaLiquidacionId = transporte.LiquidacionId;
-            modelo.PagoMedio = modelo.MediosPagoLiquidacion[0];
-            modelo.PagoTurnoId = Guid.CreateVersion7().ToString("D");
-            Assert.True(modelo.PuedePagarLiquidacion);
-            await modelo.PagarLiquidacionCommand.ExecuteAsync(null);
+            liquidacion.PagoMedio = liquidacion.MediosPagoLiquidacion[0];
+            liquidacion.PagoTurnoId = Guid.CreateVersion7().ToString("D");
+            Assert.True(liquidacion.PuedePagarLiquidacion);
+            await liquidacion.PagarLiquidacionCommand.ExecuteAsync(null);
             Assert.Equal(0, transporte.PagosDeLiquidacion);
-            Assert.NotNull(modelo.MensajeErrorActual);
+            Assert.NotNull(liquidacion.MensajeErrorActual);
         });
 
     [Theory]
@@ -106,7 +187,7 @@ public sealed class SociosEscritorioPruebas
     [InlineData(3, "Calcular liquidación", 720)]
     [InlineData(3, "Pagar liquidación", 720)]
     public Task CicloSocio_MantieneSuAccionPrincipalVisibleYAlineada(int indice, string texto, int ancho) =>
-        SesionAvalonia.EjecutarAsync(async () =>
+        SesionAvalonia.EjecutarAsync(() =>
         {
             using var transporte = new TransporteSocios();
             var sesion = new ConstructorSesionEscritorio()
@@ -118,13 +199,15 @@ public sealed class SociosEscritorioPruebas
                     CatalogoPermisos.LiquidarHaberesCalcular,
                     CatalogoPermisos.LiquidarHaberesPagar);
             using var canal = sesion.ConstruirCanal();
-            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
-            modelo.TipoIdentificacion = modelo.TiposIdentificacion[0];
-            modelo.Identificacion = "0102030418";
-            await modelo.BuscarCommand.ExecuteAsync(null);
-            Assert.True(modelo.MostrarFichaSocio);
-            modelo.IndicePestana = indice;
-            var vista = new PantallaSocios { DataContext = modelo };
+            using var admision = sesion.PrepararPantalla(new PantallaAdmisionSocioViewModel(canal));
+            using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
+            using var liquidacion = sesion.PrepararPantalla(new PantallaLiquidacionHaberesViewModel(canal));
+            UserControl vista = indice switch
+            {
+                1 => new PantallaAdmisionSocio { DataContext = admision },
+                2 => new PantallaBajaSocio { DataContext = baja },
+                _ => new PantallaLiquidacionHaberes { DataContext = liquidacion },
+            };
             var ventana = new Window { Content = vista, Width = ancho, Height = 760 };
             try
             {
@@ -132,13 +215,16 @@ public sealed class SociosEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
                     control => control.IsEffectivelyVisible && Equals(control.Content, texto));
-                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                if (indice != 2)
+                {
+                    Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                }
                 System.Windows.Input.ICommand comando = texto switch
                 {
-                    "Admitir socio" => modelo.AdmitirSocioCommand,
-                    "Registrar baja de socio" => modelo.DarDeBajaSocioCommand,
-                    "Calcular liquidación" => modelo.LiquidarHaberesCommand,
-                    _ => modelo.PagarLiquidacionCommand,
+                    "Admitir socio" => admision.AdmitirSocioCommand,
+                    "Registrar baja de socio" => baja.DarDeBajaSocioCommand,
+                    "Calcular liquidación" => liquidacion.LiquidarHaberesCommand,
+                    _ => liquidacion.PagarLiquidacionCommand,
                 };
                 Assert.Same(comando, boton.Command);
                 var nombreResultado = texto switch
@@ -152,14 +238,20 @@ public sealed class SociosEscritorioPruebas
                 Assert.False(resultado.IsVisible);
                 Assert.DoesNotContain(boton, resultado.GetVisualDescendants());
 
-                Assert.Contains(vista.GetVisualDescendants().OfType<Border>(),
-                    resumen => resumen.IsEffectivelyVisible && resumen.Classes.Contains("resumen-operacion"));
+                if (indice == 2)
+                {
+                    Assert.Single(vista.GetLogicalDescendants().OfType<DialogoFormulario>());
+                }
+                else
+                {
+                    Assert.Single(vista.GetLogicalDescendants().OfType<BuscadorSocioPredictivo>());
+                }
 
                 if (indice is 1 or 2)
                 {
                     System.Windows.Input.ICommand[] comandosAdjuntos = indice == 1
-                        ? [modelo.ElegirSolicitudAdmisionCommand, modelo.ElegirEvidenciaAdmisionCommand]
-                        : [modelo.ElegirRespaldoBajaCommand];
+                        ? [admision.ElegirSolicitudAdmisionCommand, admision.ElegirEvidenciaAdmisionCommand]
+                        : [baja.ElegirRespaldoBajaCommand];
                     foreach (var comandoAdjunto in comandosAdjuntos)
                     {
                         var adjuntar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
@@ -185,6 +277,7 @@ public sealed class SociosEscritorioPruebas
                 ventana.Close();
             }
 
+            return Task.CompletedTask;
         });
 
     [Fact]
@@ -195,65 +288,67 @@ public sealed class SociosEscritorioPruebas
             using var canal = new CanalServicio(transporte);
             canal.EstablecerSesion("sesion-de-prueba");
 
-            using var pantalla = new PantallaSociosViewModel(canal);
-            pantalla.CambiarUsuario(Guid.CreateVersion7());
-            pantalla.EstablecerAutorizacion(
-                puedePersona: true, puedeAdmitir: true, puedeDarBaja: true, puedeLiquidar: true, puedePagarLiquidacion: false);
-            Assert.False(pantalla.PuedePagarLiquidacion);
-
-            pantalla.EstablecerAutorizacion(
-                puedePersona: false, puedeAdmitir: false, puedeDarBaja: false, puedeLiquidar: false, puedePagarLiquidacion: true);
-            Assert.Equal(3, pantalla.IndicePestana);
-
-            pantalla.EstablecerAutorizacion(
-                puedePersona: true, puedeAdmitir: true, puedeDarBaja: true, puedeLiquidar: true, puedePagarLiquidacion: true);
-            pantalla.AdmisionPersonaId = Guid.CreateVersion7().ToString("D");
-            pantalla.AdmisionVinculoId = Guid.CreateVersion7().ToString("D");
-            pantalla.AdmisionPoliticaRetencionId = Guid.CreateVersion7().ToString("D");
-            pantalla.AdmisionFechaSolicitud = "2026-12-07";
+            var sesion = new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.AdmitirSocio,
+                CatalogoPermisos.DarDeBajaSocio, CatalogoPermisos.LiquidarHaberesCalcular, CatalogoPermisos.LiquidarHaberesPagar);
+            using var admision = sesion.PrepararPantalla(new PantallaAdmisionSocioViewModel(canal));
+            using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
+            using var liquidacion = sesion.PrepararPantalla(new PantallaLiquidacionHaberesViewModel(canal));
+            liquidacion.AplicarSesion(new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.LiquidarHaberesCalcular).ConstruirContextoSesion());
+            Assert.False(liquidacion.PuedePagarLiquidacion);
+            liquidacion.AplicarSesion(new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.LiquidarHaberesPagar).ConstruirContextoSesion());
+            Assert.False(liquidacion.PuedeLiquidarHaberes);
+            Assert.True(liquidacion.PuedePagarLiquidacion);
+            liquidacion.AplicarSesion(sesion.ConstruirContextoSesion());
+            admision.AdmisionPersonaId = Guid.CreateVersion7().ToString("D");
+            admision.AdmisionVinculoId = Guid.CreateVersion7().ToString("D");
+            admision.AdmisionPoliticaRetencionId = Guid.CreateVersion7().ToString("D");
+            admision.AdmisionFechaSolicitud = "2026-12-07";
             await using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("solicitud-admision-pdf")))
             {
-                await pantalla.CargarSolicitudAdmisionAsync("solicitud.pdf", stream, CancellationToken.None);
+                await admision.CargarSolicitudAdmisionAsync("solicitud.pdf", stream, TestContext.Current.CancellationToken);
             }
 
             await using (var streamEv = new MemoryStream(Encoding.UTF8.GetBytes("evidencia-vinculo-pdf")))
             {
-                await pantalla.CargarEvidenciaAdmisionAsync("evidencia.pdf", streamEv, CancellationToken.None);
+                await admision.CargarEvidenciaAdmisionAsync("evidencia.pdf", streamEv, TestContext.Current.CancellationToken);
             }
 
-            await pantalla.AdmitirSocioCommand.ExecuteAsync(null);
-            Assert.Contains("Socio admitido", pantalla.Mensaje);
-            Assert.Equal(transporte.SocioId, pantalla.BajaSocioId);
-            Assert.Equal(transporte.SocioId, pantalla.LiquidacionSocioId);
+            await admision.AdmitirSocioCommand.ExecuteAsync(null);
+            Assert.Contains("Socio admitido", admision.Mensaje);
+            Assert.Equal(transporte.SocioId, canal.Operativo.UltimoSocioId);
 
-            pantalla.BajaCausa = pantalla.CausasBaja[0];
-            pantalla.BajaFechaSolicitud = "2026-12-07";
-            pantalla.BajaMotivoSalida = "Retiro voluntario del socio";
+            await baja.Buscador.SeleccionarAsync(new OpcionBusquedaSocio("", transporte.SocioId, "S-001", "C", "0102030418", "Persona", "ACTIVO"));
+            Assert.Equal(transporte.SocioId, baja.BajaSocioId);
+            baja.BajaCausa = baja.CausasBaja[0];
+            baja.BajaFechaSolicitud = "2026-12-07";
+            baja.BajaMotivoSalida = "Retiro voluntario del socio";
             await using (var streamBaja = new MemoryStream(Encoding.UTF8.GetBytes("respaldo-baja-pdf")))
             {
-                await pantalla.CargarRespaldoBajaAsync("respaldo.pdf", streamBaja, CancellationToken.None);
+                await baja.CargarRespaldoBajaAsync("respaldo.pdf", streamBaja, TestContext.Current.CancellationToken);
             }
 
-            await pantalla.DarDeBajaSocioCommand.ExecuteAsync(null);
-            Assert.Contains("Baja registrada", pantalla.Mensaje);
+            await baja.DarDeBajaSocioCommand.ExecuteAsync(null);
+            Assert.Contains("Baja registrada", baja.Mensaje);
 
-            await pantalla.LiquidarHaberesCommand.ExecuteAsync(null);
-            Assert.Contains("firma", pantalla.ResumenLiquidacion);
+            liquidacion.LiquidacionSocioId = canal.Operativo.SocioConBajaRecienteId!;
+            Assert.Equal(transporte.SocioId, liquidacion.LiquidacionSocioId);
+            await liquidacion.LiquidarHaberesCommand.ExecuteAsync(null);
+            Assert.Contains("firma", liquidacion.ResumenLiquidacion);
             Assert.Equal(transporte.FirmaCompensacionId, canal.Operativo.UltimaSolicitudAprobacionId);
-            Assert.Empty(pantalla.PagoLiquidacionId);
+            Assert.Empty(liquidacion.PagoLiquidacionId);
             Assert.Null(canal.Operativo.UltimaLiquidacionId);
-            Assert.Empty(pantalla.PagoSolicitudAprobacionId);
+            Assert.Empty(liquidacion.PagoSolicitudAprobacionId);
 
-            await pantalla.LiquidarHaberesCommand.ExecuteAsync(null);
+            await liquidacion.LiquidarHaberesCommand.ExecuteAsync(null);
             Assert.Equal(transporte.FirmaCompensacionId, transporte.FirmaRecibida);
-            Assert.Contains("Liquidación calculada", pantalla.Mensaje);
-            Assert.Equal(transporte.LiquidacionId, pantalla.PagoLiquidacionId);
+            Assert.Contains("Liquidación calculada", liquidacion.Mensaje);
+            Assert.Equal(transporte.LiquidacionId, liquidacion.PagoLiquidacionId);
 
-            pantalla.PagoMedio = pantalla.MediosPagoLiquidacion[0];
-            pantalla.PagoTurnoId = Guid.CreateVersion7().ToString("D");
-            await pantalla.PagarLiquidacionCommand.ExecuteAsync(null);
-            Assert.Contains("doble firma", pantalla.ResumenPagoLiquidacion);
-            Assert.Equal(transporte.SolicitudAprobacionId, pantalla.PagoSolicitudAprobacionId);
+            liquidacion.PagoMedio = liquidacion.MediosPagoLiquidacion[0];
+            liquidacion.PagoTurnoId = Guid.CreateVersion7().ToString("D");
+            await liquidacion.PagarLiquidacionCommand.ExecuteAsync(null);
+            Assert.Contains("doble firma", liquidacion.ResumenPagoLiquidacion);
+            Assert.Equal(transporte.SolicitudAprobacionId, liquidacion.PagoSolicitudAprobacionId);
         });
 
     [Fact]
@@ -291,7 +386,7 @@ public sealed class SociosEscritorioPruebas
             bloqueos.OrdenAutoridad = "Juzgado Civil";
             await using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("oficio-judicial-pdf")))
             {
-                await bloqueos.CargarOficioAsync("oficio.pdf", stream, CancellationToken.None);
+                await bloqueos.CargarOficioAsync("oficio.pdf", stream, TestContext.Current.CancellationToken);
             }
 
             await bloqueos.AplicarOrdenCommand.ExecuteAsync(null);
@@ -308,9 +403,7 @@ public sealed class SociosEscritorioPruebas
 
             using var emp = new PantallaEmpleadosProveedoresViewModel(canal);
             emp.CambiarUsuario(Guid.CreateVersion7());
-            emp.TipoIdentificacionBusqueda = emp.TiposIdentificacion[0];
-            emp.IdentificacionBusqueda = "1710034065";
-            await emp.BuscarPersonaCommand.ExecuteAsync(null);
+            await emp.Buscador.BuscarTextoAsync("1710034065");
             Assert.Equal(transporte.PersonaId, emp.PersonaId);
 
             emp.TipoRolRegistro = emp.TiposRol[0];
@@ -322,8 +415,555 @@ public sealed class SociosEscritorioPruebas
             Assert.Contains("actualizado", emp.Mensaje);
         });
 
-    private sealed class TransporteSocios : HttpMessageHandler
+    [Fact]
+    public Task PantallaSocios_Padron_UsaControlesFluentYExponeKpis() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1280, Height = 860 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
+                Assert.NotNull(vista.FindControl<FAProgressRing>("ProgresoOperacion"));
+                Assert.NotNull(vista.FindControl<FAProgressRing>("ProgresoPadron"));
+                Assert.NotEmpty(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+
+                var tarjetas = vista.GetLogicalDescendants().OfType<TarjetaKpi>().ToArray();
+                Assert.Equal(4, tarjetas.Length);
+                Assert.Contains(tarjetas, tarjeta => tarjeta.Etiqueta == "Total de socios"
+                                                     && tarjeta.Icono == IconoSicafin.Personas);
+                Assert.Contains(tarjetas, tarjeta => tarjeta.Etiqueta == "Activos"
+                                                     && tarjeta.Icono == IconoSicafin.Exito);
+                Assert.Contains(tarjetas, tarjeta => tarjeta.Etiqueta == "Retirados y excluidos");
+                Assert.Contains(tarjetas, tarjeta => tarjeta.Etiqueta == "Fallecidos");
+                Assert.All(tarjetas, tarjeta => Assert.False(string.IsNullOrEmpty(tarjeta.Valor)));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task PantallaSocios_DesconexionGlobal_RestauraPadronOCierraSesionLimpia() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteConexionPadron();
+            using var composicion = new Composicion(transporte);
+            var principal = composicion.ModeloPrincipal;
+            var padron = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            var sesion = new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            sesion.PrepararPantalla(padron);
+            composicion.Canal.EstablecerSesion("sesion-padron-prueba");
+            principal.Pantallas = [padron];
+            principal.EstaAutenticado = true;
+            principal.PantallaActiva = padron;
+
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                await padron.ConsultarPadronCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var modal = Assert.IsType<CapaDialogo>(ventana.FindControl<CapaDialogo>("ModalConexionServidor"));
+                var vista = Assert.Single(modal.GetVisualDescendants().OfType<DialogoConexionServidor>());
+                var reintentar = Assert.IsType<Button>(vista.FindControl<Button>("BotonReintentarConexion"));
+                var salir = Assert.IsType<Button>(vista.FindControl<Button>("BotonCerrarSesion"));
+                Assert.Equal("Reintentar conexión", reintentar.Content);
+                Assert.Equal("Cerrar sesión", salir.Content);
+                Assert.True(modal.IsVisible);
+                Assert.Null(padron.ErrorPadron);
+                Assert.False(ventana.FindControl<Grid>("CarcasaPrincipal")!.IsEnabled);
+
+                transporte.Disponible = true;
+                await Assert.IsAssignableFrom<CommunityToolkit.Mvvm.Input.IAsyncRelayCommand>(reintentar.Command).ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modal.IsVisible);
+                Assert.True(padron.PadronConsultado);
+                Assert.True(ventana.FindControl<Grid>("CarcasaPrincipal")!.IsEnabled);
+
+                transporte.Disponible = false;
+                await padron.ConsultarPadronCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(modal.IsVisible);
+                await Assert.IsAssignableFrom<CommunityToolkit.Mvvm.Input.IAsyncRelayCommand>(salir.Command).ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modal.IsVisible);
+                Assert.False(principal.EstaAutenticado);
+                Assert.IsType<PantallaAdministracionViewModel>(principal.PantallaActiva);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task PantallaSocios_DesconexionDeSesionAnteriorNoAbreElModal() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteDesconexionRetenida();
+            using var composicion = new Composicion(transporte);
+            var principal = composicion.ModeloPrincipal;
+            var padron = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.RegistrarPersona).PrepararPantalla(padron);
+            composicion.Canal.EstablecerSesion("sesion-anterior");
+            principal.Pantallas = [padron];
+            principal.EstaAutenticado = true;
+            principal.PantallaActiva = padron;
+
+            var consulta = padron.ConsultarPadronCommand.ExecuteAsync(null);
+            await transporte.Iniciada.Task.WaitAsync(TestContext.Current.CancellationToken);
+            composicion.Canal.EstablecerSesion("sesion-nueva");
+            transporte.Respuesta.SetResult(ServidorGrpcSimulado.CrearRespuestaError(Grpc.Core.StatusCode.Unavailable));
+            await consulta;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(principal.MostrarDialogoConexion);
+        });
+
+    private sealed class TransporteDesconexionRetenida : HttpMessageHandler
     {
+        public TaskCompletionSource Iniciada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<HttpResponseMessage> Respuesta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Iniciada.TrySetResult();
+            return Respuesta.Task.WaitAsync(cancellationToken);
+        }
+    }
+
+    private sealed class TransporteConexionPadron : HttpMessageHandler
+    {
+        public bool Disponible { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var ruta = request.RequestUri?.AbsolutePath;
+            if (!Disponible)
+            {
+                return Task.FromResult(ServidorGrpcSimulado.CrearRespuestaError(Grpc.Core.StatusCode.Unavailable));
+            }
+
+            if (ruta?.EndsWith("/ConsultarEstadoComando", StringComparison.Ordinal) == true)
+            {
+                var respuesta = ServidorGrpcSimulado.CrearRespuestaError(Grpc.Core.StatusCode.Unauthenticated);
+                respuesta.TrailingHeaders.Add("codigo-error", "E-SEG-SESION");
+                return Task.FromResult(respuesta);
+            }
+
+            return Task.FromResult(ServidorGrpcSimulado.CrearRespuestaOk(new ListarPadronSociosRespuesta { Exito = true }));
+        }
+    }
+
+    [Fact]
+    public Task PantallaSocios_ErrorPadron_SeMuestraComoFAInfoBarError() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            const string mensaje = "No se pudo consultar el padrón.";
+            using var transporte = new TransporteSocios { ErrorPadron = mensaje };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1280, Height = 860 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                await modelo.ConsultarPadronCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var aviso = Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>(),
+                    control => control.Severity == FAInfoBarSeverity.Error);
+                Assert.True(aviso.IsOpen);
+                Assert.Contains(aviso.GetLogicalDescendants().OfType<SelectableTextBlock>(), texto => texto.Text == mensaje);
+                Assert.Contains(vista.GetLogicalDescendants().OfType<Button>(),
+                    boton => Equals(boton.Content, "Reintentar") && ReferenceEquals(boton.Command, modelo.ConsultarPadronCommand));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task PantallaConsentimiento_UsaControlesFluentYExhibeInsignias() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarConsentimientoDeDatos);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaConsentimientoViewModel(canal));
+            var vista = new PantallaConsentimiento { DataContext = modelo };
+            modelo.PersonaId = transporte.PersonaId;
+            await modelo.ConsultarCommand.ExecuteAsync(null);
+            var ventana = new Window { Content = vista, Width = 1200, Height = 1000 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
+                Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
+                Assert.Empty(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Single(modelo.Historial);
+                var insignia = Assert.Single(vista.GetVisualDescendants().OfType<InsigniaEstado>());
+                Assert.Equal("aprobada", insignia.Tipo);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public void FilaConsentimiento_ExponeTipoSemanticoDeEstado()
+    {
+        Assert.Equal("aprobada", new FilaConsentimiento("id", "Finalidad", true, "2026-01-01", "a.pdf", true, true).TipoEstado);
+        Assert.Equal("inactiva", new FilaConsentimiento("id", "Finalidad", true, "2026-01-01", "a.pdf", true, false).TipoEstado);
+        Assert.Equal("rechazada", new FilaConsentimiento("id", "Finalidad", false, "2026-01-01", "a.pdf", false, false).TipoEstado);
+    }
+
+    [Fact]
+    public Task PantallaEmpleadosProveedores_UsaControlesFluentYConservaBuscador() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaEmpleadosProveedoresViewModel(canal);
+            var vista = new PantallaEmpleadosProveedores { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Single(vista.GetVisualDescendants().OfType<BuscadorSocioPredictivo>());
+                Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
+                Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
+                var aviso = Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.True(aviso.IsOpen);
+                Assert.False(aviso.IsClosable);
+                Assert.Equal(FAInfoBarSeverity.Informational, aviso.Severity);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task EditorPersona_UsaFAInfoBarInformativo() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1100, Height = 860 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                modelo.NuevaPersonaCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var editor = Assert.Single(vista.GetVisualDescendants().OfType<UserControl>(),
+                    control => control.GetType().Name == "EditorPersona");
+                var aviso = Assert.Single(editor.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Equal(FAInfoBarSeverity.Informational, aviso.Severity);
+                Assert.True(aviso.IsOpen);
+                Assert.Contains("No la admite como socia", aviso.Message);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task Padron_AbreFichaConDobleClicYPrecargaLaBajaSoloConPermiso() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona, CatalogoPermisos.DarDeBajaSocio);
+            using var canal = sesion.ConstruirCanal();
+            using var padron = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
+            DestinoSocios? elegido = null;
+            ((IPantallaConIntencionSocios)padron).SolicitarNavegacionSocios = (destino, opcion) =>
+            {
+                elegido = destino;
+                return destino == DestinoSocios.Baja && opcion is not null
+                    ? ((IPantallaConIntencionSocios)baja).AplicarIntencionSociosAsync(new IntencionSocios(destino, opcion))
+                    : Task.CompletedTask;
+            };
+            await padron.ConsultarPadronCommand.ExecuteAsync(null);
+
+            var vista = new PantallaSocios { DataContext = padron };
+            var ventana = new Window { Content = vista, Width = 1280, Height = 800 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+                var fila = Assert.Single(vista.GetVisualDescendants().OfType<Border>(),
+                    borde => borde.Classes.Contains("fila-datos"));
+                var posicion = fila.TranslatePoint(new Point(fila.Bounds.Width * 0.35, fila.Bounds.Height / 2), ventana);
+                Assert.NotNull(posicion);
+                ventana.MouseDown(posicion.Value, MouseButton.Left);
+                ventana.MouseUp(posicion.Value, MouseButton.Left);
+                ventana.MouseDown(posicion.Value, MouseButton.Left);
+                ventana.MouseUp(posicion.Value, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(DestinoSocios.Ficha, elegido);
+
+                var boton = Assert.Single(fila.GetVisualDescendants().OfType<Button>(),
+                    control => ReferenceEquals(control.Command, padron.AbrirBajaPadronCommand));
+                Assert.True(boton.IsEffectivelyVisible);
+                await padron.AbrirBajaPadronCommand.ExecuteAsync(Assert.IsType<FilaPadronSocio>(fila.DataContext));
+                Assert.Equal(DestinoSocios.Baja, elegido);
+                Assert.Equal(transporte.SocioId, baja.BajaSocioId);
+                var vistaBaja = new PantallaBajaSocio { DataContext = baja };
+                Assert.Empty(vistaBaja.GetLogicalDescendants().OfType<CapaDialogo>());
+                Assert.Single(vistaBaja.GetLogicalDescendants().OfType<DialogoFormulario>());
+
+                padron.AplicarSesion(new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.RegistrarPersona).ConstruirContextoSesion());
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(boton.IsEffectivelyVisible);
+                elegido = null;
+                await padron.AbrirBajaPadronCommand.ExecuteAsync(fila.DataContext);
+                Assert.Null(elegido);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+
+
+    [Fact]
+    public async Task Empleados_AdmiteDocumentoNoSocioYAlEditarDescartaLaPersonaAnterior()
+    {
+        using var transporte = new TransporteSocios();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+            .ConCapacidades(CatalogoPermisos.RegistrarEmpleadoOProveedor);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaEmpleadosProveedoresViewModel(canal));
+        modelo.RolIdTerminacion = "rol-anterior";
+
+        await modelo.Buscador.BuscarTextoAsync("REF-2026-001");
+        Assert.Equal(transporte.PersonaId, modelo.PersonaId);
+        Assert.Contains("REF-2026-001", modelo.ResumenPersonaSeleccionada);
+
+        modelo.Buscador.Texto = "0102030429";
+        Assert.Empty(modelo.PersonaId);
+        Assert.Empty(modelo.ResumenPersonaSeleccionada);
+        Assert.Equal("rol-anterior", modelo.RolIdTerminacion);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task FormulariosSocios_DesplazanEncabezadoYCamposJuntos(bool admision) =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
+            using var alta = new PantallaAdmisionSocioViewModel(canal);
+            using var liquidacion = new PantallaLiquidacionHaberesViewModel(canal);
+            UserControl vista = admision
+                ? new PantallaAdmisionSocio { DataContext = alta }
+                : new PantallaLiquidacionHaberes { DataContext = liquidacion };
+            var ventana = new Window { Content = vista, Width = 620, Height = 350 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+                var encabezado = Assert.Single(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Diseno.EncabezadoPagina>());
+                var scroll = Assert.Single(encabezado.GetVisualAncestors().OfType<ScrollViewer>());
+                var antes = encabezado.TranslatePoint(default, vista)!.Value.Y;
+                Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+                scroll.Offset = new Vector(0, 50);
+                ventana.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(encabezado.TranslatePoint(default, vista)!.Value.Y < antes);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public async Task Empleados_EditarDuranteConsultaImpideRecuperarLaPersonaAnterior()
+    {
+        var iniciada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var liberar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var transporte = new TransporteSocios
+        {
+            AntesDeResponder = async (ruta, cancellationToken) =>
+            {
+                if (ruta.EndsWith("/ListarPadronSocios", StringComparison.Ordinal))
+                {
+                    iniciada.TrySetResult();
+                    await liberar.Task.WaitAsync(cancellationToken);
+                }
+            },
+        };
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+            .ConCapacidades(CatalogoPermisos.RegistrarEmpleadoOProveedor);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaEmpleadosProveedoresViewModel(canal));
+
+        modelo.Buscador.Texto = "0102030418";
+        var consulta = modelo.Buscador.BuscarTextoAsync(modelo.Buscador.Texto);
+        try
+        {
+            await iniciada.Task.WaitAsync(TestContext.Current.CancellationToken);
+            modelo.Buscador.Texto = "0102030429";
+        }
+        finally
+        {
+            liberar.TrySetResult();
+            await consulta;
+        }
+
+        Assert.Equal("0102030429", modelo.Buscador.Texto);
+        Assert.Empty(modelo.PersonaId);
+        Assert.Empty(modelo.ResumenPersonaSeleccionada);
+    }
+
+    [Fact]
+    public async Task Padron_BusquedaSeDifere300MsYCancelaMientrasSeEscribe()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
+        using var transporte = new TransporteDebouncePadron();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+        var consultaCompletada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void AlCambiarEstado(object? _, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(PantallaSociosViewModel.CargandoPadron)
+                && !modelo.CargandoPadron && modelo.PadronConsultado)
+            {
+                consultaCompletada.TrySetResult();
+            }
+        }
+        modelo.PropertyChanged += AlCambiarEstado;
+        try
+        {
+            modelo.Buscador.Texto = "Ana";
+            reloj.Advance(TimeSpan.FromMilliseconds(299));
+            Assert.Equal(0, transporte.Consultas);
+
+            modelo.Buscador.Texto = "Anabel";
+            reloj.Advance(TimeSpan.FromMilliseconds(299));
+            Assert.Equal(0, transporte.Consultas);
+
+            var espera = transporte.SiguienteConsulta();
+            reloj.Advance(TimeSpan.FromMilliseconds(1));
+            await espera.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            await consultaCompletada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            Assert.Equal(1, transporte.Consultas);
+
+            modelo.Buscador.Texto = " Anabel ";
+            reloj.Advance(TimeSpan.FromMilliseconds(300));
+            await Task.Yield();
+            Assert.Equal(1, transporte.Consultas);
+
+            modelo.BusquedaPadron = "Inmediata";
+            await modelo.Buscador.BuscarTextoAsync("Inmediata");
+            Assert.Equal(2, transporte.Consultas);
+
+            reloj.Advance(TimeSpan.FromMilliseconds(300));
+            await Task.Yield();
+            Assert.Equal(2, transporte.Consultas);
+        }
+        finally
+        {
+            modelo.PropertyChanged -= AlCambiarEstado;
+        }
+    }
+
+    private sealed class TransporteDebouncePadron : HttpMessageHandler
+    {
+        private readonly Lock _sincronizacion = new();
+        private readonly Queue<TaskCompletionSource> _esperas = new();
+        private int _consultas;
+
+        public int Consultas
+        {
+            get
+            {
+                lock (_sincronizacion)
+                {
+                    return _consultas;
+                }
+            }
+        }
+
+        public Task SiguienteConsulta()
+        {
+            var espera = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_sincronizacion)
+            {
+                _esperas.Enqueue(espera);
+            }
+            return espera.Task;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            lock (_sincronizacion)
+            {
+                _consultas++;
+                if (_esperas.Count > 0)
+                {
+                    _esperas.Dequeue().TrySetResult();
+                }
+            }
+            return Task.FromResult(ContratosGrpcPrueba.Enmarcar(new ListarPadronSociosRespuesta { Exito = true }));
+        }
+    }
+
+    internal sealed class TransporteSocios : HttpMessageHandler
+    {
+        public string? UltimaBusquedaPadron { get; private set; }
+        public int UltimoTamanoPaginaPadron { get; private set; }
+        public string? ErrorPadron { get; init; }
+        public Func<string, CancellationToken, Task>? AntesDeResponder { get; init; }
         public string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
         public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
         public string FirmaCompensacionId { get; } = Guid.CreateVersion7().ToString("D");
@@ -340,6 +980,11 @@ public sealed class SociosEscritorioPruebas
         {
             var payload = await request.Content!.ReadAsByteArrayAsync(ct);
             var ruta = request.RequestUri!.AbsolutePath;
+            if (AntesDeResponder is { } antesDeResponder)
+            {
+                await antesDeResponder(ruta, ct);
+            }
+
             if (ruta.EndsWith("/AdmitirSocio", StringComparison.Ordinal))
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
@@ -432,6 +1077,28 @@ public sealed class SociosEscritorioPruebas
                         ("fecha_apertura", "2026-12-07")))));
             }
 
+            if (ruta.EndsWith("/ListarCuentasAhorro", StringComparison.Ordinal))
+            {
+                var resp = ContratosGrpcPrueba.Crear(
+                    "Socios.ListarCuentasAhorroRespuesta",
+                    ("exito", true),
+                    ("total_registros", 1),
+                    ("pagina", 1),
+                    ("tamano_pagina", 8));
+                ContratosGrpcPrueba.Agregar(
+                    resp,
+                    "cuentas",
+                    ContratosGrpcPrueba.Crear(
+                        "Socios.CuentaAhorroPadronResumen",
+                        ("cuenta_ahorro_id", CuentaAhorroId),
+                        ("socio_id", SocioId),
+                        ("numero_cuenta", "AHO-0001"),
+                        ("titular_nombre", "Ana P\u00e9rez"),
+                        ("estado", "ACTIVA"),
+                        ("fecha_apertura", "2026-12-07")));
+                return ContratosGrpcPrueba.Enmarcar(resp);
+            }
+
             if (ruta.EndsWith("/ConsultarBloqueosCuenta", StringComparison.Ordinal))
             {
                 ConsultasBloqueos++;
@@ -490,9 +1157,39 @@ public sealed class SociosEscritorioPruebas
                         ("numero_asiento", "ASI-BCE-1")))));
             }
 
+            if (ruta.EndsWith("/ConsultarConsentimientos", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(new ConsultarConsentimientosRespuesta
+                {
+                    Exito = true,
+                    Consentimientos =
+                    {
+                        new ConsentimientoResumen
+                        {
+                            ConsentimientoId = Guid.CreateVersion7().ToString("D"),
+                            PersonaId = PersonaId,
+                            Finalidad = "Prueba del historial",
+                            Otorgado = true,
+                            FechaUtc = "2026-01-01T12:00:00Z",
+                        },
+                    },
+                });
+            }
+
             if (ruta.EndsWith("/ListarPadronSocios", StringComparison.Ordinal))
             {
+                if (ErrorPadron is { } errorPadron)
+                {
+                    return ContratosGrpcPrueba.Enmarcar(new ListarPadronSociosRespuesta
+                    {
+                        Exito = false,
+                        Error = new SICAFIN.Contratos.Comun.Error { Mensaje = errorPadron },
+                    });
+                }
+
                 var consulta = SICAFIN.Contratos.Socios.ListarPadronSociosSolicitud.Parser.ParseFrom(payload[5..]);
+                UltimaBusquedaPadron = consulta.Busqueda;
+                UltimoTamanoPaginaPadron = consulta.TamanoPagina;
                 var respuesta = new SICAFIN.Contratos.Socios.ListarPadronSociosRespuesta
                 {
                     Exito = true,
@@ -517,6 +1214,10 @@ public sealed class SociosEscritorioPruebas
             if (ruta.EndsWith("/BuscarPersona", StringComparison.Ordinal))
             {
                 var consulta = SICAFIN.Contratos.Socios.BuscarPersonaSolicitud.Parser.ParseFrom(payload[5..]);
+                if (consulta.Identificacion.StartsWith("REF-", StringComparison.Ordinal) && consulta.TipoIdentificacion != "F")
+                {
+                    return ContratosGrpcPrueba.Enmarcar(new SICAFIN.Contratos.Socios.BuscarPersonaRespuesta { Exito = true });
+                }
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
                     "Socios.BuscarPersonaRespuesta",
                     ("exito", true),
@@ -525,7 +1226,7 @@ public sealed class SociosEscritorioPruebas
                         "Socios.PersonaResumen",
                         ("persona_id", PersonaId),
                         ("identificacion", consulta.Identificacion),
-                        ("tipo_identificacion", "C"),
+                        ("tipo_identificacion", consulta.TipoIdentificacion),
                         ("socio_id", consulta.Identificacion == "0102030418" ? SocioId : string.Empty),
                         ("numero_socio", consulta.Identificacion == "0102030418" ? "S-001" : string.Empty),
                         ("estado_socio", consulta.Identificacion == "0102030418" ? "ACTIVO" : string.Empty),

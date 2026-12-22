@@ -8,6 +8,7 @@
         xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
         xmlns:material="using:Material.Icons.Avalonia"
         xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
         x:Class="SICAFIN.Escritorio.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Titulo}"
@@ -28,6 +29,9 @@
     <Style Selector="dialogos|CapaDialogo">
       <Setter Property="Background" Value="{DynamicResource ColorVeloModal}" />
       <Setter Property="ZIndex" Value="100" />
+    </Style>
+    <Style Selector="dialogos|CapaDialogo:not(#ModalConexionServidor)">
+      <Setter Property="IsEnabled" Value="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).MostrarDialogoConexion}" />
     </Style>
     <Style Selector="dialogos|CapaDialogo dialogos|SuperficieModal">
       <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
@@ -52,6 +56,12 @@
   <!-- Ventana principal con menú del catálogo y región de contenido. -->
   <Grid Background="{DynamicResource ColorSuperficiePagina}">
     <!-- El velo y la carcasa son hermanos para que el modal cubra toda la ventana. -->
+    <dialogos:CapaDialogo x:Name="ModalConexionServidor" AnchoPreferido="520" ZIndex="1300"
+                          IsVisible="{Binding MostrarDialogoConexion}">
+      <dialogos:SuperficieModal>
+        <dialogos:DialogoConexionServidor />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
     <dialogos:CapaDialogo x:Name="ModalCerrarSuplencia" AnchoPreferido="580"
                           IsVisible="{Binding SuplenciaActiva.MostrarCierre, FallbackValue=False}"
                           ComandoCerrar="{Binding SuplenciaActiva.CancelarCierreCommand}">
@@ -240,7 +250,7 @@
             ZIndex="1200"
             AutomationProperties.Name="{Binding TituloNotificacion}"
             AutomationProperties.HelpText="{Binding MensajeNotificacion}"
-            AutomationProperties.LiveSetting="Assertive"
+            AutomationProperties.LiveSetting="Polite"
             HorizontalAlignment="Right"
             VerticalAlignment="Top"
             Margin="16,96,16,0"
@@ -301,6 +311,7 @@
           <Binding Path="!#PanelFormularioFlotante.IsVisible" />
           <Binding Path="!#ModalApariencia.IsVisible" />
           <Binding Path="!#ModalAyudaEscritorio.IsVisible" />
+          <Binding Path="!#ModalConexionServidor.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"
@@ -311,26 +322,21 @@
       <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
         <diseno:BarraSuperior x:Name="BarraSuperiorPrincipal"
                               Grid.Row="0"
-                              Margin="6,12,12,0"
+                              Margin="6,8,12,0"
                               IsVisible="{Binding EstaAutenticado}"
                               AcercaDeSolicitado="AbrirAcercaDe" />
 
         <!-- Franja operativa para mensajes del canal y verificación pendiente. -->
-        <Border Grid.Row="1"
-                Margin="6,8,12,0"
-                Padding="14,10"
-                CornerRadius="{DynamicResource RadioMediano}"
-                Background="{DynamicResource ColorSuperficieAdvertencia}"
-                BorderBrush="{DynamicResource ColorAdvertencia}"
-                BorderThickness="1"
-                IsVisible="{Binding MostrarBannerEstado}">
-          <StackPanel Spacing="8">
-            <SelectableTextBlock Text="{Binding MensajeEstado}"
-                                 TextWrapping="Wrap"
-                                 Foreground="{DynamicResource ColorTextoAdvertencia}"
-                                 FontWeight="Medium"
-                                 AutomationProperties.LiveSetting="Polite"
-                                 IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ui:FAInfoBar Grid.Row="1"
+                      Margin="6,8,12,0"
+                      Severity="Warning"
+                      IsOpen="{Binding MostrarBannerEstado}"
+                      IsVisible="{Binding MostrarBannerEstado}"
+                      IsClosable="False"
+                      AutomationProperties.LiveSetting="Polite">
+          <SelectableTextBlock Text="{Binding MensajeEstado}" TextWrapping="Wrap"
+                               IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <ui:FAInfoBar.ActionButton>
             <WrapPanel ItemSpacing="8" LineSpacing="6">
               <Button Content="Verificar operación pendiente"
                       Classes="accent"
@@ -342,15 +348,14 @@
                           IsVisible="{Binding RequiereCuentaDeCaptura}">
                 <TextBlock Text="La operación pendiente se verifica con la cuenta que la inició."
                            VerticalAlignment="Center"
-                           Foreground="{DynamicResource ColorTextoAdvertencia}"
                            TextWrapping="Wrap" />
                 <Button Content="Volver al acceso"
                         Classes="boton-secundario"
                         Command="{Binding ReautenticarCapturaCommand}" />
               </StackPanel>
             </WrapPanel>
-          </StackPanel>
-        </Border>
+          </ui:FAInfoBar.ActionButton>
+        </ui:FAInfoBar>
 
         <!-- Región de contenido principal (último ContentControl lógico para navegación). -->
         <Grid x:Name="RegionContenido"
@@ -361,7 +366,7 @@
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:PortadaSeccion">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                  <StackPanel Margin="24" Spacing="20">
+                  <StackPanel Margin="24,12,24,24" Spacing="12">
                     <diseno:EncabezadoPagina Titulo="{Binding Titulo}"
                                              RutaNavegacion="{Binding Ruta}"
                                              Subtitulo="Seleccione una opción." />

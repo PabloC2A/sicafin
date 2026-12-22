@@ -13,7 +13,10 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaTiposTransaccionViewModel
 {
     private const string Operacion = "D13.ConfigurarCajasYTiposTransaccion";
-    public IReadOnlyList<string> ModulosEdicion { get; } = ["AHO", "CRE", "PER", "TES", "CON"];
+    private static readonly string[] CodigosModulo = ["AHO", "CRE", "PER", "TES", "CON"];
+    private int _versionEdicion;
+    private int _generacionEdicion;
+    public IReadOnlyList<string> ModulosEdicion { get; } = ["Ahorros", "Créditos", "Personas", "Tesorería", "Contabilidad"];
     public IReadOnlyList<string> NaturalezasEdicion { get; } = ["Ingreso", "Egreso"];
 
     [ObservableProperty]
@@ -31,12 +34,14 @@ public sealed partial class PantallaTiposTransaccionViewModel
     [RelayCommand]
     private void Editar(FilaTipoTransaccion? fila)
     {
-        if (!PuedeEditar || TipoEdicion is not null || fila is not { PuedeConfigurar: true } || !_tipos.Contains(fila))
+        if (!PuedeEditar || TipoEdicion is not null || fila is not { PuedeConfigurar: true } || !ContieneTipo(fila))
         {
             return;
         }
 
-        ModuloEdicion = fila.Modulo;
+        _versionEdicion = VersionSesion;
+        _generacionEdicion = _generacion;
+        ModuloEdicion = fila.ModuloEtiqueta;
         NaturalezaEdicion = fila.Naturaleza;
         EfectivoEdicion = fila.Efectivo;
         DobleFirmaEdicion = fila.RequiereFirma;
@@ -55,6 +60,8 @@ public sealed partial class PantallaTiposTransaccionViewModel
         }
     }
 
+    private bool ContieneTipo(FilaTipoTransaccion fila) => _tipos.Any(t => ReferenceEquals(t, fila));
+
     private void LimpiarEdicion()
     {
         TipoEdicion = null;
@@ -65,7 +72,7 @@ public sealed partial class PantallaTiposTransaccionViewModel
     [RelayCommand]
     private Task GuardarEdicionAsync(CancellationToken ct)
     {
-        if (!PuedeEditar || TipoEdicion is not { PuedeConfigurar: true } fila || !_tipos.Contains(fila))
+        if (!PuedeEditar || TipoEdicion is not { PuedeConfigurar: true } fila || !ContieneTipo(fila) || !EsSesionVigente(_versionEdicion) || _generacionEdicion != _generacion)
         {
             return Task.CompletedTask;
         }
@@ -79,7 +86,7 @@ public sealed partial class PantallaTiposTransaccionViewModel
             return Task.CompletedTask;
         }
 
-        var captura = new Datos(fila.Id, fila.Codigo, ModulosEdicion[modulo], naturaleza == 1 ? "I" : "E",
+        var captura = new Datos(fila.Id, fila.Codigo, CodigosModulo[modulo], naturaleza == 1 ? "I" : "E",
             EfectivoEdicion, true, DobleFirmaEdicion, centavos);
         var entrada = new TipoTransaccionEntradaContrato
         {
@@ -170,7 +177,7 @@ public sealed partial class PantallaTiposTransaccionViewModel
             _ => string.Empty,
         };
         return Guid.TryParseExact(tipo.TipoId, "D", out var id) && indice >= 0 && indice < ModulosEdicion.Count
-            ? new Datos(id, tipo.Codigo, ModulosEdicion[indice], naturaleza, tipo.AfectaEfectivo,
+            ? new Datos(id, tipo.Codigo, CodigosModulo[indice], naturaleza, tipo.AfectaEfectivo,
                 tipo.PermitidaNorma, tipo.RequiereDobleFirma, tipo.MontoDobleFirma?.Centavos)
             : null;
     }

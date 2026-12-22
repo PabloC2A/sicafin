@@ -1,8 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoRegistrarReferencia"
              x:Name="FormularioReferencia"
              x:DataType="pan:PantallaCatalogosExternosViewModel">
@@ -69,12 +71,34 @@
                        AutomationProperties.LabeledBy="{Binding #EtiquetaAniosReferencia}" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
-          <StackPanel Spacing="4">
-            <TextBlock x:Name="EtiquetaArticuloReferencia" Text="Identificador del artículo normativo *" Classes="etiqueta-campo" />
-            <TextBox x:Name="ArticuloReferencia" MaxLength="36" Text="{Binding ArticuloReferencia, Mode=TwoWay}"
-                     AutomationProperties.LabeledBy="{Binding #EtiquetaArticuloReferencia}" />
-            <TextBlock Text="Ingrese el identificador de un artículo ya registrado. No se consulta un catálogo externo."
-                       Classes="ayuda-campo" TextWrapping="Wrap" />
+          <StackPanel Spacing="8">
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaNormaReferencia" Text="Norma vigente *" Classes="etiqueta-campo" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <form:SelectorBuscable x:Name="NormaReferencia" Grid.Column="0"
+                                       Elementos="{Binding NormasReferencia}"
+                                       ElementoSeleccionado="{Binding NormaReferencia, Mode=TwoWay}"
+                                       MarcadorPosicion="Seleccione o busque una norma vigente"
+                                       AutomationProperties.LabeledBy="{Binding #EtiquetaNormaReferencia}" />
+                <Button x:Name="ConsultarNormasReferencia" Grid.Column="1" Classes="boton-secundario"
+                        Content="Consultar normas vigentes" Command="{Binding ConsultarNormasReferenciaCommand}" />
+              </Grid>
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaArticuloReferencia" Text="Artículo normativo *" Classes="etiqueta-campo" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <form:SelectorBuscable x:Name="ArticuloReferencia" Grid.Column="0"
+                                       Elementos="{Binding ArticulosReferencia}"
+                                       ElementoSeleccionado="{Binding ArticuloReferencia, Mode=TwoWay}"
+                                       MarcadorPosicion="Seleccione o busque un artículo normativo"
+                                       AutomationProperties.LabeledBy="{Binding #EtiquetaArticuloReferencia}" />
+                <Button x:Name="ConsultarArticulosReferencia" Grid.Column="1" Classes="boton-secundario"
+                        Content="Consultar artículos vigentes" Command="{Binding ConsultarArticulosReferenciaCommand}" />
+              </Grid>
+            </StackPanel>
+            <SelectableTextBlock Text="{Binding AvisoArticulosReferencia}" Classes="ayuda-campo"
+                                 TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                 IsVisible="{Binding AvisoArticulosReferencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </StackPanel>
       </StackPanel>

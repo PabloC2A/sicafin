@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para registrar la sesión de un órgano institucional.</summary>
+public sealed record FormularioRegistrarSesion(PantallaRegistroSesionViewModel Pantalla);
+
 /// <summary>Registra la sesión de un órgano y muestra el quórum confirmado por el servidor.</summary>
 public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -56,6 +59,15 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
     [ObservableProperty] public partial bool RegistrarCierre { get; set; }
     [ObservableProperty] public partial DateTime? FechaFin { get; set; }
     [ObservableProperty] public partial string? HoraFin { get; set; }
+
+    [RelayCommand]
+    private void AbrirRegistrarSesion()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirDrawerFlotante(new FormularioRegistrarSesion(this));
+        }
+    }
 
     [RelayCommand]
     private Task RegistrarAsync(CancellationToken ct)
@@ -189,6 +201,7 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
         if (resultado.Estado == EstadoComandoEscritura.Confirmado && resultado.Valor?.Comprobante is { } confirmada)
         {
             LimpiarFormulario();
+            CerrarFormularioFlotanteAlExito();
             PublicarAviso(TipoNotificacion.Exito, confirmada.Quorum
                 ? $"Sesión registrada con quórum. Identificador: {confirmada.Id:D}."
                 : $"Sesión registrada sin quórum. No se pueden adoptar resoluciones en esta sesión. Identificador: {confirmada.Id:D}.");

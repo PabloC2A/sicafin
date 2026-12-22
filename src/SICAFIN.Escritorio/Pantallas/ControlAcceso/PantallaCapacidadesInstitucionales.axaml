@@ -2,33 +2,88 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
-             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCapacidadesInstitucionales"
              x:DataType="pan:PantallaCapacidadesInstitucionalesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Capacidades institucionales"
                                RutaNavegacion="Inicio › Administración › Organización › Capacidades institucionales"
-                               Subtitulo="Habilite o deshabilite módulos configurables y complementarios según el modelo operativo de la caja."
-                               TextoAccionPrimaria="Configurar capacidad"
-                               ComandoAccionPrimaria="{Binding AbrirModalConfigurarCommand}"
-                               MostrarAccionPrimaria="{Binding PuedeEscribir}" />
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+                               Subtitulo="Habilite o deshabilite módulos configurables y complementarios según el modelo operativo de la caja." />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando capacidades institucionales" AutomationProperties.LiveSetting="Polite" />
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <DockPanel LastChildFill="True">
-            <Button DockPanel.Dock="Right" Content="Cargar capacidades" Classes="boton-secundario" Command="{Binding CargarCapacidadesCommand}" />
+            <Button DockPanel.Dock="Right" Content="Actualizar" Classes="boton-secundario"
+                    ToolTip.Tip="Actualizar capacidades" AutomationProperties.Name="Actualizar capacidades"
+                    Command="{Binding CargarCapacidadesCommand}" />
             <TextBlock Text="Matriz de capacidades" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
           </DockPanel>
-          <TextBlock Text="Seleccione una capacidad de la tabla y pulse Configurar capacidad para modificar su estado o modalidad."
+          <TextBlock Text="Seleccione el lápiz de una fila para configurar su estado, modalidad y vigencia."
                      Classes="texto-secundario" TextWrapping="Wrap" />
-          <tablas:TablaTexto DataContext="{Binding TablaCapacidades}" />
+          <tablas:TablaEstandar x:Name="TablaCapacidadesInstitucionales" AnchoMinimoContenido="860"
+                                IsVisible="{Binding !PaginadorCapacidades.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="150,*,150,130,120,88" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="CAPACIDAD" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="CATEGORÍA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCapacidades.Elementos}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaCapacidadInstitucionalTabla">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="150,*,150,130,120,88" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Codigo}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource TamanoTextoDenso}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Categoria}" FontSize="{DynamicResource TamanoTextoDenso}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Categoria}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding Estado}" FontSize="{DynamicResource TamanoTextoDenso}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Estado}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding Modalidad}" FontSize="{DynamicResource TamanoTextoDenso}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Modalidad}" VerticalAlignment="Center" />
+                        <Button Grid.Column="5" Classes="boton-accion-fila"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                ToolTip.Tip="Configurar capacidad"
+                                AutomationProperties.Name="Configurar capacidad"
+                                IsVisible="{Binding $parent[pan:PantallaCapacidadesInstitucionales].((pan:PantallaCapacidadesInstitucionalesViewModel)DataContext).PuedeEscribir}"
+                                CommandParameter="{Binding}"
+                                Command="{Binding $parent[pan:PantallaCapacidadesInstitucionales].((pan:PantallaCapacidadesInstitucionalesViewModel)DataContext).ConfigurarCapacidadCommand}">
+                          <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding PaginadorCapacidades}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="BandejaVacia"
+                            Titulo="Sin capacidades consultadas"
+                            Mensaje="No hay capacidades institucionales para mostrar."
+                            MostrarAccion="False">
+            <prim:EstadoVacio.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="PaginadorCapacidades.Vacio" />
+                <Binding Path="!Ocupado" />
+              </MultiBinding>
+            </prim:EstadoVacio.IsVisible>
+          </prim:EstadoVacio>
         </StackPanel>
       </Border>
     </StackPanel>

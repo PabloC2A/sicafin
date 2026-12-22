@@ -5,13 +5,12 @@
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.EditorPersona"
              x:DataType="pan:PantallaSociosViewModel">
   <StackPanel Spacing="16">
-    <Border Classes="banner-informativo">
-      <TextBlock Text="Este registro crea la ficha de la persona. No la admite como socia, no abre cuentas ni registra un consentimiento."
-                 TextWrapping="Wrap" />
-    </Border>
+    <ui:FAInfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                  Message="Este registro crea la ficha de la persona. No la admite como socia, no abre cuentas ni registra un consentimiento." />
     <Border Classes="tarjeta">
       <StackPanel Spacing="12">
         <TextBlock Text="Identificación y datos de la persona" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+ xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+ xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+ xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+ xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+ xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+ x:Class="SICAFIN.Escritorio.Pantallas.DialogoRecaudacionCompuesta"
+ x:DataType="pan:FormularioRecaudacionCompuesta">
+ <dialogos:DialogoFormulario Titulo="Registrar recaudación compuesta" MostrarBotonAceptar="False"
+ ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+      MensajeError="{Binding Pantalla.MensajeErrorActual}"
+      Ocupado="{Binding Pantalla.Ocupado}">
+ <dialogos:DialogoFormulario.ContenidoFormulario>
+              <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+                <TextBlock Text="Registrar recaudación compuesta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Política de cuota compuesta *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Pantalla.PoliticasDisponibles}"
+                              SelectedItem="{Binding Pantalla.PoliticaSeleccionada, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione una política..."
+                              AutomationProperties.Name="Política de cuota compuesta" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Pantalla.TiposTransaccionDisponibles}"
+                              SelectedItem="{Binding Pantalla.TipoTransaccionRecaudacionSeleccionado, Mode=TwoWay}"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionTipoTransaccionCatalogo}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione tipo de transacción..."
+                              AutomationProperties.Name="Tipo de transacción recaudación" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Monto total (USD) *" Texto="{Binding Pantalla.MontoRecaudacionTexto}" />
+                  <form:CampoTexto Etiqueta="Documento soporte (opcional)" Texto="{Binding Pantalla.DocumentoSoporteRecaudacion}" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario"
+                        Command="{Binding Pantalla.RegistrarRecaudacionCompuestaCommand}"
+                        AutomationProperties.Name="Registrar recaudación compuesta">
+                  <prim:EtiquetaIcono Icono="CashMultiple" Texto="Registrar recaudación compuesta" TamanoIcono="16"
+                                      PincelIcono="{DynamicResource ColorSobrePrimario}" />
+                </Button>
+                <Border Classes="resumen-operacion"
+                        IsVisible="{Binding Pantalla.ResumenRecaudacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenRecaudacion}" />
+                </Border>
+              </StackPanel>
+
+ </dialogos:DialogoFormulario.ContenidoFormulario>
+ </dialogos:DialogoFormulario>
+</UserControl>

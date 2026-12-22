@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelCuentaContable"
+             x:DataType="pan:PanelFormularioCuentaContable">
+  <dialogos:DialogoFormulario x:Name="FormularioCuenta"
+                              Classes="formulario-lateral"
+                              Titulo="Datos de la cuenta contable"
+                              Subtitulo="Registre o actualice una cuenta del plan contable institucional."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              ComandoAceptar="{Binding Pantalla.GuardarCuentaCommand}"
+                              TextoAceptar="Guardar cuenta"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="16" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="3" AnchoMinimoColumna="204" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaPlanCodigo" Text="Código contable *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox x:Name="CodigoCuenta" Text="{Binding Pantalla.Cuenta.Codigo, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaPlanCodigo}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaPlanNombre" Text="Nombre *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox Text="{Binding Pantalla.Cuenta.Nombre, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaPlanNombre}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaPlanNaturaleza" Text="Naturaleza *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="NaturalezaCuenta"
+                      ItemsSource="{Binding Pantalla.Naturalezas}"
+                      SelectedValue="{Binding Pantalla.Cuenta.Naturaleza, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionContable}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Naturaleza">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:OpcionContable">
+                  <TextBlock Text="{Binding Nombre}" Classes="etiqueta-campo" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaPlanNivel" Text="Nivel *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox Text="{Binding Pantalla.Cuenta.Nivel, Mode=TwoWay}" MaxLength="1"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaPlanNivel}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaPlanPadre" Text="Código de la cuenta padre (según nivel)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox Text="{Binding Pantalla.Cuenta.CodigoPadre, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaPlanPadre}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaPlanVigente" Text="Vigente desde" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.Cuenta.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaPlanVigente}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Opciones de la cuenta" Classes="etiqueta-campo" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="3" AnchoMinimoColumna="204" ColumnSpacing="14" RowSpacing="4">
+            <CheckBox Content="Cuenta de movimiento" IsChecked="{Binding Pantalla.Cuenta.Movimiento, Mode=TwoWay}" />
+            <CheckBox Content="Reportable a la SEPS" IsChecked="{Binding Pantalla.Cuenta.ReportableSeps, Mode=TwoWay}" />
+            <CheckBox Content="Usada por la caja" IsChecked="{Binding Pantalla.Cuenta.UsadaPorCaja, Mode=TwoWay}" />
+          </diseno:GrillaCamposAdaptativa>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Resolución de aprobación" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                 ElementoSeleccionado="{Binding Pantalla.ResolucionCuentaSeleccionada, Mode=TwoWay}"
+                                 MarcadorPosicion="Seleccione o busque una resolución"
+                                 AutomationProperties.Name="Resolución de aprobación" />
+          <TextBlock Classes="ayuda-campo" TextWrapping="Wrap"
+                     Text="Las cuentas que usa la caja requieren una resolución con acta aprobada para ese alcance." />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

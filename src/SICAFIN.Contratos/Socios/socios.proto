@@ -713,7 +713,40 @@ message ConsultarBloqueosCuentaRespuesta {
 }
 
 // Servicio gRPC del módulo Socios.
+message ListarCuentasAhorroSolicitud {
+  string busqueda = 1;
+  string estado = 2;
+  int32 pagina = 3;
+  int32 tamano_pagina = 4;
+}
+
+message CuentaAhorroPadronResumen {
+  string cuenta_ahorro_id = 1;
+  string socio_id = 2;
+  string numero_cuenta = 3;
+  string titular_nombre = 4;
+  string tipo_identificacion = 5;
+  string identificacion_enmascarada = 6;
+  string producto_codigo = 7;
+  string producto_nombre = 8;
+  int64 saldo_contable_centavos = 9;
+  int64 saldo_bloqueado_centavos = 10;
+  int64 saldo_disponible_centavos = 11;
+  string estado = 12;
+  string fecha_apertura = 13;
+}
+
+message ListarCuentasAhorroRespuesta {
+  bool exito = 1;
+  repeated CuentaAhorroPadronResumen cuentas = 2;
+  int32 total_registros = 3;
+  int32 pagina = 4;
+  int32 tamano_pagina = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
 service ServicioSocios {
+  rpc ListarCuentasAhorro (ListarCuentasAhorroSolicitud) returns (ListarCuentasAhorroRespuesta);
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc RevocarConsentimiento (RevocarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
   rpc ConsultarConsentimientos (ConsultarConsentimientosSolicitud) returns (ConsultarConsentimientosRespuesta);

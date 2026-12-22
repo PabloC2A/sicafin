@@ -57,6 +57,12 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
     /// <summary>Etiquetas en el orden del reporte.</summary>
     public ObservableCollection<string> Columnas { get; } = [];
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AnchoTabla))]
+    public partial IReadOnlyList<CeldaVisualReporte> CabeceraVisual { get; private set; } = [];
+
+    public double AnchoTabla => CabeceraVisual.Sum(c => c.Ancho);
+
     /// <summary>Filas de la proyección mostrada.</summary>
     public ObservableCollection<FilaVistaReporte> Filas { get; } = [];
 
@@ -64,6 +70,12 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
     [RelayCommand]
     public async Task ConsultarAsync(CancellationToken cancelacion = default)
     {
+        Titulo = string.Empty;
+        Mensaje = string.Empty;
+        EsPreliminar = false;
+        Columnas.Clear();
+        Filas.Clear();
+        CabeceraVisual = [];
         try
         {
             var cliente = _canal.Cliente<ServicioReportes.ServicioReportesClient>();
@@ -72,6 +84,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
                 deadline: _canal.CalcularPlazoUtc(PlazoConsulta),
                 cancellationToken: cancelacion);
             var respuesta = await llamada.ResponseAsync;
+            cancelacion.ThrowIfCancellationRequested();
             if (respuesta.Error is not null)
             {
                 Mensaje = respuesta.Error.Mensaje;
@@ -87,27 +100,21 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
                 Columnas.Add(columna.Etiqueta);
             }
 
-            var celdasPorColumna = new Dictionary<string, string>(respuesta.Columnas.Count, StringComparer.Ordinal);
-            foreach (var fila in respuesta.Filas)
+            var tabla = TablaVisualReporte.Crear(
+                respuesta.Columnas.Select(c => (c.Nombre, c.Etiqueta)),
+                respuesta.Filas.Select(f => f.Celdas.Select(c => (c.Columna, c.Valor))));
+            CabeceraVisual = tabla.Cabecera;
+            foreach (var fila in tabla.Filas)
             {
-                celdasPorColumna.Clear();
-                foreach (var celda in fila.Celdas)
+                Filas.Add(new FilaVistaReporte(fila.Celdas.Select(c => c.Texto).ToArray())
                 {
-                    celdasPorColumna[celda.Columna] = celda.Valor;
-                }
-
-                var valores = new string[respuesta.Columnas.Count];
-                for (var i = 0; i < respuesta.Columnas.Count; i++)
-                {
-                    valores[i] = celdasPorColumna.TryGetValue(respuesta.Columnas[i].Nombre, out var valor)
-                        ? valor
-                        : string.Empty;
-                }
-
-                Filas.Add(new FilaVistaReporte(valores));
+                    CeldasVisuales = fila.Celdas
+                });
             }
-
-            Mensaje = string.Empty;
+            if (Filas.Count == 0)
+            {
+                Mensaje = "El reporte no contiene filas para estos filtros.";
+            }
         }
         catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
         {
@@ -120,7 +127,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (IOException ex)
         {
-            Trace.TraceWarning("Error de E/S al consultar vista previa de reporte: {0}", ex.Message);
+            Trace.TraceWarning("Error de E/S al consultar vista previa de reporte: {0}", ex.GetType().Name);
             Mensaje = "No se pudo completar la consulta del reporte por un error de comunicación.";
         }
     }
@@ -133,8 +140,12 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
     private Task DescargarExcelAsync(CancellationToken cancelacion = default) =>
         DescargarAsync(FormatoSalidaProto.Excel, cancelacion);
 
+    [ObservableProperty]
+    public partial string ConfirmacionExportacion { get; private set; } = string.Empty;
+
     private async Task DescargarAsync(FormatoSalidaProto formato, CancellationToken cancelacion)
     {
+        ConfirmacionExportacion = string.Empty;
         try
         {
             var destino = await _elegirDestino(formato);
@@ -144,6 +155,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
             }
 
             await ExportarAsync(formato, destino, cancelacion);
+            ConfirmacionExportacion = formato == FormatoSalidaProto.Pdf ? "preview-pdf" : "preview-excel";
         }
         catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
         {
@@ -156,11 +168,12 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (InvalidDataException ex)
         {
-            Mensaje = ex.Message;
+            Trace.TraceWarning("Archivo de reporte inválido al exportar: {0}", ex.GetType().Name);
+            Mensaje = "No se pudo validar el archivo del reporte. Verifique la ruta, el formato y la extensión e intente nuevamente.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            Trace.TraceWarning("Error al guardar el archivo de reporte: {0}", ex.Message);
+            Trace.TraceWarning("Error al guardar el archivo de reporte: {0}", ex.GetType().Name);
             Mensaje = "No se pudo guardar el reporte en la ubicación seleccionada. Verifique permisos y extensión del archivo.";
         }
     }
@@ -290,13 +303,16 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException or InvalidDataException or ArgumentException)
         {
-            Trace.TraceWarning("No se pudo abrir el reporte descargado: {0}", ex.Message);
+            Trace.TraceWarning("No se pudo abrir el reporte descargado: {0}", ex.GetType().Name);
             Mensaje = "No se pudo abrir el archivo del reporte con la aplicación predeterminada.";
         }
     }
 
     [RelayCommand]
-    private async Task ImprimirAsync(CancellationToken cancelacion = default)
+    private Task ImprimirAsync(CancellationToken cancelacion = default) =>
+        ImprimirConCancelacionAsync(cancelacion);
+
+    internal async Task ImprimirConCancelacionAsync(CancellationToken cancelacion)
     {
         try
         {
@@ -306,7 +322,9 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
                 return;
             }
 
+            cancelacion.ThrowIfCancellationRequested();
             await ExportarAsync(FormatoSalidaProto.Pdf, ruta, cancelacion);
+            cancelacion.ThrowIfCancellationRequested();
             var rutaSegura = ValidarRutaLocalSegura(ruta, FormatoSalidaProto.Pdf);
             using var _ = Process.Start(new ProcessStartInfo(rutaSegura) { UseShellExecute = true, Verb = "print" });
         }
@@ -321,11 +339,12 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (InvalidDataException ex)
         {
-            Mensaje = ex.Message;
+            Trace.TraceWarning("Archivo de reporte inválido al imprimir: {0}", ex.GetType().Name);
+            Mensaje = "No se pudo validar el archivo del reporte. Verifique la ruta, el formato y la extensión e intente nuevamente.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException or ArgumentException)
         {
-            Trace.TraceWarning("Error al imprimir reporte: {0}", ex.Message);
+            Trace.TraceWarning("Error al imprimir reporte: {0}", ex.GetType().Name);
             Mensaje = "No se pudo enviar el reporte a imprimir. Verifique la impresora predeterminada y los permisos de carpeta.";
         }
     }
@@ -403,7 +422,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Trace.TraceWarning("No se pudo eliminar el archivo temporal de reporte: {0}", ex.Message);
+            Trace.TraceWarning("No se pudo eliminar el archivo temporal de reporte: {0}", ex.GetType().Name);
         }
     }
 
@@ -417,4 +436,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
 }
 
 /// <summary>Valores de una fila en el orden de columnas de la vista.</summary>
-public sealed record FilaVistaReporte(string[] Celdas);
+public sealed record FilaVistaReporte(string[] Celdas)
+{
+    public IReadOnlyList<CeldaVisualReporte> CeldasVisuales { get; init; } = [];
+}

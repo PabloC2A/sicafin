@@ -1,5 +1,6 @@
-﻿<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios">
   <Styles.Resources>
     <ResourceDictionary>
       <!-- Paleta luminosa exclusiva de la vista de inicio de sesión. -->
@@ -90,6 +91,28 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
+  <Style Selector="form|CampoContrasenia.campo-acceso TextBox">
+    <Setter Property="Background" Value="{StaticResource CampoAcceso}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BordeAcceso}" />
+    <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MinHeight" Value="54" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- El velo modal ya atenúa el acceso; mantener Opacity=1 evita atenuar dos veces los campos y el botón. -->
+  <Style Selector="TextBox.campo-acceso:disabled,
+                   form|CampoContrasenia.campo-acceso TextBox:disabled">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <Style Selector="TextBox.campo-acceso:disabled /template/ Border#PART_BorderElement,
+                   form|CampoContrasenia.campo-acceso TextBox:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{StaticResource CampoAcceso}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BordeAcceso}" />
+  </Style>
+
   <Style Selector="Button.enviar-acceso">
     <Setter Property="Background" Value="{StaticResource AccionAcceso}" />
     <Setter Property="Foreground" Value="{StaticResource TextoSobreMarcaAcceso}" />
@@ -110,6 +133,10 @@
   <Style Selector="Button.enviar-acceso:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource AccionAccesoPresionado}" />
     <Setter Property="Foreground" Value="{StaticResource TextoSobreMarcaAcceso}" />
+  </Style>
+
+  <Style Selector="Button.enviar-acceso:disabled">
+    <Setter Property="Opacity" Value="1" />
   </Style>
 
   <Style Selector="Button.enviar-acceso:disabled /template/ ContentPresenter#PART_ContentPresenter">

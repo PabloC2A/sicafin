@@ -1,8 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoNotaDebitoCredito"
              x:DataType="pan:FormularioNotaDebitoCredito">
@@ -19,40 +20,51 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Cuenta de ahorro vinculada" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenCuentaAhorro}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenCuentaAhorro}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Número de cuenta de ahorro" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.NumeroCuenta}"  AutomationProperties.Name="Número de cuenta de ahorro"/>
+            <TextBox Text="{Binding Pantalla.NumeroCuenta, Mode=TwoWay}" AutomationProperties.Name="Número de cuenta de ahorro" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de nota" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposNota}" SelectedItem="{Binding Pantalla.TipoNota}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de nota"/>
+            <ComboBox ItemsSource="{Binding Pantalla.TiposNota}"
+                      SelectedItem="{Binding Pantalla.TipoNotaVisible}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Tipo de nota" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Monto (USD)" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto (USD)"/>
+            <TextBox Text="{Binding Pantalla.MontoTexto, Mode=TwoWay}"
+                     PlaceholderText="0.00"
+                     AutomationProperties.Name="Monto (USD)" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Documento soporte *" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.DocumentoSoporte}"  AutomationProperties.Name="Documento soporte *"/>
+            <TextBox Text="{Binding Pantalla.DocumentoSoporte, Mode=TwoWay}"
+                     AutomationProperties.Name="Documento soporte *" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenAprobacionNota}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAprobacionNota}" />
             </Border>
           </StackPanel>
-          <StackPanel Spacing="4">
-            <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.SupervisoresDisponibles}" SelectedItem="{Binding Pantalla.SupervisorSeleccionado}"
-                      HorizontalAlignment="Stretch"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
-                      AutomationProperties.Name="Supervisor aprobador (opcional)" />
-          </StackPanel>
         </diseno:GrillaCamposAdaptativa>
-        <TextBox Text="{Binding Pantalla.Motivo}" PlaceholderText="Motivo detallado de la nota contable"  AutomationProperties.Name="Registrar nota contable"/>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+          <form:SelectorBuscable Elementos="{Binding Pantalla.SupervisoresDisponibles}"
+                                 ElementoSeleccionado="{Binding Pantalla.SupervisorSeleccionado, Mode=TwoWay}"
+                                 MarcadorPosicion="Sin supervisor asignado"
+                                 AutomationProperties.Name="Supervisor aprobador (opcional)" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaMotivoNota" Text="Motivo detallado de la nota contable *" Classes="etiqueta-campo" />
+          <TextBox Text="{Binding Pantalla.Motivo, Mode=TwoWay}"
+                   PlaceholderText="Describa el motivo de la nota contable"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoNota}" />
+        </StackPanel>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

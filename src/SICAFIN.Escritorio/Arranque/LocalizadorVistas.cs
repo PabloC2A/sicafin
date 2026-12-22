@@ -1,23 +1,106 @@
-﻿using System.Collections.Concurrent;
-using System.Collections.Frozen;
-using System.Linq.Expressions;
+﻿using System.Collections.Frozen;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Pantallas;
 
 namespace SICAFIN.Escritorio;
 
 /// <summary>
-/// Localizador central de vistas por convención (<c>*ViewModel</c> → <c>*</c>) y mapa explícito
+/// Localizador central de vistas mediante fábricas explícitas
 /// para formularios flotantes, evitando registrar decenas de <c>DataTemplate</c> manuales.
 ///</summary>
 public sealed class LocalizadorVistas : IDataTemplate
 {
-    private static readonly ConcurrentDictionary<Type, Func<Control>?> FabricasPorConvencion = new();
-
     private static readonly FrozenDictionary<Type, Func<Control>> FabricasExplicitas =
         new Dictionary<Type, Func<Control>>
         {
+            [typeof(DetalleRegistroModal)] = static () => new DialogoDetalleRegistro(),
+            [typeof(PantallaAdministracionViewModel)] = static () => new PantallaAdministracion(),
+            [typeof(PantallaAdmisionSocioViewModel)] = static () => new PantallaAdmisionSocio(),
+            [typeof(PantallaAdoptarResolucionViewModel)] = static () => new PantallaAdoptarResolucion(),
+            [typeof(PantallaAlertasLavadoViewModel)] = static () => new PantallaAlertasLavado(),
+            [typeof(PantallaAperturaAhorroViewModel)] = static () => new PantallaAperturaAhorro(),
+            [typeof(PantallaAsientosContablesViewModel)] = static () => new PantallaAsientosContables(),
+            [typeof(PantallaAuditoriasYHallazgosViewModel)] = static () => new PantallaAuditoriasYHallazgos(),
+            [typeof(PantallaAutorizacionesExternasViewModel)] = static () => new PantallaAutorizacionesExternas(),
+            [typeof(PantallaBajaSocioViewModel)] = static () => new PantallaBajaSocio(),
+            [typeof(PantallaBloqueosCuentaViewModel)] = static () => new PantallaBloqueosCuenta(),
+            [typeof(PantallaCajasViewModel)] = static () => new PantallaCajas(),
+            [typeof(PantallaCalendarioFeriadosViewModel)] = static () => new PantallaCalendarioFeriados(),
+            [typeof(PantallaCalificacionYProvisionesViewModel)] = static () => new PantallaCalificacionYProvisiones(),
+            [typeof(PantallaCanalesPagoViewModel)] = static () => new PantallaCanalesPago(),
+            [typeof(PantallaCapacidadesInstitucionalesViewModel)] = static () => new PantallaCapacidadesInstitucionales(),
+            [typeof(PantallaCargarCatalogoViewModel)] = static () => new PantallaCargarCatalogo(),
+            [typeof(PantallaCastigoCreditoViewModel)] = static () => new PantallaCastigoCredito(),
+            [typeof(PantallaCatalogosExternosViewModel)] = static () => new PantallaCatalogosExternos(),
+            [typeof(PantallaCierresContablesViewModel)] = static () => new PantallaCierresContables(),
+            [typeof(PantallaCobranzaYPrecancelacionViewModel)] = static () => new PantallaCobranzaYPrecancelacion(),
+            [typeof(PantallaCobrosVentanillaViewModel)] = static () => new PantallaCobrosVentanilla(),
+            [typeof(PantallaComiteYDesembolsoViewModel)] = static () => new PantallaComiteYDesembolso(),
+            [typeof(PantallaConciliacionBancariaViewModel)] = static () => new PantallaConciliacionBancaria(),
+            [typeof(PantallaConsentimientoViewModel)] = static () => new PantallaConsentimiento(),
+            [typeof(PantallaConsultarTraduccionViewModel)] = static () => new PantallaConsultarTraduccion(),
+            [typeof(PantallaContabilidadViewModel)] = static () => new PantallaContabilidad(),
+            [typeof(PantallaCrearRolViewModel)] = static () => new PantallaCrearRol(),
+            [typeof(PantallaCuadreAuxiliaresViewModel)] = static () => new PantallaCuadreAuxiliares(),
+            [typeof(PantallaCuentasGrupoYCumplimientoViewModel)] = static () => new PantallaCuentasGrupoYCumplimiento(),
+            [typeof(PantallaDebidaDiligenciaYLicitudViewModel)] = static () => new PantallaDebidaDiligenciaYLicitud(),
+            [typeof(PantallaDerechosTitularViewModel)] = static () => new PantallaDerechosTitular(),
+            [typeof(PantallaDignatariosYRequisitosViewModel)] = static () => new PantallaDignatariosYRequisitos(),
+            [typeof(PantallaDivisionTerritorialViewModel)] = static () => new PantallaDivisionTerritorial(),
+            [typeof(PantallaEmpleadosProveedoresViewModel)] = static () => new PantallaEmpleadosProveedores(),
+            [typeof(PantallaEntidadesYCuentasViewModel)] = static () => new PantallaEntidadesYCuentas(),
+            [typeof(PantallaEstadosFinancierosViewModel)] = static () => new PantallaEstadosFinancieros(),
+            [typeof(PantallaEstructurasReporteViewModel)] = static () => new PantallaEstructurasReporte(),
+            [typeof(PantallaFactoresRiesgoViewModel)] = static () => new PantallaFactoresRiesgo(),
+            [typeof(PantallaFichaSocioViewModel)] = static () => new PantallaFichaSocio(),
+            [typeof(PantallaGarantiasYGarantesViewModel)] = static () => new PantallaGarantiasYGarantes(),
+            [typeof(PantallaGestionDocumentalViewModel)] = static () => new PantallaGestionDocumental(),
+            [typeof(PantallaHistorialAuditoriaViewModel)] = static () => new PantallaHistorialAuditoria(),
+            [typeof(PantallaIncidentesSeguridadViewModel)] = static () => new PantallaIncidentesSeguridad(),
+            [typeof(PantallaInstitucionViewModel)] = static () => new PantallaInstitucion(),
+            [typeof(PantallaIntegridadAuditoriaViewModel)] = static () => new PantallaIntegridadAuditoria(),
+            [typeof(PantallaInversionesViewModel)] = static () => new PantallaInversiones(),
+            [typeof(PantallaLiquidacionHaberesViewModel)] = static () => new PantallaLiquidacionHaberes(),
+            [typeof(PantallaListadoCreditoViewModel)] = static () => new PantallaListadoCredito(),
+            [typeof(PantallaListasControlViewModel)] = static () => new PantallaListasControl(),
+            [typeof(PantallaManualCreditoViewModel)] = static () => new PantallaManualCredito(),
+            [typeof(PantallaMovimientosBovedaViewModel)] = static () => new PantallaMovimientosBoveda(),
+            [typeof(PantallaMultasSociosViewModel)] = static () => new PantallaMultasSocios(),
+            [typeof(PantallaNominaViewModel)] = static () => new PantallaNomina(),
+            [typeof(PantallaNormasYAlertasViewModel)] = static () => new PantallaNormasYAlertas(),
+            [typeof(PantallaNormativaViewModel)] = static () => new PantallaNormativa(),
+            [typeof(PantallaNotasDebitoCreditoViewModel)] = static () => new PantallaNotasDebitoCredito(),
+            [typeof(PantallaOficialYPlanPrevencionViewModel)] = static () => new PantallaOficialYPlanPrevencion(),
+            [typeof(PantallaOperacionesAhorroViewModel)] = static () => new PantallaOperacionesAhorro(),
+            [typeof(PantallaOrdenesTesoreriaViewModel)] = static () => new PantallaOrdenesTesoreria(),
+            [typeof(PantallaParametrosInstitucionalesViewModel)] = static () => new PantallaParametrosInstitucionales(),
+            [typeof(PantallaParametrosNormativosViewModel)] = static () => new PantallaParametrosNormativos(),
+            [typeof(PantallaParametrosYFeriadosViewModel)] = static () => new PantallaParametrosYFeriados(),
+            [typeof(PantallaPlanesAccionAuditoriaViewModel)] = static () => new PantallaPlanesAccionAuditoria(),
+            [typeof(PantallaPoliticasRiesgoViewModel)] = static () => new PantallaPoliticasRiesgo(),
+            [typeof(PantallaPresupuestoViewModel)] = static () => new PantallaPresupuesto(),
+            [typeof(PantallaProcesosFinancierosViewModel)] = static () => new PantallaProcesosFinancieros(),
+            [typeof(PantallaProductosCreditoViewModel)] = static () => new PantallaProductosCredito(),
+            [typeof(PantallaRecaudacionCompuestaViewModel)] = static () => new PantallaRecaudacionCompuesta(),
+            [typeof(PantallaRegistroOrganoViewModel)] = static () => new PantallaRegistroOrgano(),
+            [typeof(PantallaRegistroSesionViewModel)] = static () => new PantallaRegistroSesion(),
+            [typeof(PantallaReportesContablesViewModel)] = static () => new PantallaReportesContables(),
+            [typeof(PantallaReportesResuViewModel)] = static () => new PantallaReportesResu(),
+            [typeof(PantallaReportesRosViewModel)] = static () => new PantallaReportesRos(),
+            [typeof(PantallaRevisionCarteraAuditoriaViewModel)] = static () => new PantallaRevisionCarteraAuditoria(),
+            [typeof(PantallaSelladoYMigracionBaseViewModel)] = static () => new PantallaSelladoYMigracionBase(),
+            [typeof(PantallaSenalesAlertaViewModel)] = static () => new PantallaSenalesAlerta(),
+            [typeof(PantallaSociosViewModel)] = static () => new PantallaSocios(),
+            [typeof(PantallaSolicitudCreditoViewModel)] = static () => new PantallaSolicitudCredito(),
+            [typeof(PantallaSupervisionCajaViewModel)] = static () => new PantallaSupervisionCaja(),
+            [typeof(PantallaSuplenciaViewModel)] = static () => new PantallaSuplencia(),
+            [typeof(PantallaTasasAlivioRequisitosViewModel)] = static () => new PantallaTasasAlivioRequisitos(),
+            [typeof(PantallaTiposTransaccionViewModel)] = static () => new PantallaTiposTransaccion(),
+            [typeof(PantallaTurnosCajaViewModel)] = static () => new PantallaTurnosCaja(),
+            [typeof(PantallaUsuariosViewModel)] = static () => new PantallaUsuarios(),
+            [typeof(VistaPreviaReporteViewModel)] = static () => new VistaPreviaReporte(),
             [typeof(FormularioDerechoTitular)] = static () => new DialogoRegistrarDerechoTitular(),
             [typeof(FormularioComprometerPlan)] = static () => new DialogoComprometerPlanAuditoria(),
             [typeof(FormularioSeguimientoPlan)] = static () => new DialogoRegistrarSeguimientoPlan(),
@@ -25,14 +108,31 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioRegistrarIncidente)] = static () => new PanelRegistrarIncidente(),
             [typeof(FormularioDivisionTerritorial)] = static () => new PanelDivisionTerritorial(),
             [typeof(FormularioPosesionarDignatario)] = static () => new PanelPosesionarDignatario(),
+            [typeof(FormularioOficinaInstitucional)] = static () => new PanelOficinaInstitucional(),
+            [typeof(FormularioVinculoInstitucional)] = static () => new DialogoVinculoInstitucional(),
             [typeof(FormularioRegistrarNorma)] = static () => new PanelRegistrarNorma(),
+            [typeof(FormularioDerogarArticulo)] = static () => new DialogoDerogarArticulo(),
+            [typeof(FormularioArticulosNorma)] = static () => new PanelArticulosNorma(),
+            [typeof(FormularioGestionAlertaCumplimiento)] = static () => new DialogoGestionAlertaCumplimiento(),
             [typeof(FormularioDefinirProductoCredito)] = static () => new PanelDefinirProductoCredito(),
+            [typeof(FormularioGestionProductoCredito)] = static () => new DialogoGestionProductoCredito(),
+            [typeof(FormularioConfigurarCanalPago)] = static () => new DialogoConfigurarCanalPago(),
+            [typeof(FormularioValidarDescuentoRol)] = static () => new PanelValidarDescuentoRol(),
             [typeof(FormularioFijarPoliticaRiesgo)] = static () => new PanelFijarPoliticaRiesgo(),
             [typeof(FormularioVersionarManualCredito)] = static () => new PanelVersionarManualCredito(),
             [typeof(FormularioRegistrarInversion)] = static () => new PanelRegistrarInversion(),
             [typeof(FormularioGenerarRos)] = static () => new PanelGenerarRos(),
             [typeof(FormularioRegistrarGarantiaReal)] = static () => new PanelRegistrarGarantiaReal(),
+            [typeof(FormularioGestionBloqueoCuenta)] = static () => new DialogoGestionBloqueoCuenta(),
+            [typeof(FormularioRecaudacionCompuesta)] = static () => new DialogoRecaudacionCompuesta(),
+            [typeof(FormularioPoliticaCuotaCompuesta)] = static () => new DialogoPoliticaCuotaCompuesta(),
+            [typeof(FormularioProductoAportacion)] = static () => new DialogoProductoAportacion(),
+            [typeof(FormularioFondoInstitucional)] = static () => new DialogoFondoInstitucional(),
+            [typeof(FormularioOperacionFondo)] = static () => new DialogoOperacionFondo(),
+            [typeof(FormularioRevaluarGarantiaReal)] = static () => new DialogoRevaluarGarantiaReal(),
+            [typeof(FormularioLiberarGarantias)] = static () => new DialogoLiberarGarantias(),
             [typeof(FormularioRegistrarGestionCobranza)] = static () => new PanelRegistrarGestionCobranza(),
+            [typeof(FormularioDiferimientoExtraordinario)] = static () => new DialogoDiferimientoExtraordinario(),
             [typeof(FormularioAbrirCuentaAhorro)] = static () => new DialogoAbrirCuentaAhorro(),
             [typeof(FormularioAplicarBloqueoCuenta)] = static () => new PanelAplicarBloqueoCuenta(),
             [typeof(FormularioRegistrarSuplencia)] = static () => new DialogoRegistrarSuplencia(),
@@ -42,71 +142,60 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioFactorRiesgo)] = static () => new DialogoFactorRiesgo(),
             [typeof(FormularioSenalAlerta)] = static () => new DialogoSenalAlerta(),
             [typeof(FormularioDocumentoFinanciero)] = static () => new DialogoDocumentoFinanciero(),
+            [typeof(FormularioCaja)] = static () => new PanelCaja(),
+            [typeof(FormularioResolverDobleFirma)] = static () => new DialogoResolverDobleFirma(),
             [typeof(FormularioNotaDebitoCredito)] = static () => new DialogoNotaDebitoCredito(),
+            [typeof(PanelFormularioCuentaContable)] = static () => new PanelCuentaContable(),
+            [typeof(PanelFormularioMatrizContable)] = static () => new PanelMatrizContable(),
+            [typeof(FormularioAsientoManual)] = static () => new PanelAsientoManual(),
+            [typeof(FormularioRevisarAsiento)] = static () => new DialogoRevisarAsiento(),
+            [typeof(FormularioReversoAsiento)] = static () => new DialogoReversoAsiento(),
+            [typeof(FormularioLiquidarRolPagos)] = static () => new PanelLiquidarRolPagos(),
+            [typeof(FormularioAprobarRolPagos)] = static () => new DialogoAprobarRolPagos(),
+            [typeof(FormularioRegistrarPresupuesto)] = static () => new PanelRegistrarPresupuesto(),
+            [typeof(FormularioReformarPresupuesto)] = static () => new DialogoReformarPresupuesto(),
             [typeof(FormularioEntidadSfn)] = static () => new DialogoEntidadSfn(),
             [typeof(FormularioCuentaInstitucional)] = static () => new DialogoCuentaInstitucional(),
             [typeof(FormularioEmitirEstadoFinanciero)] = static () => new DialogoEmitirEstadoFinanciero(),
+            [typeof(FormularioFirmarEstadoFinanciero)] = static () => new DialogoFirmarEstadoFinanciero(),
+            [typeof(FormularioReemplazarEstadoFinanciero)] = static () => new DialogoReemplazarEstadoFinanciero(),
             [typeof(FormularioVersionFirmadaDocumento)] = static () => new DialogoVersionFirmadaDocumento(),
             [typeof(FormularioParametroInstitucional)] = static () => new DialogoParametroInstitucional(),
             [typeof(FormularioVersionarParametro)] = static () => new DialogoVersionarParametro(),
             [typeof(FormularioFeriado)] = static () => new DialogoFeriado(),
             [typeof(FormularioSelloBitacora)] = static () => new DialogoSelloBitacora(),
+            [typeof(FormularioFijarTasaMaxima)] = static () => new DialogoFijarTasaMaxima(),
+            [typeof(FormularioRegistrarMedidaAlivio)] = static () => new DialogoRegistrarMedidaAlivio(),
+            [typeof(FormularioVersionarRequisitoCargo)] = static () => new DialogoVersionarRequisitoCargo(),
+            [typeof(FormularioCuentasInactivas)] = static () => new DialogoCuentasInactivas(),
+            [typeof(FormularioReclasificarGrupo)] = static () => new DialogoReclasificarGrupo(),
+            [typeof(FormularioEvaluarReglas)] = static () => new DialogoEvaluarReglas(),
+            [typeof(FormularioRegistrarOrgano)] = static () => new DialogoRegistrarOrgano(),
+            [typeof(FormularioContactoSocio)] = static () => new DialogoContactoSocio(),
+            [typeof(FormularioRegistrarSesion)] = static () => new PanelRegistrarSesion(),
+            [typeof(FormularioAdoptarResolucion)] = static () => new PanelAdoptarResolucion(),
+            [typeof(FormularioGestionAlertaLavado)] = static () => new DialogoGestionAlertaLavado(),
+            [typeof(FormularioConstanciaEnvioRos)] = static () => new DialogoConstanciaEnvioRos(),
+            [typeof(FormularioConstanciaEnvioResu)] = static () => new DialogoConstanciaEnvioResu(),
+            [typeof(FormularioOficialCumplimiento)] = static () => new DialogoOficialCumplimiento(),
+            [typeof(FormularioPlanAnualPrevencion)] = static () => new DialogoPlanAnualPrevencion(),
+            [typeof(FormularioCapacitacionPrevencion)] = static () => new DialogoCapacitacionPrevencion(),
+            [typeof(FormularioResponderDerechoTitular)] = static () => new DialogoResponderDerechoTitular(),
+            [typeof(FormularioPortabilidadTitular)] = static () => new DialogoPortabilidadTitular(),
+            [typeof(FormularioGestionIncidenteSeguridad)] = static () => new DialogoGestionIncidenteSeguridad(),
         }.ToFrozenDictionary();
 
     /// <inheritdoc />
     public Control? Build(object? param)
     {
-        if (param is null)
-        {
-            return null;
-        }
-
-        var tipoModelo = param.GetType();
-        if (FabricasExplicitas.TryGetValue(tipoModelo, out var fabricaExplicita))
-        {
-            return fabricaExplicita();
-        }
-
-        var fabrica = ResolverFabricaPorConvencion(tipoModelo);
-        return fabrica?.Invoke();
+        return param is not null && FabricasExplicitas.TryGetValue(param.GetType(), out var fabrica)
+            ? fabrica()
+            : null;
     }
 
     /// <inheritdoc />
     public bool Match(object? data)
     {
-        if (data is null)
-        {
-            return false;
-        }
-
-        var tipoModelo = data.GetType();
-        return FabricasExplicitas.ContainsKey(tipoModelo)
-            || ResolverFabricaPorConvencion(tipoModelo) is not null;
+        return data is not null && FabricasExplicitas.ContainsKey(data.GetType());
     }
-
-    private static Func<Control>? ResolverFabricaPorConvencion(Type tipoModelo) =>
-        FabricasPorConvencion.GetOrAdd(tipoModelo, static tipo =>
-        {
-            var nombre = tipo.FullName;
-            if (string.IsNullOrWhiteSpace(nombre) || !nombre.EndsWith("ViewModel", StringComparison.Ordinal))
-            {
-                return null;
-            }
-
-            var nombreVista = nombre[..^"ViewModel".Length];
-            var tipoVista = tipo.Assembly.GetType(nombreVista, throwOnError: false);
-            if (tipoVista is null || !typeof(Control).IsAssignableFrom(tipoVista) || tipoVista.IsAbstract)
-            {
-                return null;
-            }
-
-            var ctor = tipoVista.GetConstructor(Type.EmptyTypes);
-            if (ctor is null)
-            {
-                return null;
-            }
-
-            var nuevo = Expression.New(ctor);
-            return Expression.Lambda<Func<Control>>(Expression.Convert(nuevo, typeof(Control))).Compile();
-        });
 }

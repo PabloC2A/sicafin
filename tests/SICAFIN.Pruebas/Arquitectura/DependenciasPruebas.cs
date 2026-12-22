@@ -69,8 +69,7 @@ public sealed partial class DependenciasPruebas
     {
         var noPermitidas = ReferenciasDirectas(proyecto).Except(Permitidas[proyecto], StringComparer.Ordinal).ToArray();
 
-        Assert.True(noPermitidas.Length == 0,
-            $"{proyecto} referencia proyectos fuera de su columna «Puede depender de»: {string.Join(", ", noPermitidas)}");
+        Assert.Empty(noPermitidas);
     }
 
     [Theory]
@@ -84,8 +83,7 @@ public sealed partial class DependenciasPruebas
 
         var noPermitidos = propios.Except(Permitidas[proyecto], StringComparer.Ordinal).ToArray();
 
-        Assert.True(noPermitidos.Length == 0,
-            $"El ensamblado {proyecto} referencia {string.Join(", ", noPermitidos)}, que no está permitido.");
+        Assert.Empty(noPermitidos);
     }
 
     [Theory]
@@ -121,8 +119,7 @@ public sealed partial class DependenciasPruebas
             .Where(p => ProhibidosEnEscritorio.Any(x => p.StartsWith(x, StringComparison.OrdinalIgnoreCase)))
             .ToArray();
 
-        Assert.True(prohibidos.Length == 0,
-            $"SICAFIN.Escritorio arrastra paquetes de persistencia o reportes: {string.Join(", ", prohibidos)}");
+        Assert.Empty(prohibidos);
     }
 
     [Theory]
@@ -139,7 +136,7 @@ public sealed partial class DependenciasPruebas
             .Where(p => p.StartsWith("Avalonia", StringComparison.OrdinalIgnoreCase) || p.StartsWith("FluentAvalonia", StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        Assert.True(avalonia.Length == 0, $"{proyecto} arrastra Avalonia (S-01): {string.Join(", ", avalonia)}");
+        Assert.Empty(avalonia);
     }
 
     // ---------- · Puerta de licencias ----------
@@ -157,9 +154,7 @@ public sealed partial class DependenciasPruebas
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        Assert.True(faltantes.Length == 0,
-            $"{proyecto} resuelve paquetes sin registro en la sección correspondiente de docs/LICENCIAS_TERCEROS.md: "
-            + string.Join(", ", faltantes));
+        Assert.Empty(faltantes);
     }
 
     [Theory]
@@ -193,7 +188,7 @@ public sealed partial class DependenciasPruebas
             }
         }
 
-        Assert.True(vetados.Count == 0, $"{proyecto} resuelve paquetes con licencia no admitida por la política de licencias: " + string.Join(", ", vetados));
+        Assert.Empty(vetados);
     }
 
     [Fact]
@@ -206,7 +201,7 @@ public sealed partial class DependenciasPruebas
             .Where(p => !inventario.ContainsKey(p))
             .ToArray();
 
-        Assert.True(versiones.Length == 0, "Directory.Packages.props fija paquetes sin registro en el inventario: " + string.Join(", ", versiones));
+        Assert.Empty(versiones);
     }
 
     [Fact]
@@ -237,14 +232,14 @@ public sealed partial class DependenciasPruebas
             .Where(r => r.Paquete.StartsWith("SixLabors.", StringComparison.OrdinalIgnoreCase))
             .Select(r => $"{r.Proyecto} → {r.Paquete}")
             .ToArray();
-        Assert.True(referenciasDirectas.Length == 0, "PackageReference prohibido: " + string.Join(", ", referenciasDirectas));
+        Assert.Empty(referenciasDirectas);
 
         var accelerate = Permitidas.Keys
             .SelectMany(p => PaquetesResueltos(p).Keys)
             .Where(p => p.StartsWith("AvaloniaUI.", StringComparison.OrdinalIgnoreCase) || p.Contains("Accelerate", StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        Assert.True(accelerate.Length == 0, "Componentes de Avalonia Accelerate: " + string.Join(", ", accelerate));
+        Assert.Empty(accelerate);
 
         // Cualquier mención en código: using, global using, using static, alias o nombre calificado.
         var usos = CarpetasDeCodigo
@@ -252,7 +247,7 @@ public sealed partial class DependenciasPruebas
             .Where(f => !EsCarpetaDeCompilacion(f) && !f.EndsWith(nameof(DependenciasPruebas) + ".cs", StringComparison.Ordinal))
             .Where(f => MencionSixLabors().IsMatch(File.ReadAllText(f)))
             .ToArray();
-        Assert.True(usos.Length == 0, "Código que usa SixLabors: " + string.Join(", ", usos));
+        Assert.Empty(usos);
     }
 
     // ---------- · Independencia del motor de base de datos ----------
@@ -268,16 +263,14 @@ public sealed partial class DependenciasPruebas
             .Where(EsPrefijoDeMotorDatos)
             .ToArray();
 
-        Assert.True(paquetesProhibidos.Length == 0,
-            $"{proyecto} resuelve paquetes del motor o acceso a datos: {string.Join(", ", paquetesProhibidos)}");
+        Assert.Empty(paquetesProhibidos);
 
         var ensambladosProhibidos = Assembly.Load(new AssemblyName(proyecto)).GetReferencedAssemblies()
             .Select(a => a.Name!)
             .Where(EsPrefijoDeMotorDatos)
             .ToArray();
 
-        Assert.True(ensambladosProhibidos.Length == 0,
-            $"El ensamblado compilado {proyecto} referencia ensamblados del motor o acceso a datos: {string.Join(", ", ensambladosProhibidos)}");
+        Assert.Empty(ensambladosProhibidos);
     }
 
     [Theory]
@@ -352,8 +345,7 @@ public sealed partial class DependenciasPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0,
-            $"{proyecto} expone tipos de SQLite/Dapper en firmas públicas:\n" + string.Join("\n", hallazgos));
+        Assert.Empty(hallazgos);
     }
 
     private static bool EsPrefijoDeMotorDatos(string? nombre) =>

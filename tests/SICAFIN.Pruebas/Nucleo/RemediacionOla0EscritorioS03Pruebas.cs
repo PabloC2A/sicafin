@@ -1,6 +1,7 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http;
 using System.Text;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
@@ -34,24 +35,33 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
             Assert.Contains("20 MiB", consentimiento.Mensaje ?? string.Empty, StringComparison.Ordinal);
 
             Assert.Contains("Refugiado", consentimiento.TiposIdentificacionBusqueda);
-            consentimiento.TipoIdentificacionBusqueda = "Refugiado";
-            Assert.Equal("F", ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(consentimiento.TipoIdentificacionBusqueda));
 
-            using var socios = new PantallaSociosViewModel(canal);
-            Assert.Contains("Refugiado", socios.TiposIdentificacionBusqueda);
-            socios.TipoIdentificacionAdmisionBusqueda = "Refugiado";
-            socios.TipoIdentificacionBajaBusqueda = "Refugiado";
-            Assert.Equal("F", ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(socios.TipoIdentificacionAdmisionBusqueda));
-            Assert.Equal("F", ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(socios.TipoIdentificacionBajaBusqueda));
+            using var transporte = new TransporteBusquedaRefugiado();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.RegistrarConsentimientoDeDatos,
+                    SICAFIN.Contratos.Comun.CatalogoPermisos.DarDeBajaSocio);
+            using var canalBusqueda = sesion.ConstruirCanal();
+            using var consultaConsentimiento = sesion.PrepararPantalla(new PantallaConsentimientoViewModel(canalBusqueda));
+            consultaConsentimiento.TipoIdentificacionBusqueda = "Refugiado";
+            consultaConsentimiento.BusquedaPersona = TransporteBusquedaRefugiado.Documento;
+            await consultaConsentimiento.ConsultarCommand.ExecuteAsync(null);
+            Assert.Equal(transporte.PersonaId, consultaConsentimiento.PersonaId);
+            Assert.Equal(["F"], transporte.TiposBuscados);
 
-            using var derechos = new PantallaDerechosTitularViewModel(canal);
+            transporte.TiposBuscados.Clear();
+            using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canalBusqueda));
+            await baja.Buscador.BuscarTextoAsync(TransporteBusquedaRefugiado.Documento);
+            Assert.Equal(transporte.SocioId, baja.BajaSocioId);
+            Assert.Equal(["P", "F"], transporte.TiposBuscados);
+
+            transporte.TiposBuscados.Clear();
+            using var derechos = sesion.PrepararPantalla(new PantallaDerechosTitularViewModel(canalBusqueda));
             Assert.Contains("Refugiado", derechos.TiposIdentificacionBusqueda);
             derechos.TipoIdentificacionSocioBusqueda = "Refugiado";
-            derechos.IdentificacionSocioBusqueda = "REF-2026-001";
-            Assert.Equal("F", ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(derechos.TipoIdentificacionSocioBusqueda));
-
-            var derechosSrc = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\ProteccionDatos\PantallaDerechosTitularViewModel.cs"));
-            Assert.DoesNotContain("documento.Length is not (10 or 13)", derechosSrc, StringComparison.Ordinal);
+            derechos.IdentificacionSocioBusqueda = TransporteBusquedaRefugiado.Documento;
+            await derechos.BuscarSocioCommand.ExecuteAsync(null);
+            Assert.Equal(transporte.SocioId, derechos.SocioId);
+            Assert.Equal(["F"], transporte.TiposBuscados);
         });
 
     [Fact]
@@ -65,7 +75,7 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
             var actorId = Guid.CreateVersion7();
 
             // 1. Socios: evidencia de admisión obligatoria
-            using var socios = new PantallaSociosViewModel(canal);
+            using var socios = new PantallaAdmisionSocioViewModel(canal);
             socios.CambiarUsuario(actorId);
             socios.AdmisionPersonaId = Guid.CreateVersion7().ToString("D");
             socios.AdmisionVinculoId = Guid.CreateVersion7().ToString("D");
@@ -79,7 +89,7 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
             Assert.Equal(0, handler.Llamadas);
             Assert.Contains("evidencia", socios.Mensaje ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
-            var sociosAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaSocios.axaml"));
+            var sociosAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaAdmisionSocio.axaml"));
             Assert.Contains("Adjuntar evidencia *", sociosAxaml, StringComparison.Ordinal);
             Assert.DoesNotContain("Adjuntar evidencia (opcional)", sociosAxaml, StringComparison.Ordinal);
 
@@ -182,8 +192,8 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
         var codeBehind = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\AuditoriaInterna\PantallaHistorialAuditoria.axaml.cs"));
         var vmSrc = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\AuditoriaInterna\PantallaHistorialAuditoriaViewModel.cs"));
         Assert.Contains("ConexionArchivos.Enlazar(this)", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("await GuardarArchivoAsync(", vmSrc, StringComparison.Ordinal);
-        Assert.DoesNotContain("_ = GuardarArchivoAsync(", vmSrc, StringComparison.Ordinal);
+        Assert.Contains("await GuardarArchivoConResultadoAsync(", vmSrc, StringComparison.Ordinal);
+        Assert.DoesNotContain("_ = GuardarArchivo", vmSrc, StringComparison.Ordinal);
 
         using var handler = new CountingHttpHandler();
         using var canal = new CanalServicio(handler);
@@ -211,22 +221,27 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
         Assert.DoesNotContain("<TabItem Header=\"Catálogo de estructuras\" IsVisible=\"{Binding PuedeListar}\">\r\n          <StackPanel Margin=\"0,12,0,0\" Spacing=\"16\" IsEnabled=\"{Binding PuedeEditar}\">", estructurasAxaml, StringComparison.Ordinal);
 
         var reportesAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Reportes\PantallaReportesContables.axaml"));
-        Assert.Contains("Command=\"{Binding AbrirStreamingCommand}\"", reportesAxaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding ImprimirStreamingCommand}\"", reportesAxaml, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{Binding AbrirVistaPreviaCommand}\"", reportesAxaml, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{Binding ImprimirVistaPreviaCommand}\"", reportesAxaml, StringComparison.Ordinal);
 
         var cobranzaAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Cobranza\PantallaCobranzaYPrecancelacion.axaml"));
         var moduloMora = ExtraerBloque(cobranzaAxaml, "<TabItem Header=\"Mora y cobranza\"", "</TabItem>");
         Assert.DoesNotContain("IsEnabled=\"{Binding PuedeEditar}\"", moduloMora, StringComparison.Ordinal);
 
         var conciliacionAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Tesoreria\PantallaConciliacionBancaria.axaml"));
-        var idxConsultaConc = conciliacionAxaml.IndexOf("Consultar conciliación bancaria por identificador", StringComparison.Ordinal);
+        var idxConsultaConc = conciliacionAxaml.IndexOf("Consultar conciliación registrada", StringComparison.Ordinal);
         Assert.True(idxConsultaConc > 0);
         var bloqueAntesConsulta = conciliacionAxaml[conciliacionAxaml.IndexOf("<TabItem Header=\"Conciliación bancaria\"", StringComparison.Ordinal)..idxConsultaConc];
         Assert.DoesNotContain("<StackPanel Margin=\"0,12,0,0\" Spacing=\"16\" IsEnabled=\"{Binding PuedeEditar}\">", bloqueAntesConsulta, StringComparison.Ordinal);
 
         var incidentesAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\ProteccionDatos\PantallaIncidentesSeguridad.axaml"));
-        var bloqueListaInc = ExtraerBloque(incidentesAxaml, "<TabItem Header=\"Incidentes registrados\">", "</TabItem>");
-        Assert.DoesNotContain("PuedeEditar", bloqueListaInc, StringComparison.Ordinal);
+        Assert.DoesNotContain("<TabControl", incidentesAxaml, StringComparison.Ordinal);
+        var bloqueFiltrosInc = ExtraerBloque(incidentesAxaml, "<Border x:Name=\"FiltrosIncidentes\"", "</Border>");
+        Assert.DoesNotContain("PuedeEditar", bloqueFiltrosInc, StringComparison.Ordinal);
+        Assert.DoesNotContain("PuedeEscribir", bloqueFiltrosInc, StringComparison.Ordinal);
+        var bloqueTablaInc = ExtraerBloque(incidentesAxaml, "<Border x:Name=\"ResultadoConsulta\"", "<tablas:TablaEstandar.Filas>");
+        Assert.DoesNotContain("PuedeEditar", bloqueTablaInc, StringComparison.Ordinal);
+        Assert.DoesNotContain("PuedeEscribir", bloqueTablaInc, StringComparison.Ordinal);
     }
 
     private static string ExtraerBloque(string texto, string inicio, string fin)
@@ -253,6 +268,51 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
         }
 
         throw new FileNotFoundException($"No se encontró '{relativo}' desde '{AppContext.BaseDirectory}'.");
+    }
+
+    private sealed class TransporteBusquedaRefugiado : HttpMessageHandler
+    {
+        internal const string Documento = "REF-2026-001";
+        internal string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
+        internal string SocioId { get; } = Guid.CreateVersion7().ToString("D");
+        internal List<string> TiposBuscados { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var ruta = request.RequestUri!.AbsolutePath;
+            if (ruta.EndsWith("/ListarPadronSocios", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(new ListarPadronSociosRespuesta { Exito = true });
+            }
+
+            if (ruta.EndsWith("/ConsultarConsentimientos", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(new ConsultarConsentimientosRespuesta { Exito = true });
+            }
+
+            Assert.EndsWith("/BuscarPersona", ruta, StringComparison.Ordinal);
+            var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            var solicitud = BuscarPersonaSolicitud.Parser.ParseFrom(bytes[5..]);
+            Assert.Equal(Documento, solicitud.Identificacion);
+            TiposBuscados.Add(solicitud.TipoIdentificacion);
+
+            return ContratosGrpcPrueba.Enmarcar(new BuscarPersonaRespuesta
+            {
+                Exito = true,
+                Encontrada = solicitud.TipoIdentificacion == "F",
+                Persona = solicitud.TipoIdentificacion == "F"
+                    ? new PersonaResumen
+                    {
+                        PersonaId = PersonaId,
+                        SocioId = SocioId,
+                        Identificacion = Documento,
+                        Nombres = "Ana",
+                        Apellidos = "Paz",
+                        EstadoSocio = "ACTIVO",
+                    }
+                    : null,
+            });
+        }
     }
 
     private sealed class CountingHttpHandler : HttpMessageHandler

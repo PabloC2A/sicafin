@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -6,7 +6,7 @@
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelDivisionTerritorial"
              x:DataType="pan:FormularioDivisionTerritorial">
-  <dialogos:DialogoFormulario Classes="formulario-lateral"
+  <dialogos:DialogoFormulario
                               Titulo="Registrar o actualizar catálogo territorial"
                               Subtitulo="Seleccione el tipo de registro INEC o relación familiar y complete sus datos."
                               TextoAceptar="Guardar elemento"
@@ -15,10 +15,10 @@
                               MensajeError="{Binding Pantalla.MensajeErrorActual}"
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
-      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
         <StackPanel Spacing="4">
           <TextBlock x:Name="EtiquetaTipoRegistro" Text="Tipo de registro *" Classes="etiqueta-campo" />
-          <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedItem="{Binding Pantalla.TipoElemento}"
+          <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedItem="{Binding Pantalla.TipoElementoSeleccionado, Mode=TwoWay}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTerritorioCatalogo}"
                     HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EtiquetaTipoRegistro}" />
         </StackPanel>
 

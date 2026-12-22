@@ -1,7 +1,6 @@
-﻿using System.Collections.Concurrent;
+﻿using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq.Expressions;
 using System.Net.Http;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -10,7 +9,24 @@ using System.Security.Cryptography.X509Certificates;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
+using SICAFIN.Contratos.Aportaciones;
+using SICAFIN.Contratos.Aprobaciones;
+using SICAFIN.Contratos.AuditoriaInterna;
+using SICAFIN.Contratos.CajaOperativa;
+using SICAFIN.Contratos.Cobranza;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.Contabilidad;
+using SICAFIN.Contratos.ControlAcceso;
+using SICAFIN.Contratos.Credito;
+using SICAFIN.Contratos.Gobierno;
+using SICAFIN.Contratos.OperacionTecnica;
+using SICAFIN.Contratos.PrevencionLavado;
+using SICAFIN.Contratos.ProcesosProgramados;
+using SICAFIN.Contratos.Regulacion;
+using SICAFIN.Contratos.Reportes;
+using SICAFIN.Contratos.RiesgoCrediticio;
+using SICAFIN.Contratos.Socios;
+using SICAFIN.Contratos.Tesoreria;
 
 namespace SICAFIN.Escritorio.Servicios;
 
@@ -23,7 +39,29 @@ public sealed class CanalServicio : IDisposable
     /// <summary>Nombre del encabezado gRPC que porta el token opaco de sesión.</summary>
     public const string EncabezadoSesion = "sicafin-sesion";
 
-    private static readonly ConcurrentDictionary<Type, Func<CallInvoker, object>> FabricasClientes = new();
+    private static readonly FrozenDictionary<Type, Func<CallInvoker, object>> FabricasClientes =
+        new Dictionary<Type, Func<CallInvoker, object>>
+        {
+            [typeof(ServicioSocios.ServicioSociosClient)] = static invocador => new ServicioSocios.ServicioSociosClient(invocador),
+            [typeof(ServicioNormasYParametros.ServicioNormasYParametrosClient)] = static invocador => new ServicioNormasYParametros.ServicioNormasYParametrosClient(invocador),
+            [typeof(ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient)] = static invocador => new ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient(invocador),
+            [typeof(ServicioGobierno.ServicioGobiernoClient)] = static invocador => new ServicioGobierno.ServicioGobiernoClient(invocador),
+            [typeof(ServicioVentanilla.ServicioVentanillaClient)] = static invocador => new ServicioVentanilla.ServicioVentanillaClient(invocador),
+            [typeof(ServicioContabilidadYCierre.ServicioContabilidadYCierreClient)] = static invocador => new ServicioContabilidadYCierre.ServicioContabilidadYCierreClient(invocador),
+            [typeof(ServicioComun.ServicioComunClient)] = static invocador => new ServicioComun.ServicioComunClient(invocador),
+            [typeof(ServicioCredito.ServicioCreditoClient)] = static invocador => new ServicioCredito.ServicioCreditoClient(invocador),
+            [typeof(ServicioCobranzaYGarantias.ServicioCobranzaYGarantiasClient)] = static invocador => new ServicioCobranzaYGarantias.ServicioCobranzaYGarantiasClient(invocador),
+            [typeof(ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient)] = static invocador => new ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient(invocador),
+            [typeof(ServicioReportes.ServicioReportesClient)] = static invocador => new ServicioReportes.ServicioReportesClient(invocador),
+            [typeof(ServicioReportesEIndicadores.ServicioReportesEIndicadoresClient)] = static invocador => new ServicioReportesEIndicadores.ServicioReportesEIndicadoresClient(invocador),
+            [typeof(ServicioAuditoriaInterna.ServicioAuditoriaInternaClient)] = static invocador => new ServicioAuditoriaInterna.ServicioAuditoriaInternaClient(invocador),
+            [typeof(ServicioSupervisionDeCaja.ServicioSupervisionDeCajaClient)] = static invocador => new ServicioSupervisionDeCaja.ServicioSupervisionDeCajaClient(invocador),
+            [typeof(AportacionesYFondosServicio.AportacionesYFondosServicioClient)] = static invocador => new AportacionesYFondosServicio.AportacionesYFondosServicioClient(invocador),
+            [typeof(ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesClient)] = static invocador => new ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesClient(invocador),
+            [typeof(ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient)] = static invocador => new ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient(invocador),
+            [typeof(ServicioProcesosProgramados.ServicioProcesosProgramadosClient)] = static invocador => new ServicioProcesosProgramados.ServicioProcesosProgramadosClient(invocador),
+            [typeof(ServicioOperacionTecnica.ServicioOperacionTecnicaClient)] = static invocador => new ServicioOperacionTecnica.ServicioOperacionTecnicaClient(invocador),
+        }.ToFrozenDictionary();
 
     private readonly OpcionesCanalServicio _opciones;
     private readonly TimeProvider _reloj;
@@ -39,6 +77,7 @@ public sealed class CanalServicio : IDisposable
     private Guid? _comandoPendienteId;
     private string? _mensajeEstado;
     private string? _tokenSesion;
+    private long _revisionConexion;
     private int _capturaPantalla;
     private int _liberado;
 
@@ -112,7 +151,7 @@ public sealed class CanalServicio : IDisposable
             _canal = GrpcChannel.ForAddress(direccionUri, opcionesCanal);
             _invocador = _canal.Intercept(new InterceptorSesionCliente(
                 () => Volatile.Read(ref _tokenSesion),
-                NotificarSesionExpiradaDesdeInterceptor));
+                NotificarSesionExpiradaDesdeInterceptor, NotificarDesconexionDesdeInterceptor, () => Volatile.Read(ref _revisionConexion)));
         }
         catch
         {
@@ -134,6 +173,17 @@ public sealed class CanalServicio : IDisposable
             lock (_bloqueoEstado)
             {
                 return _verificacionPendiente;
+            }
+        }
+    }
+
+    internal bool HayComandoEscrituraSinResolver
+    {
+        get
+        {
+            lock (_bloqueoEstado)
+            {
+                return _comandoEnCursoId.HasValue || _verificacionPendiente;
             }
         }
     }
@@ -193,9 +243,29 @@ public sealed class CanalServicio : IDisposable
         var anterior = Interlocked.Exchange(ref _tokenSesion, limpio);
         if (!string.Equals(anterior, limpio, StringComparison.Ordinal))
         {
+            Interlocked.Increment(ref _revisionConexion);
             Operativo.Limpiar();
         }
     }
+
+    internal event Action<Func<bool>>? ConexionPerdida;
+
+    private void NotificarDesconexionDesdeInterceptor(string sesionDeLaLlamada, long revision)
+    {
+        bool SigueVigente() => Volatile.Read(ref _liberado) == 0
+            && revision == Volatile.Read(ref _revisionConexion)
+            && string.Equals(sesionDeLaLlamada, Volatile.Read(ref _tokenSesion), StringComparison.Ordinal);
+
+        if (SigueVigente())
+        {
+            ConexionPerdida?.Invoke(SigueVigente);
+        }
+    }
+
+    internal static bool EsFalloDeConexion(RpcException error) =>
+        (error.StatusCode == StatusCode.Unavailable
+            || (error.StatusCode == StatusCode.Internal && error.Status.DebugException is HttpRequestException or IOException or SocketException))
+        && ClasificarFalloPrevioAlEnvio(error)?.Codigo != "E-RED-CONEXION-SEGURA";
 
     private void NotificarSesionExpiradaDesdeInterceptor(string codigoError)
     {
@@ -217,7 +287,11 @@ public sealed class CanalServicio : IDisposable
 
     internal void LiberarCapturaPantalla() => Volatile.Write(ref _capturaPantalla, 0);
 
-    internal DateTime CalcularPlazoUtc(TimeSpan duracion) => _reloj.GetUtcNow().Add(duracion).UtcDateTime;
+    // gRPC compara el plazo con el reloj UTC del sistema; los reintentos y el negocio usan el reloj inyectado.
+    // Una duración no positiva permite probar un plazo vencido sin alterar ninguno de los relojes.
+    [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Conserva el contrato de instancia del canal; el plazo de transporte usa el reloj UTC del sistema.")]
+    internal DateTime CalcularPlazoUtc(TimeSpan duracion) =>
+        TimeProvider.System.GetUtcNow().Add(duracion).UtcDateTime;
 
     // El rechazo de sesión confirma que el servicio respondió a este RPC de solo lectura.
     // La solicitud va por el canal TLS sin interceptor, token ni identificador de comando.
@@ -237,7 +311,8 @@ public sealed class CanalServicio : IDisposable
         catch (RpcException error)
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
-            return error.StatusCode switch
+            ct.ThrowIfCancellationRequested();
+            var estado = error.StatusCode switch
             {
                 StatusCode.Unauthenticated when error.Trailers.GetValue("codigo-error") == "E-SEG-SESION" => EstadoConexionServidor.Responde,
                 StatusCode.Unimplemented or StatusCode.Unauthenticated => EstadoConexionServidor.RespuestaInesperada,
@@ -245,6 +320,12 @@ public sealed class CanalServicio : IDisposable
                 _ when ClasificarFalloPrevioAlEnvio(error)?.Codigo == "E-RED-CONEXION-SEGURA" => EstadoConexionServidor.ErrorTls,
                 _ => EstadoConexionServidor.SinConfirmar,
             };
+            if (estado == EstadoConexionServidor.Responde)
+            {
+                Interlocked.Increment(ref _revisionConexion);
+            }
+
+            return estado;
         }
     }
 
@@ -255,25 +336,30 @@ public sealed class CanalServicio : IDisposable
         return CrearClienteTipado<T>(_invocador);
     }
 
+    /// <summary>Crea un cliente gRPC con una fábrica explícita sobre el invocador del canal, para clientes de prueba.</summary>
+    internal T ClienteConFabrica<T>(Func<CallInvoker, T> fabrica) where T : ClientBase<T>
+    {
+        ArgumentNullException.ThrowIfNull(fabrica);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
+        return fabrica(_invocador);
+    }
+
     // Mantiene la identidad original de la captura sensible durante todos sus intentos.
     internal T ClienteConSesionFijada<T>() where T : ClientBase<T>
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         var token = Volatile.Read(ref _tokenSesion);
-        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, NotificarSesionExpiradaDesdeInterceptor));
+        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, NotificarSesionExpiradaDesdeInterceptor, NotificarDesconexionDesdeInterceptor, () => Volatile.Read(ref _revisionConexion)));
         return CrearClienteTipado<T>(invocador);
     }
 
     private static T CrearClienteTipado<T>(CallInvoker invocador) where T : ClientBase<T>
     {
-        var fabrica = FabricasClientes.GetOrAdd(typeof(T), static tipo =>
+        if (!FabricasClientes.TryGetValue(typeof(T), out var fabrica))
         {
-            var ctor = tipo.GetConstructor([typeof(CallInvoker)])
-                ?? throw new InvalidOperationException($"El cliente gRPC '{tipo.Name}' no expone un constructor con CallInvoker.");
-            var param = Expression.Parameter(typeof(CallInvoker), "invocador");
-            var nuevo = Expression.New(ctor, param);
-            return Expression.Lambda<Func<CallInvoker, object>>(Expression.Convert(nuevo, typeof(object)), param).Compile();
-        });
+            throw new InvalidOperationException($"El cliente gRPC '{typeof(T).Name}' no está registrado en la fábrica explícita del canal.");
+        }
+
         return (T)fabrica(invocador);
     }
 
@@ -613,7 +699,7 @@ public sealed class CanalServicio : IDisposable
             }
             catch (Exception error)
             {
-                Trace.TraceError("Error al notificar suscriptor de CanalServicio.EstadoCambiado: {0}", error);
+                Trace.TraceError("Error al notificar suscriptor de CanalServicio.EstadoCambiado: {0}", error.GetType().Name);
             }
         }
     }

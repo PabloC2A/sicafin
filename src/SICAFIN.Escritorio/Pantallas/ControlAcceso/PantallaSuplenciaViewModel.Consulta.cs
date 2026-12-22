@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.ControlAcceso;
+using SICAFIN.Escritorio.Navegacion;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -28,7 +29,7 @@ public sealed partial class PantallaSuplenciaViewModel
 
     protected override Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
-        var busqueda = BuscarSuplenciasCommand.CanExecute(null) ? BuscarSuplenciasCommand.ExecuteAsync(null) : Task.CompletedTask;
+        var busqueda = ConsultarSuplenciasAsync(BusquedaSuplencias.Trim(), SoloVigentes, ct);
         var resoluciones = CargarResolucionesInicialesAsync(ct);
         return Task.WhenAll(busqueda, resoluciones);
     }
@@ -42,8 +43,15 @@ public sealed partial class PantallaSuplenciaViewModel
         string filtro,
         bool soloVigentes,
         CancellationToken ct,
-        string? confirmacionSuplenciaId = null) =>
-        EjecutarConsultaAsync(
+        string? confirmacionSuplenciaId = null,
+        bool conservarAltaConfirmada = false)
+    {
+        FilaSuplenciaTabla? alta = conservarAltaConfirmada
+            ? _suplenciasSesion.Find(fila => string.Equals(fila.SuplenciaId, confirmacionSuplenciaId, StringComparison.OrdinalIgnoreCase))
+            : null;
+        var confirmacion = confirmacionSuplenciaId is null ? null : Mensaje;
+        var tipoConfirmacion = TipoMensajeActual;
+        return EjecutarConsultaAsync(
             PuedeConsultarSuplencias,
             async token =>
             {
@@ -68,15 +76,33 @@ public sealed partial class PantallaSuplenciaViewModel
                 SuplenciaSeleccionada = null;
                 _suplenciasSesion.Clear();
                 _suplenciasSesion.AddRange(respuesta.Suplencias.Select(MapearSuplencia));
-                PaginadorSuplencias.RefrescarFuente(_suplenciasSesion);
-                if (confirmacionSuplenciaId is not null)
+                FilaSuplenciaTabla? encontrada = confirmacionSuplenciaId is null
+                    ? null
+                    : _suplenciasSesion.Find(fila => string.Equals(fila.SuplenciaId, confirmacionSuplenciaId, StringComparison.OrdinalIgnoreCase));
+
+                bool conFiltros = soloVigentes || filtro.Length > 0;
+                if (alta is not null && encontrada is null && !conFiltros)
                 {
-                    var encontrada = _suplenciasSesion.FirstOrDefault(
-                        fila => string.Equals(fila.SuplenciaId, confirmacionSuplenciaId, StringComparison.OrdinalIgnoreCase));
-                    if (encontrada is not null)
-                    {
-                        SuplenciaSeleccionada = encontrada;
-                    }
+                    _suplenciasSesion.Insert(0, alta);
+                    encontrada = alta;
+                }
+
+                PaginadorSuplencias.RefrescarFuente(_suplenciasSesion);
+                if (encontrada is not null)
+                {
+                    PaginadorSuplencias.PaginaActual = (_suplenciasSesion.IndexOf(encontrada) / PaginadorSuplencias.TamanoPagina) + 1;
+                    SuplenciaSeleccionada = encontrada;
+                }
+                else if (alta is not null && conFiltros)
+                {
+                    PublicarAviso(TipoNotificacion.Advertencia,
+                        "La suplencia se registró, pero no aparece con los filtros actuales. Quite los filtros para consultarla.");
+                    return;
+                }
+
+                if (tipoConfirmacion == TipoNotificacion.Exito && confirmacion is not null)
+                {
+                    PublicarAviso(tipoConfirmacion, confirmacion);
                 }
             },
             () =>
@@ -84,13 +110,23 @@ public sealed partial class PantallaSuplenciaViewModel
                 _consultaSuplenciasActiva = false;
                 SuplenciaSeleccionada = null;
                 SuplenciaId = string.Empty;
-                _suplenciasSesion.Clear();
-                PaginadorSuplencias.RefrescarFuente(_suplenciasSesion);
+                if (alta is null)
+                {
+                    _suplenciasSesion.Clear();
+                }
+                else
+                {
+                    // Retire resultados de una consulta denegada; conserve solo el alta confirmada de esta operación.
+                    _suplenciasSesion.RemoveAll(fila => !ReferenceEquals(fila, alta));
+                }
+
+                PaginadorSuplencias.EstablecerFuente(_suplenciasSesion);
             },
             () => _suplenciasSesion.Count > 0,
             "No se pudieron consultar las suplencias. Intente nuevamente.",
             ct,
-            confirmacionSuplenciaId is null ? null : Mensaje);
+            confirmacion);
+    }
 
     private void CancelarConsultaSuplencias() =>
         CancelarConsultaActiva(BuscarSuplenciasCommand, LimpiarBusquedaSuplenciasCommand);
@@ -103,7 +139,7 @@ public sealed partial class PantallaSuplenciaViewModel
         var resolucion = !string.IsNullOrWhiteSpace(suplencia.NumeroResolucion)
             ? suplencia.NumeroResolucion
             : !string.IsNullOrWhiteSpace(suplencia.ResolucionOrganoControlId)
-                ? suplencia.ResolucionOrganoControlId
+                ? "Resolución sin número"
                 : "—";
         return new FilaSuplenciaTabla(
             suplencia.SuplenciaRolId,

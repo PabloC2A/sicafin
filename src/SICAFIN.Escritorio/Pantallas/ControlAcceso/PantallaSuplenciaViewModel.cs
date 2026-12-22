@@ -17,7 +17,7 @@ public sealed record FormularioRegistrarSuplencia(PantallaSuplenciaViewModel Pan
 /// <param name="SuplenciaId">Identificador UUID de la suplencia.</param>
 /// <param name="Periodo">Rango de fechas configurado para la suplencia.</param>
 /// <param name="Motivo">Justificación registrada.</param>
-/// <param name="Resolucion">UUID de resolución de respaldo o guion.</param>
+/// <param name="Resolucion">Etiqueta de la resolución de respaldo o guion.</param>
 /// <param name="Estado">Estado textual de la suplencia.</param>
 public sealed record FilaSuplenciaTabla(
     string SuplenciaId,
@@ -260,7 +260,16 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             resolucion = id.ToString("D");
         }
 
+        var version = VersionSesion;
+        var referenciaResolucion = resolucion.Length == 0 ? "—"
+            : ResolucionesDisponibles.FirstOrDefault(opcion => string.Equals(opcion.ResolucionId, resolucion, StringComparison.OrdinalIgnoreCase))?.Etiqueta
+                ?? "Resolución sin número";
         var (rolTitularId, rolSuplidoId) = await ResolverRolesSuplenciaAsync(ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version) || UsuarioActualId != usuario || !PuedeRegistrar)
+        {
+            return;
+        }
+
         var motivoRegistrado = Motivo.Trim();
         var solicitud = new RegistrarSuplenciaSolicitud
         {
@@ -289,15 +298,16 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
                     respuesta.SuplenciaRolId,
                     $"{respuesta.Desde} al {respuesta.Hasta}",
                     motivoRegistrado,
-                    resolucion.Length > 0 ? resolucion : "—",
+                    referenciaResolucion,
                     TextoEstado(respuesta.Estado));
                 LimpiarFormulario();
                 CerrarFormularioFlotanteAlExito();
                 SuplenciaId = respuesta.SuplenciaRolId;
-                PublicarAviso(TipoNotificacion.Exito, $"Suplencia registrada por {respuesta.DiasHabiles} días hábiles. Identificador: {respuesta.SuplenciaRolId}");
+                PublicarAviso(TipoNotificacion.Exito, $"Suplencia registrada por {respuesta.DiasHabiles} días hábiles.");
                 return respuesta.SuplenciaRolId;
             },
-            ct);
+            ct,
+            conservarAltaConfirmada: true);
     }
 
     private async Task<(string RolTitularId, string RolSuplidoId)> ResolverRolesSuplenciaAsync(CancellationToken ct)
@@ -396,7 +406,8 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         Func<Guid, CancellationToken, Task<T>> enviar,
         Func<T, Error?> obtenerError,
         Func<T, string?> alConfirmar,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool conservarAltaConfirmada = false)
         where T : class
     {
         var generacion = GeneracionConsultaActual;
@@ -411,7 +422,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         if (_consultaSuplenciasActiva && suplenciaConfirmada is not null
             && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
         {
-            await ConsultarSuplenciasAsync(_filtroSuplenciasAplicado, _soloVigentesAplicado, ct, suplenciaConfirmada);
+            await ConsultarSuplenciasAsync(_filtroSuplenciasAplicado, _soloVigentesAplicado, ct, suplenciaConfirmada, conservarAltaConfirmada);
         }
     }
 
@@ -428,7 +439,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         var fila = new FilaSuplenciaTabla(id, periodo, motivo, resolucion, estado);
         _suplenciasSesion.RemoveAll(s => string.Equals(s.SuplenciaId, id, StringComparison.OrdinalIgnoreCase));
         _suplenciasSesion.Insert(0, fila);
-        PaginadorSuplencias.RefrescarFuente(_suplenciasSesion);
+        PaginadorSuplencias.EstablecerFuente(_suplenciasSesion);
         SuplenciaSeleccionada = fila;
     }
 

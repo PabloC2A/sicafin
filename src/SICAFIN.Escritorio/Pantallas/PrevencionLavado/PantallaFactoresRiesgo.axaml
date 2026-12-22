@@ -1,24 +1,22 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaFactoresRiesgo"
              x:DataType="pan:PantallaFactoresRiesgoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina Titulo="Factores de riesgo"
                                RutaNavegacion="Inicio › Administración › Sistema › Factores de riesgo"
                                Subtitulo="Consulte los factores vigentes o registre un nuevo factor de prevención."
                                TextoAccionPrimaria="Registrar factor"
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEditar}" />
-      <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando factores de riesgo" AutomationProperties.LiveSetting="Polite" />
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar factores por descripción…"
@@ -30,11 +28,12 @@
           <tablas:TablaEstandar x:Name="TablaFactoresRiesgo" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !PaginadorFactores.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="150,*,178,96" ColumnSpacing="12">
+              <Grid ColumnDefinitions="150,*,178,96,88" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="DIMENSIÓN" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="2" Text="PESO (MILLONÉSIMAS)" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                 <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="4" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -42,11 +41,19 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaFactorRiesgoTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="150,*,178,96" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="150,*,178,96,88" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Text="{Binding Dimension}" FontWeight="SemiBold" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding PesoMillonesimas}" VerticalAlignment="Center" TextAlignment="Right" />
                         <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" VerticalAlignment="Center" TextAlignment="Right" />
+                        <StackPanel Grid.Column="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <Button Classes="boton-accion-fila" ToolTip.Tip="Ver detalle"
+                                  AutomationProperties.Name="Ver detalle"
+                                  CommandParameter="{Binding}"
+                                  Command="{Binding $parent[pan:PantallaFactoresRiesgo].((pan:PantallaFactoresRiesgoViewModel)DataContext).VerDetalleFactorCommand}">
+                            <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                          </Button>
+                        </StackPanel>
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -59,7 +66,7 @@
           </tablas:TablaEstandar>
           <prim:EstadoVacio Icono="BandejaVacia"
                             Titulo="Sin factores consultados"
-                            Mensaje="Consulte para listar los factores de riesgo registrados en el servidor."
+                            Mensaje="No hay registros para la consulta actual."
                             MostrarAccion="False">
             <prim:EstadoVacio.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">

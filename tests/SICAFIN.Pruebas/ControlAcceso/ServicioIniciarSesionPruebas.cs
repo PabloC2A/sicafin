@@ -188,7 +188,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             await loginVm.Conexion.VerificarConexionCommand.ExecuteAsync(null);
             Assert.Contains("respondió mediante gRPC sobre TLS", loginVm.Conexion.Estado, StringComparison.Ordinal);
 
-            var respuestaComun = canal.Cliente<ClienteComunCrudo>().ConsultarEstado(Guid.CreateVersion7(), ct);
+            var respuestaComun = canal.ClienteConFabrica(static invocador => new ClienteComunCrudo(invocador)).ConsultarEstado(Guid.CreateVersion7(), ct);
             Assert.Empty(respuestaComun);
 
             // Verificación en base de datos cifrada y logs
@@ -381,99 +381,102 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
                     CertificadoCaInterna = certCa,
                     HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
                 },
-                typeof(ServicioIniciarSesionPruebas).Assembly);
+                static _ => new PantallaAutorizadaPrueba(),
+                static _ => new PantallaRestringidaPrueba());
 
-            var verificacion = await SesionAvalonia.Ejecutar(() =>
+            await SesionAvalonia.EjecutarAsync(async () =>
             {
                 var ventana = composicion.CrearVentanaPrincipal();
-                ventana.Show();
-
-                var modelo = composicion.ModeloPrincipal;
-                Assert.False(modelo.EstaAutenticado);
-                var loginVm = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
-                Assert.Single(modelo.Pantallas);
-
-                // Verifica renderizado real de PantallaAdministracion dentro de MainWindow
-                var contenido = ventana.GetLogicalDescendants()
-                    .OfType<ContentControl>()
-                    .First(c => ReferenceEquals(c.Content, loginVm));
-                Assert.Same(loginVm, contenido.Content);
-                var pantallaLogin = Assert.Single(ventana.GetLogicalDescendants().OfType<PantallaAdministracion>());
-                var panelConexion = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Expander>());
-                panelConexion.IsExpanded = true;
-                Dispatcher.UIThread.RunJobs();
-                var botonConexion = Assert.Single(panelConexion.GetLogicalDescendants().OfType<Button>());
-                Assert.Same(loginVm.Conexion.VerificarConexionCommand, botonConexion.Command);
-                Assert.NotNull(Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Image>()).Source);
-
-                var usuario = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<TextBox>(),
-                    c => c.PlaceholderText == "Nombre de usuario");
-                var contrasenia = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<TextBox>(),
-                    c => c.PlaceholderText == "Contraseña");
-                var botonLogin = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Button>(),
-                    c => Equals(c.Content, "Iniciar sesión"));
-                Assert.Same(loginVm.IniciarSesionCommand, botonLogin.Command);
-                Assert.True(botonLogin.IsDefault);
-
-                void EnviarYEsperar()
+                try
                 {
-                    Assert.True(botonLogin.Focus());
-                    Assert.True(botonLogin.IsEnabled);
-                    ventana.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-                    ventana.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                    ventana.Show();
+
+                    var modelo = composicion.ModeloPrincipal;
+                    Assert.False(modelo.EstaAutenticado);
+                    var loginVm = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
+                    Assert.Single(modelo.Pantallas);
+
+                    // Verifica renderizado real de PantallaAdministracion dentro de MainWindow
+                    var contenido = ventana.GetLogicalDescendants()
+                        .OfType<ContentControl>()
+                        .First(c => ReferenceEquals(c.Content, loginVm));
+                    Assert.Same(loginVm, contenido.Content);
+                    var pantallaLogin = Assert.Single(ventana.GetLogicalDescendants().OfType<PantallaAdministracion>());
+                    var panelConexion = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Expander>());
+                    panelConexion.IsExpanded = true;
                     Dispatcher.UIThread.RunJobs();
-                    var tareaLogin = Assert.IsAssignableFrom<Task>(loginVm.IniciarSesionCommand.ExecutionTask);
-                    var limite = DateTimeOffset.UtcNow.AddSeconds(15);
-                    while (!tareaLogin.IsCompleted && DateTimeOffset.UtcNow < limite)
+                    var botonConexion = Assert.Single(panelConexion.GetLogicalDescendants().OfType<Button>());
+                    Assert.Same(loginVm.Conexion.VerificarConexionCommand, botonConexion.Command);
+                    Assert.NotNull(Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Image>()).Source);
+
+                    var usuario = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<TextBox>(),
+                        c => c.PlaceholderText == "Nombre de usuario");
+                    var contrasenia = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<TextBox>(),
+                        c => c.PlaceholderText == "Contraseña");
+                    var botonLogin = Assert.Single(pantallaLogin.GetLogicalDescendants().OfType<Button>(),
+                        c => Equals(c.Content, "Iniciar sesión"));
+                    Assert.Same(loginVm.IniciarSesionCommand, botonLogin.Command);
+                    Assert.True(botonLogin.IsDefault);
+
+                    async Task EnviarYEsperarAsync()
                     {
+                        Assert.True(botonLogin.Focus());
+                        Assert.True(botonLogin.IsEnabled);
+                        ventana.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                        ventana.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
                         Dispatcher.UIThread.RunJobs();
-                        Thread.Sleep(5);
+                        var tareaLogin = Assert.IsAssignableFrom<Task>(loginVm.IniciarSesionCommand.ExecutionTask);
+                        await tareaLogin.WaitAsync(TimeSpan.FromSeconds(15), ct);
+                        Dispatcher.UIThread.RunJobs();
                     }
 
+                    usuario.Text = "operador.ui";
+                    contrasenia.Text = "clave incorrecta";
                     Dispatcher.UIThread.RunJobs();
-                    Assert.True(tareaLogin.IsCompleted, "El comando IniciarSesion no finalizó dentro del plazo esperado.");
-                    tareaLogin.GetAwaiter().GetResult();
+                    await EnviarYEsperarAsync();
+                    Assert.False(modelo.EstaAutenticado);
+                    Assert.Same(loginVm, modelo.PantallaActiva);
+                    Assert.Equal("operador.ui", usuario.Text);
+                    Assert.True(string.IsNullOrEmpty(contrasenia.Text));
+                    Assert.False(string.IsNullOrWhiteSpace(loginVm.MensajeError));
+
+                    contrasenia.Text = claveUi;
+                    Dispatcher.UIThread.RunJobs();
+                    await EnviarYEsperarAsync();
+                    Assert.Null(loginVm.MensajeError);
+
+                    var autenticadoTrasLogin = modelo.EstaAutenticado;
+                    var claveLimpiada = loginVm.Contrasenia.Length == 0 && loginVm.NombreUsuario.Length == 0;
+                    var titulosMenu = modelo.Pantallas.Select(p => p.Titulo).ToArray();
+
+                    modelo.ManejarErrorSesion("E-SEG-SESION-VENCIDA");
+                    Dispatcher.UIThread.RunJobs();
+
+                    var autenticadoTrasVencer = modelo.EstaAutenticado;
+                    var activaTrasVencer = modelo.PantallaActiva;
+                    var menuTrasVencer = modelo.Pantallas.Count;
+
+                    Assert.True(autenticadoTrasLogin);
+                    Assert.True(claveLimpiada);
+                    Assert.Contains("Operación de prueba permitida", titulosMenu);
+                    Assert.DoesNotContain("Administración restringida de prueba", titulosMenu);
+                    Assert.DoesNotContain("Iniciar sesión", titulosMenu);
+
+                    Assert.False(autenticadoTrasVencer);
+                    Assert.Same(loginVm, activaTrasVencer);
+                    Assert.Equal(1, menuTrasVencer);
                 }
+                finally
+                {
+                    if (composicion.ModeloPrincipal.PantallaActiva is PantallaAdministracionViewModel login)
+                    {
+                        login.IniciarSesionCommand.Cancel();
+                    }
 
-                usuario.Text = "operador.ui";
-                contrasenia.Text = "clave incorrecta";
-                Dispatcher.UIThread.RunJobs();
-                EnviarYEsperar();
-                Assert.False(modelo.EstaAutenticado);
-                Assert.Same(loginVm, modelo.PantallaActiva);
-                Assert.Equal("operador.ui", usuario.Text);
-                Assert.True(string.IsNullOrEmpty(contrasenia.Text));
-                Assert.False(string.IsNullOrWhiteSpace(loginVm.MensajeError));
-
-                contrasenia.Text = claveUi;
-                Dispatcher.UIThread.RunJobs();
-                EnviarYEsperar();
-                Assert.Null(loginVm.MensajeError);
-
-                var autenticadoTrasLogin = modelo.EstaAutenticado;
-                var claveLimpiada = loginVm.Contrasenia.Length == 0 && loginVm.NombreUsuario.Length == 0;
-                var titulosMenu = modelo.Pantallas.Select(p => p.Titulo).ToArray();
-
-                modelo.ManejarErrorSesion("E-SEG-SESION-VENCIDA");
-                Dispatcher.UIThread.RunJobs();
-
-                var autenticadoTrasVencer = modelo.EstaAutenticado;
-                var activaTrasVencer = modelo.PantallaActiva;
-                var menuTrasVencer = modelo.Pantallas.Count;
-
-                ventana.Close();
-                return (autenticadoTrasLogin, claveLimpiada, titulosMenu, autenticadoTrasVencer, activaTrasVencer, menuTrasVencer, loginVm);
+                    ventana.Close();
+                    Dispatcher.UIThread.RunJobs();
+                }
             });
-
-            Assert.True(verificacion.autenticadoTrasLogin);
-            Assert.True(verificacion.claveLimpiada);
-            Assert.Contains("Operación de prueba permitida", verificacion.titulosMenu);
-            Assert.DoesNotContain("Administración restringida de prueba", verificacion.titulosMenu);
-            Assert.DoesNotContain("Iniciar sesión", verificacion.titulosMenu);
-
-            Assert.False(verificacion.autenticadoTrasVencer);
-            Assert.Same(verificacion.loginVm, verificacion.activaTrasVencer);
-            Assert.Equal(1, verificacion.menuTrasVencer);
         }
         finally
         {
@@ -964,7 +967,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             const string mensajeEsperado =
                 "No se pudo iniciar sesión. Verifique sus credenciales. Si el problema persiste, contacte al administrador.";
             string[] usuariosPrueba = ["usuario.inexistente", "cajero.bloqueado", "cajero.baja", "sistema"];
-            var clienteCrudo = canal.Cliente<ClienteSeguridadCrudo>();
+            var clienteCrudo = canal.ClienteConFabrica(static invocador => new ClienteSeguridadCrudo(invocador));
             var loginVm = new PantallaAdministracionViewModel(canal);
 
             foreach (var nombre in usuariosPrueba)
@@ -1069,11 +1072,16 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-31/CA-1")]
-    public async Task IniciarSesion_PlazoVencidoSegunRelojDelCanal_NoEnviaSolicitud()
+    public async Task IniciarSesion_PlazoVencido_NoEnviaSolicitud()
     {
         var manejador = new ManejadorGrpcSimulado(StatusCode.Internal);
         using var canal = new CanalServicio(manejador, reloj: new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-        var login = new PantallaAdministracionViewModel(canal) { NombreUsuario = "operador", Contrasenia = "clave" };
+        var login = new PantallaAdministracionViewModel(canal)
+        {
+            NombreUsuario = "operador",
+            Contrasenia = "clave",
+            PlazoInicioSesion = TimeSpan.FromSeconds(-1),
+        };
         await login.IniciarSesionCommand.ExecuteAsync(null);
         Assert.False(manejador.RecibioSolicitud);
         Assert.Equal("No se pudo completar el inicio de sesión. Compruebe la conexión con el servidor e intente nuevamente.", login.MensajeError);
@@ -1361,11 +1369,11 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<SICAFIN.Dominio.Comun.Resultado<T>>> registroSecuencial,
             CancellationToken ct = default)
         {
-            await transaccionRechazada.Deshacer(CancellationToken.None);
+            await transaccionRechazada.Deshacer(TestContext.Current.CancellationToken);
             await transaccionRechazada.DisposeAsync();
             alEntrarASecuencial();
-            await using var txSecuencial = await interno.Iniciar(CancellationToken.None);
-            return await registroSecuencial(txSecuencial, CancellationToken.None);
+            await using var txSecuencial = await interno.Iniciar(TestContext.Current.CancellationToken);
+            return await registroSecuencial(txSecuencial, TestContext.Current.CancellationToken);
         }
     }
 

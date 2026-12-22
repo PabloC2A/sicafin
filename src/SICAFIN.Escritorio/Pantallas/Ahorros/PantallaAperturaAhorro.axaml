@@ -1,85 +1,94 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAperturaAhorro"
              x:DataType="pan:PantallaAperturaAhorroViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Apertura de cuenta de ahorro"
                                RutaNavegacion="Inicio › Institución › Ahorros › Apertura de cuenta de ahorro"
-                               Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional.">
+                               Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional."
+                               ComandoRecargar="{Binding BuscarListadoCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <WrapPanel ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-            <Button Classes="boton-primario" Content="Abrir cuenta de ahorro"
-                    Command="{Binding AbrirFormularioAperturaCommand}" IsEnabled="{Binding PuedeEditar}" />
-          </WrapPanel>
+          <Button Classes="boton-primario" Command="{Binding AbrirFormularioAperturaCommand}" IsEnabled="{Binding PuedeEditar}"
+                  AutomationProperties.Name="Abrir cuenta de ahorro" Content="Abrir cuenta de ahorro" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         AutomationProperties.Name="Procesando apertura de ahorro" AutomationProperties.LiveSetting="Polite"
+                         HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
+      <Border Classes="superficie-tabla" Padding="16,12">
+        <Grid ColumnDefinitions="*,Auto,180,Auto" ColumnSpacing="8">
+          <TextBox Text="{Binding Busqueda, Mode=TwoWay}" PlaceholderText="Cuenta o titular" AutomationProperties.Name="Buscar cuentas">
+            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarListadoCommand}" /></TextBox.KeyBindings>
+          </TextBox>
+          <Button Grid.Column="1" Classes="boton-secundario" Command="{Binding BuscarListadoCommand}" ToolTip.Tip="Buscar cuentas" AutomationProperties.Name="Buscar cuentas">
+            <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
+          </Button>
+          <ComboBox Grid.Column="2" ItemsSource="{Binding Estados}" SelectedItem="{Binding EstadoFiltro, Mode=TwoWay}"
+                    DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:EstadoCuentaAhorroFiltro}" AutomationProperties.Name="Estado" />
+          <Button Grid.Column="3" Classes="boton-secundario" Content="Limpiar" Command="{Binding LimpiarListadoCommand}" />
+        </Grid>
       </Border>
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding ResumenApertura, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding ResumenApertura}" TextWrapping="Wrap" />
+      <prim:TextoResumenLinea Text="{Binding ResumenApertura}" IsVisible="{Binding ResumenApertura, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Cuentas de ahorro" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <tablas:TablaEstandar AnchoMinimoContenido="900" IsVisible="{Binding !PaginadorCuentas.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="150,1.5*,1.2*,125,100,105,90" ColumnSpacing="10">
+                <TextBlock Grid.Column="0" Text="NÚMERO DE CUENTA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="TITULAR" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="PRODUCTO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="SALDO DISPONIBLE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="5" Text="APERTURA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="6" Text="ACCIONES" Classes="encabezado-lista-entidad" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCuentas.Elementos}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaCuentaAhorroPadron">
+                    <Border Classes="fila-datos" DoubleTapped="AbrirOperacionesDesdeFila">
+                      <Grid ColumnDefinitions="150,1.5*,1.2*,125,100,105,90" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding NumeroCuenta}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding TitularNombre}" />
+                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding ProductoNombre}" />
+                        <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding SaldoDisponible}" TextAlignment="Right" VerticalAlignment="Center" />
+                        <prim:InsigniaEstado Grid.Column="4" Texto="{Binding EstadoVisible}" Tipo="{Binding TipoEstado}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Classes="entidad-mono" Text="{Binding FechaApertura, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                          <Button Classes="boton-accion-fila" ToolTip.Tip="Depósitos y retiros" AutomationProperties.Name="Depósitos y retiros"
+                            Command="{Binding $parent[pan:PantallaAperturaAhorro].((pan:PantallaAperturaAhorroViewModel)DataContext).AbrirOperacionesCommand}" CommandParameter="{Binding}">
+                            <material:MaterialIcon Kind="CashMultiple" Width="18" Height="18" />
+                          </Button>
+                          <Button Classes="boton-accion-fila" ToolTip.Tip="Bloqueos y medidas" AutomationProperties.Name="Bloqueos y medidas"
+                            Command="{Binding $parent[pan:PantallaAperturaAhorro].((pan:PantallaAperturaAhorroViewModel)DataContext).AbrirBloqueosCommand}" CommandParameter="{Binding}">
+                            <material:MaterialIcon Kind="LockOutline" Width="18" Height="18" />
+                          </Button>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie><tablas:PaginacionControl /></tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="Ahorros" Titulo="Sin cuentas" Mensaje="No hay cuentas para los filtros seleccionados."
+                            MostrarAccion="False" IsVisible="{Binding PaginadorCuentas.Vacio}" />
+        </StackPanel>
       </Border>
-      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Cuentas abiertas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <TextBlock Text="Esta tabla solo muestra las cuentas abiertas durante su sesión."
-                       Classes="texto-secundario" TextWrapping="Wrap" />
-            <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuentas.Vacio}">
-              <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="1.35*,2.2*,1.2*,1.25*,1.15*" ColumnSpacing="12">
-                  <TextBlock Grid.Column="0" Text="NÚMERO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="1" Text="CUENTA ID" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="2" Text="SALDO DISPONIBLE" Classes="encabezado-lista-entidad" TextAlignment="Right" TextWrapping="Wrap" />
-                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
-                  <TextBlock Grid.Column="4" Text="APERTURA" Classes="encabezado-lista-entidad" />
-                </Grid>
-              </tablas:TablaEstandar.Encabezado>
-              <tablas:TablaEstandar.Filas>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCuentas.Elementos}"
-                         SelectedItem="{Binding CuentaSeleccionada, Mode=TwoWay}">
-                  <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="pan:FilaCuentaAhorroAbierta">
-                      <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="1.35*,2.2*,1.2*,1.25*,1.15*" ColumnSpacing="12">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding NumeroCuenta}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaAhorroId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="2" Text="{Binding SaldoDisponible}" Classes="entidad-mono"
-                                     TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" />
-                          <prim:InsigniaEstado Grid.Column="3" Texto="{Binding Estado}" Tipo="{Binding Estado}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="4" Text="{Binding FechaApertura, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
-                        </Grid>
-                      </Border>
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
-              </tablas:TablaEstandar.Filas>
-              <tablas:TablaEstandar.Pie>
-                <tablas:PaginacionControl DataContext="{Binding PaginadorCuentas}" />
-              </tablas:TablaEstandar.Pie>
-            </tablas:TablaEstandar>
-            <prim:EstadoVacio Icono="Ahorros" Titulo="Sin cuentas abiertas en la sesión"
-                              Mensaje="Abra una cuenta para verla listada aquí y precargarla en ventanilla o bloqueos."
-                              TextoAccion="Abrir cuenta de ahorro"
-                              ComandoAccion="{Binding AbrirFormularioAperturaCommand}"
-                              MostrarAccion="True"
-                              IsVisible="{Binding PaginadorCuentas.Vacio}" />
-          </StackPanel>
-        </Border>
-      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

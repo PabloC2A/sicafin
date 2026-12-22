@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
@@ -17,6 +18,7 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Presentacion.Convertidores;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
+using static SICAFIN.Pruebas.Comun.MenuFluentPrueba;
 
 namespace SICAFIN.Pruebas.Contabilidad;
 
@@ -32,7 +34,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             canal.EstablecerSesion("sesion-reportes");
             using var modelo = new PantallaReportesContablesViewModel(canal);
             modelo.CambiarUsuario(Guid.CreateVersion7());
-            modelo.EstablecerAutorizacion(puedeBasicos: false, puedeOtros: false, puedeStreaming: true);
+            modelo.EstablecerAutorizacion(puedeBasicos: false, puedeOtros: false, puedeVistaPrevia: true);
             var vista = new PantallaReportesContables { DataContext = modelo };
             var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
             try
@@ -44,11 +46,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.Equal("Sin vista previa cargada", estado.Titulo);
                 Assert.Contains("Vista previa", estado.Mensaje, StringComparison.Ordinal);
 
-                await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
+                await modelo.ConsultarVistaPreviaCommand.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.Equal("ConsultarReporteContable", Assert.Single(transporte.Metodos));
-                Assert.True(modelo.PaginadorStreaming.Vacio);
+                Assert.True(modelo.PaginadorVistaPrevia.Vacio);
                 Assert.Equal("Sin resultados en la vista previa", estado.Titulo);
                 Assert.Contains("filtros", estado.Mensaje, StringComparison.OrdinalIgnoreCase);
             }
@@ -67,9 +69,9 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             canal.EstablecerSesion("sesion-reportes");
             using var modelo = new PantallaReportesContablesViewModel(canal);
             modelo.CambiarUsuario(Guid.CreateVersion7());
-            modelo.NivelStreamingTexto = "10";
+            modelo.NivelVistaPreviaTexto = "10";
 
-            await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
+            await modelo.ConsultarVistaPreviaCommand.ExecuteAsync(null);
 
             Assert.Empty(transporte.Metodos);
             Assert.Contains("entre 1 y 9", modelo.Mensaje);
@@ -84,7 +86,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             using var modelo = new PantallaAsientosContablesViewModel(canal);
             modelo.DebeLineaTexto = "21.50";
             modelo.HaberLineaTexto = "7.25";
-            var vista = new PantallaAsientosContables { DataContext = modelo };
+            var vista = new PanelAsientoManual { DataContext = new FormularioAsientoManual(modelo) };
             var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
             try
             {
@@ -179,7 +181,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 var rep = Assert.Single(pantallas.OfType<PantallaReportesContablesViewModel>());
                 Assert.True(rep.PuedeBasicos);
                 Assert.False(rep.PuedeOtros);
-                Assert.True(rep.PuedeStreaming);
+                Assert.True(rep.PuedeVistaPrevia);
 
                 var est = Assert.Single(pantallas.OfType<PantallaEstructurasReporteViewModel>());
                 Assert.True(est.PuedeListar);
@@ -247,7 +249,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             asientosVm.AgregarLineaAsientoCommand.Execute(null);
             await asientosVm.RegistrarAsientoManualCommand.ExecuteAsync(null);
             Assert.Equal(transporte.AsientoId, canal.Operativo.UltimoAsientoId);
-            Assert.Single(asientosVm.PaginadorAsientos.Elementos);
+            var asientoRegistrado = Assert.Single(asientosVm.PaginadorAsientos.Elementos);
+            asientosVm.TextoBusqueda = asientoRegistrado.TipoVisible;
+            asientosVm.BuscarAsientosCommand.Execute(null);
+            Assert.Same(asientoRegistrado, Assert.Single(asientosVm.PaginadorAsientos.Elementos));
+            asientosVm.LimpiarBusquedaAsientosCommand.Execute(null);
 
             await asientosVm.AprobarAsientoManualCommand.ExecuteAsync(null);
             asientosVm.MotivoRechazo = "Sustento incompleto";
@@ -261,6 +267,18 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             cuadreVm.CambiarUsuario(actorId);
             cuadreVm.FechaCorte = "2026-12-01";
             await cuadreVm.CuadrarAuxiliaresCommand.ExecuteAsync(null);
+            Assert.Equal(8, cuadreVm.PaginadorPartidas.Elementos.Count);
+            Assert.Equal(2, cuadreVm.PaginadorPartidas.TotalPaginas);
+            cuadreVm.PaginadorPartidas.PaginaSiguienteCommand.Execute(null);
+            var partidaUltimaPagina = cuadreVm.PaginadorPartidas.Elementos[0];
+            cuadreVm.TextoBusquedaPartidas = partidaUltimaPagina.CodigoCuenta;
+            cuadreVm.AplicarBusquedaPartidasCommand.Execute(null);
+            Assert.Contains(partidaUltimaPagina, cuadreVm.PaginadorPartidas.Elementos);
+            Assert.All(cuadreVm.PaginadorPartidas.Elementos,
+                partida => Assert.Contains(partidaUltimaPagina.CodigoCuenta, partida.CodigoCuenta, StringComparison.OrdinalIgnoreCase));
+            cuadreVm.TextoBusquedaPartidas = "sin coincidencias";
+            Assert.True(cuadreVm.PaginadorPartidas.Vacio);
+            cuadreVm.LimpiarBusquedaPartidasCommand.Execute(null);
             Assert.Equal(8, cuadreVm.PaginadorPartidas.Elementos.Count);
             Assert.Equal(2, cuadreVm.PaginadorPartidas.TotalPaginas);
 
@@ -288,12 +306,22 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             Assert.True(cierresVm.TienePropuestaVigente);
             cierresVm.AprobarCierreEjercicioCommand.Execute(null);
             Assert.True(cierresVm.MostrarConfirmacion);
+            Assert.DoesNotContain(cierresVm.EjercicioId, cierresVm.ResumenConfirmacion, StringComparison.Ordinal);
+            cierresVm.AuditoriaControlId = Guid.CreateVersion7().ToString("D");
             await cierresVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-            Assert.Contains("CERRADO", cierresVm.ResumenAprobacionEjercicio);
+            Assert.DoesNotContain("AprobarCierreEjercicio", transporte.Metodos);
+            cierresVm.AuditoriaControlId = string.Empty;
+            cierresVm.AprobarCierreEjercicioCommand.Execute(null);
+            Assert.True(cierresVm.MostrarConfirmacion);
+            await cierresVm.ConfirmarOperacionCommand.ExecuteAsync(null);
+            Assert.Contains("Cierre anual contabilizado", cierresVm.ResumenAprobacionEjercicio);
 
             // --- D8.4 Nómina (2 RPCs) ---
             using var nominaVm = new PantallaNominaViewModel(canal);
             nominaVm.CambiarUsuario(actorId);
+            nominaVm.AplicarSesion(new ConstructorSesionEscritorio()
+                .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.LiquidarRolDePagos)
+                .ConstruirContextoSesion());
             nominaVm.PeriodoNominaId = transporte.PeriodoId;
             nominaVm.EmpleadoAjusteId = Guid.CreateVersion7().ToString("D");
             nominaVm.ConceptoAjusteId = Guid.CreateVersion7().ToString("D");
@@ -327,7 +355,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             presVm.MotivoReforma = "Ajuste operativo";
             await presVm.ReformarPresupuestoCommand.ExecuteAsync(null);
             await presVm.ConsultarEjecucionPresupuestoCommand.ExecuteAsync(null);
-            Assert.Single(presVm.PaginadorEjecucion.Elementos);
+            var partidaPresupuestaria = Assert.Single(presVm.PaginadorEjecucion.Elementos);
+            presVm.TextoBusquedaPartidas = "sin coincidencias";
+            Assert.True(presVm.PaginadorEjecucion.Vacio);
+            presVm.LimpiarBusquedaPartidasCommand.Execute(null);
+            Assert.Same(partidaPresupuestaria, Assert.Single(presVm.PaginadorEjecucion.Elementos));
 
             // --- D8.6 Notas débito/crédito (1 RPC, doble firma) ---
             using var notasVm = new PantallaNotasDebitoCreditoViewModel(canal);
@@ -398,8 +430,17 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             inversionesVm.PlazoDiasTexto = "360";
             await inversionesVm.RegistrarInversionCommand.ExecuteAsync(null);
             Assert.Equal(transporte.InversionId, canal.Operativo.UltimaInversionId);
-            Assert.Equal(10, inversionesVm.PaginadorCronograma.Elementos.Count);
+            Assert.Equal(8, inversionesVm.PaginadorCronograma.Elementos.Count);
             Assert.Equal(2, inversionesVm.PaginadorCronograma.TotalPaginas);
+            inversionesVm.PaginadorCronograma.PaginaSiguienteCommand.Execute(null);
+            var cuota = inversionesVm.PaginadorCronograma.Elementos[0];
+            inversionesVm.BusquedaCronograma = cuota.FechaPago;
+            Assert.Contains(cuota, inversionesVm.PaginadorCronograma.Elementos);
+            inversionesVm.BusquedaCronograma = "sin coincidencias";
+            Assert.True(inversionesVm.PaginadorCronograma.Vacio);
+            Assert.True(inversionesVm.HayCuotasCronograma);
+            inversionesVm.LimpiarBusquedaCronogramaCommand.Execute(null);
+            Assert.Equal(8, inversionesVm.PaginadorCronograma.Elementos.Count);
             await inversionesVm.ConsultarInversionCommand.ExecuteAsync(null);
 
             using var ordenesVm = new PantallaOrdenesTesoreriaViewModel(canal);
@@ -464,12 +505,12 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             castigoVm.CastigarCreditoCommand.Execute(null);
             Assert.True(castigoVm.MostrarConfirmacion);
             await castigoVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-            Assert.Contains("CASTIGADO", castigoVm.ResumenCastigo);
+            Assert.Contains("Castigado", castigoVm.ResumenCastigo);
 
             // --- D10 + Comun Reportes (13 RPCs) ---
             string? nombreGuardado = null;
             byte[]? bytesGuardados = null;
-            var rutaTemp = Path.Combine(Path.GetTempPath(), $"sicafin-f4-{Guid.NewGuid():N}.pdf");
+            var rutaTemp = Path.Combine(Path.GetTempPath(), $"sicafin-f4-{Guid.CreateVersion7():N}.pdf");
             try
             {
                 using var reportesVm = new PantallaReportesContablesViewModel(canal);
@@ -493,9 +534,9 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 await reportesVm.ExportarOtroExcelCommand.ExecuteAsync(null);
                 Assert.Equal("diario.xlsx", nombreGuardado);
 
-                reportesVm.FechaCorteStreaming = "2026-12-01";
-                await reportesVm.ConsultarStreamingCommand.ExecuteAsync(null);
-                await reportesVm.ExportarStreamingPdfCommand.ExecuteAsync(null);
+                reportesVm.FechaCorteVistaPrevia = "2026-12-01";
+                await reportesVm.ConsultarVistaPreviaCommand.ExecuteAsync(null);
+                await reportesVm.ExportarVistaPreviaPdfCommand.ExecuteAsync(null);
                 Assert.True(File.Exists(rutaTemp));
 
                 using var estadosVm = new PantallaEstadosFinancierosViewModel(canal);
@@ -508,9 +549,13 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 estadosVm.AbrirFormularioEmisionCommand.Execute(null);
                 await estadosVm.EmitirJuegoEstadosCommand.ExecuteAsync(null);
                 Assert.False(estadosVm.MostrarFormularioFlotante);
+                Assert.NotEmpty(estadosVm.PaginadorEstados.Elementos);
+                var estado = estadosVm.PaginadorEstados.Elementos[0];
+                estadosVm.AbrirFormularioFirmaCommand.Execute(estado);
                 estadosVm.RepresentanteDignatarioId = Guid.CreateVersion7().ToString("D");
                 estadosVm.FirmarEstadoFinancieroCommand.Execute(null);
                 await estadosVm.ConfirmarOperacionCommand.ExecuteAsync(null);
+                estadosVm.AbrirFormularioReemplazoCommand.Execute(estado);
                 estadosVm.ReemplazarEstadoFinancieroCommand.Execute(null);
                 await estadosVm.ConfirmarOperacionCommand.ExecuteAsync(null);
 
@@ -624,7 +669,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             using var transporte = new TransporteContabilidadTesoreriaYReportes();
             using var canal = new CanalServicio(transporte);
             using var asientos = new PantallaAsientosContablesViewModel(canal) { FechaAsiento = "2026-03-07" };
-            var vistaAsientos = new PantallaAsientosContables { DataContext = asientos };
+            var vistaAsientos = new PanelAsientoManual { DataContext = new FormularioAsientoManual(asientos) };
             var ventanaAsientos = new Window { Content = vistaAsientos, Width = 1000, Height = 750 };
             ventanaAsientos.Show();
             try
@@ -709,9 +754,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
         {
             using var comp = new Composicion(new TransporteAcceso(
                 "CONTADOR",
+                "d8.registrar_nota_de_debito_o_de_credito",
                 "d8.mantener_plan_de_cuentas_y_matriz_contable",
                 "d9.conciliar_cuenta_bancaria",
                 "d7.calificar_y_provisionar_cartera",
+                "d7.elaborar_informe_de_calificacion",
                 "d7.castigar_credito",
                 "d10.emitir_estados_financieros"));
             await AutenticarAsync(comp);
@@ -725,30 +772,71 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
                 var menuReportes = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuReportes"));
-                var submenus = Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>().ToArray();
+                var submenus = Elementos(Assert.IsType<FAMenuFlyout>(menuContable.Flyout).Items);
                 Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera"],
-                    submenus.Select(m => Assert.IsType<EtiquetaIcono>(m.Header).Texto));
+                    submenus.Select(TextoMenu));
 
-                var opcionesReportes = Assert.IsType<MenuFlyout>(menuReportes.Flyout).Items.OfType<MenuItem>().ToArray();
+                var opcionesReportes = Elementos(Assert.IsType<FAMenuFlyout>(menuReportes.Flyout).Items);
                 Assert.Equal(["Ver Reportes", "Reportes contables y exportación", "Estados financieros y firmas", "Estructuras de reporte y envíos"],
-                    opcionesReportes.Select(m => Assert.IsType<EtiquetaIcono>(m.Header).Texto));
-                Assert.DoesNotContain(opcionesReportes, m => m.Header is EtiquetaIcono { Texto: "Créditos atrasados" });
-                opcionesReportes[0].Command!.Execute(opcionesReportes[0].CommandParameter);
+                    opcionesReportes.Select(TextoMenu));
+                Assert.DoesNotContain(opcionesReportes, item => TextoMenu(item) == "Créditos atrasados");
+                var verReportes = Assert.IsType<FAMenuFlyoutItem>(opcionesReportes[0]);
+                verReportes.Command!.Execute(verReportes.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Inicio › Reportes", comp.ModeloPrincipal.SeccionAbierta?.Ruta);
                 Assert.True(comp.ModeloPrincipal.EsModuloReportes);
                 Assert.Contains("activo", menuReportes.Classes);
 
-                var verRiesgo = Assert.Single(submenus[2].Items.OfType<MenuItem>(),
-                    item => item.Header is EtiquetaIcono { Texto: "Ver Riesgo de cartera" });
+                var verRiesgo = Assert.Single(
+                    Assert.IsType<FAMenuFlyoutSubItem>(submenus[2]).Items.OfType<FAMenuFlyoutItem>(),
+                    item => item.Text == "Ver Riesgo de cartera");
                 verRiesgo.Command!.Execute(verRiesgo.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Inicio › Contabilidad › Riesgo de cartera", comp.ModeloPrincipal.SeccionAbierta?.Ruta);
+
+                var notas = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaNotasDebitoCreditoViewModel>());
+                comp.ModeloPrincipal.AbrirPantallaCommand.Execute(notas);
+                Dispatcher.UIThread.RunJobs();
+                var abrirNota = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible && Equals(boton.Content, "Registrar nota"));
+                Assert.True(abrirNota.Focus());
+                abrirNota.Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var modalNota = Assert.IsType<CapaDialogo>(ventana.FindControl<CapaDialogo>("PanelFormularioFlotante"));
+                Assert.True(modalNota.IsVisible);
+                comp.ModeloPrincipal.LimpiarNotificacion();
+                notas.RegistrarNotaCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.NotNull(notas.MensajeErrorActual);
+                Assert.True(comp.ModeloPrincipal.HayNotificacionAbierta);
+                Assert.True(comp.ModeloPrincipal.EsNotificacionError);
+                Assert.Contains(notas.MensajeErrorActual, comp.ModeloPrincipal.MensajeNotificacion, StringComparison.Ordinal);
+
+                notas.CerrarFormularioFlotanteCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modalNota.IsVisible);
+                Assert.Same(abrirNota, ventana.FocusManager?.GetFocusedElement());
+
+                var calificacion = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaCalificacionYProvisionesViewModel>());
+                comp.ModeloPrincipal.AbrirPantallaCommand.Execute(calificacion);
+                Dispatcher.UIThread.RunJobs();
+                comp.ModeloPrincipal.LimpiarNotificacion();
+                await calificacion.ConsultarInformeCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(comp.ModeloPrincipal.EsNotificacionError);
+                Assert.Contains("informe", comp.ModeloPrincipal.MensajeNotificacion, StringComparison.OrdinalIgnoreCase);
 
                 var castigoVm = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaCastigoCreditoViewModel>());
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(castigoVm);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Same(castigoVm, comp.ModeloPrincipal.PantallaActiva);
+
+                comp.ModeloPrincipal.LimpiarNotificacion();
+                castigoVm.CastigarCreditoCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(comp.ModeloPrincipal.EsNotificacionError);
+                Assert.False(castigoVm.MostrarConfirmacion);
 
                 castigoVm.CreditoId = Guid.CreateVersion7().ToString("D");
                 castigoVm.ResolucionId = Guid.CreateVersion7().ToString("D");
@@ -807,14 +895,25 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.Equal(["Contabilidad", "Reportes"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
 
+                var navegacion = Assert.Single(ventana.GetLogicalDescendants().OfType<FANavigationView>());
+                Assert.Contains(navegacion.MenuItems.OfType<FANavigationViewItemHeader>(),
+                    h => (string?)h.Content == "Menú principal");
+                var itemInicio = Assert.Single(navegacion.MenuItems.OfType<FANavigationViewItem>(),
+                    i => i.Tag is ElementoMenuLateral elemento && elemento.Titulo == "Inicio");
+                Assert.True(itemInicio.IsSelected);
+                Assert.Same(itemInicio, navegacion.SelectedItem);
+                Assert.Equal("Inicio", AutomationProperties.GetName(itemInicio));
+
                 modelo.AlternarBarraLateralCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(modelo.BarraLateralColapsada);
                 Assert.Equal(64, modelo.AnchoBarraLateral);
+                Assert.False(navegacion.IsPaneOpen);
+                Assert.True(btnInicio.IsEffectivelyVisible);
 
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuMiCuenta = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuMiCuenta"));
-                var flyoutCuenta = Assert.IsType<MenuFlyout>(menuMiCuenta.Flyout);
+                var flyoutCuenta = Assert.IsType<FAMenuFlyout>(menuMiCuenta.Flyout);
                 Assert.Contains("menu-modulo", flyoutCuenta.FlyoutPresenterClasses);
 
                 var btnCerrarSesion = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),
@@ -1071,7 +1170,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 "ConsultarReporteContableBasico" => CrearReporteBasico(cuerpo),
                 "ConsultarOtroReporteContable" => CrearOtroReporte(cuerpo),
                 "ConsultarReporteContable" => CrearReporteComun(vistaPreviaVacia),
-                "ExportarReporte" => CrearFragmentoStreaming(),
+                "ExportarReporte" => CrearFragmentoVistaPrevia(),
                 "EmitirEstadoFinanciero" or "FirmarEstadoFinanciero" or "ReemplazarEstadoFinanciero" =>
                     ContratosGrpcPrueba.Crear(
                         "Reportes.EstadoFinancieroEmitidoRespuesta",
@@ -1342,13 +1441,13 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             return resp;
         }
 
-        private static IMessage CrearFragmentoStreaming()
+        private static IMessage CrearFragmentoVistaPrevia()
         {
             var datos = Encoding.UTF8.GetBytes("%PDF-STREAMING-FASE4");
             var sha = Convert.ToHexStringLower(SHA256.HashData(datos));
             return ContratosGrpcPrueba.Crear(
                 "Comun.FragmentoArchivoReporte",
-                ("nombre_archivo", "reporte-streaming.pdf"),
+                ("nombre_archivo", "reporte-vista previa.pdf"),
                 ("tipo_contenido", "application/pdf"),
                 ("huella_sha256", sha),
                 ("indice", 0),

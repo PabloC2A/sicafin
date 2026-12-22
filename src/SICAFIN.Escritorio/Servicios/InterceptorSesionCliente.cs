@@ -10,20 +10,25 @@ namespace SICAFIN.Escritorio.Servicios;
 ///</summary>
 internal sealed class InterceptorSesionCliente(
     Func<string?> obtenerToken,
-    Action<string> notificarSesionExpirada) : Interceptor
+    Action<string> notificarSesionExpirada,
+    Action<string, long>? notificarDesconexion = null,
+    Func<long>? obtenerRevision = null) : Interceptor
 {
     public override TResponse BlockingUnaryCall<TRequest, TResponse>(
         TRequest request,
         ClientInterceptorContext<TRequest, TResponse> context,
         BlockingUnaryCallContinuation<TRequest, TResponse> continuation)
     {
+        var revision = obtenerRevision?.Invoke() ?? 0;
+        var contexto = ConEncabezadoSesion(context);
+        var token = ObtenerToken(contexto.Options);
         try
         {
-            return continuation(request, ConEncabezadoSesion(context));
+            return continuation(request, contexto);
         }
         catch (RpcException ex)
         {
-            NotificarSiSesionInvalida(ex);
+            NotificarFallo(ex, token, revision);
             throw;
         }
     }
@@ -33,9 +38,11 @@ internal sealed class InterceptorSesionCliente(
         ClientInterceptorContext<TRequest, TResponse> context,
         AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
     {
-        var llamada = continuation(request, ConEncabezadoSesion(context));
+        var revision = obtenerRevision?.Invoke() ?? 0;
+        var contexto = ConEncabezadoSesion(context);
+        var llamada = continuation(request, contexto);
         return new AsyncUnaryCall<TResponse>(
-            ObservarRespuestaAsync(llamada.ResponseAsync),
+            ObservarRespuestaAsync(llamada.ResponseAsync, ObtenerToken(contexto.Options), revision),
             llamada.ResponseHeadersAsync,
             llamada.GetStatus,
             llamada.GetTrailers,
@@ -47,9 +54,12 @@ internal sealed class InterceptorSesionCliente(
         ClientInterceptorContext<TRequest, TResponse> context,
         AsyncServerStreamingCallContinuation<TRequest, TResponse> continuation)
     {
-        var llamada = continuation(request, ConEncabezadoSesion(context));
+        var revision = obtenerRevision?.Invoke() ?? 0;
+        var contexto = ConEncabezadoSesion(context);
+        var llamada = continuation(request, contexto);
+        var token = ObtenerToken(contexto.Options);
         return new AsyncServerStreamingCall<TResponse>(
-            new FlujoLecturaObservado<TResponse>(llamada.ResponseStream, NotificarSiSesionInvalida),
+            new FlujoLecturaObservado<TResponse>(llamada.ResponseStream, ex => NotificarFallo(ex, token, revision)),
             llamada.ResponseHeadersAsync,
             llamada.GetStatus,
             llamada.GetTrailers,
@@ -60,10 +70,12 @@ internal sealed class InterceptorSesionCliente(
         ClientInterceptorContext<TRequest, TResponse> context,
         AsyncClientStreamingCallContinuation<TRequest, TResponse> continuation)
     {
-        var llamada = continuation(ConEncabezadoSesion(context));
+        var revision = obtenerRevision?.Invoke() ?? 0;
+        var contexto = ConEncabezadoSesion(context);
+        var llamada = continuation(contexto);
         return new AsyncClientStreamingCall<TRequest, TResponse>(
             llamada.RequestStream,
-            ObservarRespuestaAsync(llamada.ResponseAsync),
+            ObservarRespuestaAsync(llamada.ResponseAsync, ObtenerToken(contexto.Options), revision),
             llamada.ResponseHeadersAsync,
             llamada.GetStatus,
             llamada.GetTrailers,
@@ -74,17 +86,20 @@ internal sealed class InterceptorSesionCliente(
         ClientInterceptorContext<TRequest, TResponse> context,
         AsyncDuplexStreamingCallContinuation<TRequest, TResponse> continuation)
     {
-        var llamada = continuation(ConEncabezadoSesion(context));
+        var revision = obtenerRevision?.Invoke() ?? 0;
+        var contexto = ConEncabezadoSesion(context);
+        var llamada = continuation(contexto);
+        var token = ObtenerToken(contexto.Options);
         return new AsyncDuplexStreamingCall<TRequest, TResponse>(
             llamada.RequestStream,
-            new FlujoLecturaObservado<TResponse>(llamada.ResponseStream, NotificarSiSesionInvalida),
+            new FlujoLecturaObservado<TResponse>(llamada.ResponseStream, ex => NotificarFallo(ex, token, revision)),
             llamada.ResponseHeadersAsync,
             llamada.GetStatus,
             llamada.GetTrailers,
             llamada.Dispose);
     }
 
-    private async Task<TResponse> ObservarRespuestaAsync<TResponse>(Task<TResponse> tareaRespuesta)
+    private async Task<TResponse> ObservarRespuestaAsync<TResponse>(Task<TResponse> tareaRespuesta, string? token, long revision)
     {
         try
         {
@@ -92,8 +107,20 @@ internal sealed class InterceptorSesionCliente(
         }
         catch (RpcException ex)
         {
-            NotificarSiSesionInvalida(ex);
+            NotificarFallo(ex, token, revision);
             throw;
+        }
+    }
+
+    private static string? ObtenerToken(CallOptions opciones) =>
+        opciones.Headers?.GetValue(CanalServicio.EncabezadoSesion);
+
+    private void NotificarFallo(RpcException ex, string? token, long revision)
+    {
+        NotificarSiSesionInvalida(ex);
+        if (token is not null && CanalServicio.EsFalloDeConexion(ex))
+        {
+            notificarDesconexion?.Invoke(token, revision);
         }
     }
 

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -7,10 +8,17 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaRegistroOrgano"
              x:DataType="pan:PantallaRegistroOrganoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
-      <diseno:EncabezadoPagina
-                               Titulo="Registrar órgano" RutaNavegacion="Inicio › Institución › Gobierno › Registrar órgano"
-                               Subtitulo="Registre un órgano institucional antes de su primera sesión." />
+    <StackPanel Margin="24,12,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Registrar órgano"
+                               RutaNavegacion="Inicio › Institución › Gobierno › Registrar órgano"
+                               Subtitulo="Registre un órgano institucional antes de su primera sesión.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="AbrirRegistroOrgano" Classes="boton-primario"
+                  Content="Registrar órgano" Command="{Binding AbrirFormularioCommand}"
+                  IsEnabled="{Binding PuedeEditar}" AutomationProperties.Name="Registrar órgano" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación de Gobierno en curso" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16">
         <Border Classes="banner-informativo">
           <TextBlock Text="Consulte los órganos registrados antes de dar de alta uno nuevo. Se necesita una fecha operativa abierta."
@@ -23,12 +31,12 @@
                              ComandoLimpiar="{Binding LimpiarOrganosCommand}" />
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="12">
-            <TextBlock Text="Órganos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Órganos registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <tablas:TablaEstandar x:Name="TablaOrganos" AnchoMinimoContenido="820"
                                   IsVisible="{Binding !PaginadorOrganos.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="290,180,160,*" ColumnSpacing="12">
-                  <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="3" Text="INTEGRACIÓN" Classes="encabezado-lista-entidad" />
@@ -42,7 +50,7 @@
                     <DataTemplate x:DataType="pan:FilaOrganoTabla">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="290,180,160,*" ColumnSpacing="12">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding OrganoId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Modalidad}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="3" Text="{Binding Integracion}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Integracion}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
@@ -57,8 +65,8 @@
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
             <StackPanel Spacing="4" IsVisible="{Binding OrganoSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <TextBlock Text="Identificador del órgano seleccionado" Classes="etiqueta-campo" />
-              <SelectableTextBlock x:Name="IdentificadorOrganoSeleccionado" Text="{Binding OrganoSeleccionado.OrganoId}" Classes="entidad-mono" TextWrapping="Wrap" />
+              <TextBlock Text="Referencia del órgano seleccionado" Classes="etiqueta-campo" />
+              <SelectableTextBlock x:Name="IdentificadorOrganoSeleccionado" Text="{Binding OrganoSeleccionado.Referencia}" Classes="entidad-mono" TextWrapping="Wrap" />
             </StackPanel>
             <prim:EstadoVacio Icono="Institucion"
                               Titulo="Sin órganos consultados"
@@ -72,39 +80,6 @@
               </prim:EstadoVacio.IsVisible>
             </prim:EstadoVacio>
           </StackPanel>
-        </Border>
-        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
-          <StackPanel Spacing="16">
-            <TextBlock Text="Datos del órgano" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Tipo de órgano *" Classes="etiqueta-campo" />
-                <ComboBox x:Name="TipoOrgano" ItemsSource="{Binding Tipos}" SelectedItem="{Binding Tipo, Mode=TwoWay}"
-                          PlaceholderText="Seleccione el tipo" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de órgano"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoOrgano}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Modalidad de asamblea *" Classes="etiqueta-campo" />
-                <ComboBox x:Name="ModalidadOrgano" ItemsSource="{Binding Modalidades}" SelectedItem="{Binding Modalidad, Mode=TwoWay}"
-                          PlaceholderText="Seleccione la modalidad" HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad de asamblea"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionModalidadOrgano}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Integración del órgano" Classes="etiqueta-campo" />
-                <CheckBox x:Name="OrganoUnipersonal" Content="Órgano unipersonal"
-                          IsChecked="{Binding EsUnipersonal, Mode=TwoWay}" IsEnabled="{Binding PermiteUnipersonal}" />
-                <TextBlock Text="El órgano de gobierno es colegiado." Classes="ayuda-campo"
-                           TextWrapping="Wrap" IsVisible="{Binding EsTipoGobierno}" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <Button x:Name="GuardarOrgano" Classes="boton-primario" HorizontalAlignment="Right"
-                    Content="Registrar órgano" Command="{Binding RegistrarCommand}" />
-          </StackPanel>
-        </Border>
-        <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-        <Border Classes="resumen-operacion"
-                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </Border>
       </StackPanel>
     </StackPanel>

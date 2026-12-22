@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoGestionIncidenteSeguridad"
+             x:DataType="pan:FormularioGestionIncidenteSeguridad">
+  <dialogos:DialogoFormulario Titulo="{Binding Titulo}"
+                              Subtitulo="{Binding Subtitulo}"
+                              TextoAceptar="{Binding TextoAceptar}"
+                              TipoAceptar="{Binding TipoAceptar}"
+                              ComandoAceptar="{Binding ComandoAceptar}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <Border Classes="resumen-operacion">
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenIncidenteSeleccionado}" />
+        </Border>
+        <Border Classes="resumen-operacion"
+                IsVisible="{Binding Pantalla.ResumenIncidente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenIncidente}" />
+        </Border>
+
+        <StackPanel Spacing="12" IsVisible="{Binding EsContencion}">
+          <form:CampoTexto Etiqueta="Fecha y hora de conocimiento (opcional)"
+                           Texto="{Binding Pantalla.FechaConocimientoContencionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
+                           Marcador="DD/MM/AAAA HH:mm:ssZ" />
+          <form:CampoTexto Etiqueta="Medidas de contención"
+                           Texto="{Binding Pantalla.MedidasContencion}"
+                           Multilinea="True" />
+          <form:CampoTexto Etiqueta="Referencias de evidencias"
+                           Texto="{Binding Pantalla.EvidenciasContencionTexto}"
+                           Ayuda="Separe las referencias con una coma o un salto de línea." />
+        </StackPanel>
+
+        <StackPanel Spacing="12" IsVisible="{Binding EsRiesgoImprobable}">
+          <form:CampoTexto Etiqueta="Justificación de riesgo improbable"
+                           Texto="{Binding Pantalla.JustificacionRiesgo}"
+                           Multilinea="True" />
+        </StackPanel>
+
+        <StackPanel Spacing="12" IsVisible="{Binding EsNotificacion}">
+          <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaDestinatarioConstancia" Text="Destinatario de notificación" Classes="etiqueta-campo" />
+              <ComboBox ItemsSource="{Binding Pantalla.Destinatarios}"
+                        SelectedItem="{Binding Pantalla.Destinatario}"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.LabeledBy="{Binding #EtiquetaDestinatarioConstancia}"
+                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+            </StackPanel>
+            <form:CampoTexto Etiqueta="Fecha y hora de notificación"
+                             Texto="{Binding Pantalla.FechaNotificacionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
+                             Marcador="DD/MM/AAAA HH:mm:ssZ" />
+          </diseno:GrillaCamposAdaptativa>
+        </StackPanel>
+
+        <StackPanel Spacing="12" IsVisible="{Binding EsCierre}">
+          <form:CampoTexto Etiqueta="Medidas correctivas de cierre"
+                           Texto="{Binding Pantalla.MedidasCorrectivasCierre}"
+                           Multilinea="True" />
+          <form:CampoTexto Etiqueta="Referencias de evidencias de cierre"
+                           Texto="{Binding Pantalla.EvidenciasCierreTexto}"
+                           Ayuda="Separe las referencias con una coma o un salto de línea." />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

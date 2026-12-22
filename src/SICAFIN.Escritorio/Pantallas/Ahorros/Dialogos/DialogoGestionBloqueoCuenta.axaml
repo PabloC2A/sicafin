@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoGestionBloqueoCuenta"
+             x:DataType="pan:FormularioGestionBloqueoCuenta">
+  <dialogos:DialogoFormulario Titulo="Gestionar bloqueo de cuenta"
+                              Subtitulo="Revise la medida y adjunte el oficio antes de confirmar."
+                              TextoAceptar="Confirmar gestión"
+                              ComandoAceptar="{Binding Pantalla.EjecutarGestionBloqueoCommand}"
+                              ParametroAceptar="{Binding Accion}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenBloqueoSeleccionado}" />
+        <StackPanel Spacing="4">
+          <TextBlock Text="Número de oficio" Classes="etiqueta-campo" />
+          <TextBox Text="{Binding Pantalla.NumeroActuacion, Mode=TwoWay}" AutomationProperties.Name="Número de oficio" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Monto (USD, opcional)" Classes="etiqueta-campo" />
+          <TextBox Text="{Binding Pantalla.MontoTexto, Mode=TwoWay}" AutomationProperties.Name="Monto opcional" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Política de retención documental" Classes="etiqueta-campo" />
+          <ComboBox ItemsSource="{Binding Pantalla.PoliticasRetencion}" SelectedItem="{Binding Pantalla.PoliticaRetencionSeleccionada, Mode=TwoWay}"
+                    DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}" AutomationProperties.Name="Política de retención" />
+        </StackPanel>
+        <Button Classes="boton-secundario" Content="Adjuntar oficio digital" Command="{Binding Pantalla.ElegirOficioCommand}" />
+        <prim:TextoResumenLinea Text="{Binding Pantalla.NombreOficio}" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

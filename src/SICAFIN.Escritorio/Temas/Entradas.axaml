@@ -11,8 +11,34 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
+  <!-- Prioriza los recursos de entrada sobre los valores de la plantilla de AutoCompleteBox. -->
+  <Style Selector="AutoCompleteBox.buscador-socio /template/ TextBox#PART_TextBox">
+    <Setter Property="Background" Value="{DynamicResource ColorFondoEntrada}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoControl}" />
+  </Style>
+
+  <Style Selector="PathIcon.lupa-busqueda-socio">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+  </Style>
+
   <Style Selector="TextBox[AcceptsReturn=True]">
     <Setter Property="VerticalContentAlignment" Value="Top" />
+  </Style>
+
+  <Style Selector="TextBox[AcceptsReturn=False] /template/ TextPresenter#PART_TextPresenter">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="ComboBox /template/ ContentPresenter#ContentPresenter">
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- DisplayMemberBinding crea un TextBlock; su texto no se centra si el bloque se estira. -->
+  <Style Selector="ComboBox TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">

@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelValidarDescuentoRol"
+             x:DataType="pan:FormularioValidarDescuentoRol">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Validar descuento por rol de pagos"
+                              Subtitulo="Busque al socio, verifique la autorización escrita y valide el tope legal de descuento."
+                              TextoAceptar="Validar descuento"
+                              ComandoAceptar="{Binding Pantalla.ValidarRolPagosCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Socio *" Classes="etiqueta-campo" />
+          <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorSocio}" />
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding Pantalla.ResumenSocio}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Archivo de autorización escrita *" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding Pantalla.ResumenAutorizacionArchivo}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Border>
+        </StackPanel>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Remuneración informada (USD) *" Texto="{Binding Pantalla.RemuneracionTexto}" Marcador="0.00" />
+          <form:CampoTexto Etiqueta="Descuento solicitado (USD) *" Texto="{Binding Pantalla.DescuentoSolicitadoTexto}" Marcador="0.00" />
+        </diseno:GrillaCamposAdaptativa>
+        <SelectableTextBlock Text="{Binding Pantalla.ResumenValidacionRol}" TextWrapping="Wrap"
+                             IsVisible="{Binding Pantalla.ResumenValidacionRol, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

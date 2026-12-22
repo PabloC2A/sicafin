@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Formatos;
 using SICAFIN.Escritorio.Servicios;
@@ -16,31 +17,16 @@ public sealed partial class PantallaSociosViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(
-        nameof(MostrarAltaPersona), nameof(ContenidoAltaPersona), nameof(MostrarPadron), nameof(MostrarFichaSocio),
-        nameof(MostrarPanelTabs), nameof(MostrarVolverALista), nameof(MostrarBotonNuevaPersona),
-        nameof(MostrarMenuOperacionesPadron), nameof(MostrarAccionPadronVacio),
-        nameof(TituloVistaSocios), nameof(RutaVistaSocios), nameof(SubtituloVistaSocios))]
+        nameof(MostrarAltaPersona), nameof(ContenidoAltaPersona), nameof(MostrarPadron), nameof(MostrarBotonNuevaPersona),
+        nameof(MostrarAccionPadronVacio), nameof(TituloVistaSocios), nameof(RutaVistaSocios), nameof(SubtituloVistaSocios))]
     public partial CapturaAltaPersona? AltaPersona { get; private set; }
 
     public bool MostrarAltaPersona => AltaPersona is not null;
-
-    public string TituloVistaSocios => MostrarAltaPersona
-        ? "Registrar persona"
-        : MostrarFichaSocio ? "Ficha del socio o persona" : MostrarOperacionesCiclo ? "Gestión de socios" : "Socios";
-
-    public string RutaVistaSocios => MostrarAltaPersona
-        ? "Inicio › Institución › Socios › Registrar"
-        : MostrarFichaSocio
-            ? "Inicio › Institución › Socios › Ficha"
-            : MostrarOperacionesCiclo ? "Inicio › Institución › Socios › Operaciones" : "Inicio › Institución › Socios › Padrón";
-
+    public string TituloVistaSocios => MostrarAltaPersona ? "Registrar persona" : "Socios";
+    public string RutaVistaSocios => MostrarAltaPersona ? "Inicio › Institución › Socios › Registrar" : "Inicio › Institución › Socios › Padrón";
     public string SubtituloVistaSocios => MostrarAltaPersona
         ? "Complete los datos de identificación, actividad, dirección y contacto."
-        : MostrarFichaSocio
-            ? "Información integral, direcciones, contactos y ciclo de vida del socio."
-            : MostrarOperacionesCiclo
-                ? "Registre admisiones, bajas o liquidaciones directamente sobre el módulo."
-                : "Busca por nombre, documento o número de socio y abre la ficha completa.";
+        : "Busque por nombre, documento o número de socio y abra su ficha.";
 
     /// <summary>Abre el editor con el mismo propietario de captura solo cuando hay un borrador.</summary>
     public PantallaSociosViewModel? ContenidoAltaPersona => MostrarAltaPersona ? this : null;
@@ -64,17 +50,19 @@ public sealed partial class PantallaSociosViewModel
     [RelayCommand]
     private void NuevaPersona()
     {
-        if (!PuedeEditar || MostrarAltaPersona)
+        if (!PuedeEditar || !PuedeGestionarPersona || MostrarAltaPersona)
         {
             return;
         }
 
+        var documentoBuscado = BusquedaPadron.Trim();
+        var tipoSugerido = EsDocumentoExacto(documentoBuscado, out var tipo)
+            ? TiposIdentificacion.FirstOrDefault(opcion => opcion.Codigo == tipo) : null;
         var alta = new CapturaAltaPersona
         {
-            Documento = TipoIdentificacion,
+            Documento = tipoSugerido ?? TipoIdentificacion,
         };
-        alta.Datos.Identificacion = Identificacion.Trim();
-        MostrarOperacionesCiclo = false;
+        alta.Datos.Identificacion = tipoSugerido is null ? Identificacion.Trim() : documentoBuscado;
         Mensaje = null;
         AltaPersona = alta;
         ParroquiaAltaSeleccionada = !string.IsNullOrWhiteSpace(alta.Direccion.ParroquiaId)
@@ -96,7 +84,7 @@ public sealed partial class PantallaSociosViewModel
     [RelayCommand]
     private async Task GuardarPersonaAsync(CancellationToken ct)
     {
-        if (!PuedeEditar || AltaPersona is not { } captura || PrepararRegistro(captura) is not { } solicitud)
+        if (!PuedeEditar || !PuedeGestionarPersona || AltaPersona is not { } captura || PrepararRegistro(captura) is not { } solicitud)
         {
             return;
         }
@@ -104,6 +92,7 @@ public sealed partial class PantallaSociosViewModel
         var busqueda = new Busca(solicitud.TipoIdentificacion, solicitud.Identificacion);
         var generacion = _generacion;
         var duplicada = false;
+        PersonaResumen? registrada = null;
         await EjecutarEscrituraAsync(
             "D3.RegistrarPersona",
             async (id, token) =>
@@ -121,7 +110,7 @@ public sealed partial class PantallaSociosViewModel
             },
             respuesta =>
             {
-                MostrarFichaDelAlta(busqueda, respuesta.Persona);
+                registrada = respuesta.Persona;
                 PublicarAviso(TipoNotificacion.Exito, "Persona registrada. Puede revisar o actualizar sus contactos.");
             },
             ct, () => _altaPendiente = busqueda);
@@ -129,6 +118,11 @@ public sealed partial class PantallaSociosViewModel
         if (Canal.ComandoPendienteId is null)
         {
             _altaPendiente = null;
+        }
+
+        if (registrada is not null && generacion == _generacion)
+        {
+            await MostrarFichaDelAltaAsync(busqueda, registrada);
         }
 
         if (duplicada && generacion == _generacion && ReferenceEquals(AltaPersona, captura))
@@ -158,18 +152,20 @@ public sealed partial class PantallaSociosViewModel
         await ConsultarAsync(busqueda, generacion, ct);
         if (generacion == _generacion && Persona is { } persona && _busquedaActual == busqueda)
         {
-            MostrarFichaDelAlta(busqueda, persona);
+            await MostrarFichaDelAltaAsync(busqueda, persona);
         }
     }
 
-    private void MostrarFichaDelAlta(Busca busqueda, PersonaResumen persona)
+    private Task MostrarFichaDelAltaAsync(Busca busqueda, PersonaResumen persona)
     {
         AltaPersona = null;
         TipoIdentificacion = TiposIdentificacion.First(t => t.Codigo == busqueda.Tipo);
         Identificacion = busqueda.Numero;
-        NuevoContacto();
         Persona = persona;
         _busquedaActual = busqueda;
+        var nombre = string.IsNullOrWhiteSpace(persona.RazonSocial) ? $"{persona.Nombres} {persona.Apellidos}".Trim() : persona.RazonSocial;
+        return NavegarAsync(DestinoSocios.Ficha, new OpcionBusquedaSocio(persona.PersonaId, persona.SocioId,
+            persona.NumeroSocio, busqueda.Tipo, busqueda.Numero, nombre, persona.EstadoSocio));
     }
 
     private RegistrarPersonaSolicitud? PrepararRegistro(CapturaAltaPersona captura)

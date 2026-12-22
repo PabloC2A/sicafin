@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -6,8 +7,10 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FluentAvalonia.UI.Controls;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Primitivos;
@@ -20,6 +23,36 @@ namespace SICAFIN.Pruebas.Nucleo;
 [Trait("Historia", "U-00")]
 public sealed partial class ControlesBasePruebas
 {
+    [Fact]
+    public Task EntradaDeUnaLinea_CentraElValorPrecargadoYRespetaMultilinea() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var entrada = new TextBox { Text = "Valor cargado", Height = 54 };
+            var multilinea = new TextBox { Text = "Primera línea", AcceptsReturn = true, Height = 74 };
+            var combo = new ComboBox { Height = 54, Items = { "Selección" } };
+            combo.SelectedIndex = 0;
+            var contenido = new StackPanel { Children = { entrada, combo, multilinea } };
+            var ventana = new Window { Content = contenido, Width = 420, Height = 230 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+                var presentador = Assert.Single(entrada.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>());
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, presentador.VerticalAlignment);
+                var elegido = Assert.Single(combo.GetVisualDescendants().OfType<TextBlock>(), bloque => bloque.Text == "Selección");
+                var posicion = elegido.TranslatePoint(default, combo);
+                Assert.NotNull(posicion);
+                Assert.InRange(posicion.Value.Y + (elegido.Bounds.Height / 2), (combo.Bounds.Height / 2) - 4, (combo.Bounds.Height / 2) + 4);
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Top, multilinea.VerticalContentAlignment);
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]
     public Task IconosSicafin_ProveeGeometriaValidaParaCadaIconoRegistrado() =>
@@ -232,14 +265,17 @@ public sealed partial class ControlesBasePruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
 
-                var ruta = Assert.IsType<WrapPanel>(encabezado.FindControl<WrapPanel>("EnlacesRuta"));
-                var enlaces = ruta.Children.OfType<Button>().ToArray();
-                Assert.Equal(2, enlaces.Length);
-                Assert.Equal("Inicio", enlaces[0].Content);
-                Assert.Equal("Socios", enlaces[1].Content);
-                Assert.Contains(ruta.Children.OfType<TextBlock>(), t => t.Text == "Personas");
+                var ruta = Assert.IsType<FABreadcrumbBar>(encabezado.FindControl<FABreadcrumbBar>("EnlacesRuta"));
+                Assert.Equal(["Inicio", "Socios", "Personas"],
+                    Assert.IsAssignableFrom<IEnumerable<string>>(ruta.ItemsSource));
+                Assert.False(ruta.IsLastItemClickEnabled);
 
-                enlaces[1].Command!.Execute(enlaces[1].CommandParameter);
+                var itemSocios = Assert.Single(ruta.GetVisualDescendants().OfType<FABreadcrumbBarItem>(),
+                    item => item.IsEffectivelyVisible && Equals(item.Content, "Socios"));
+                var enlaceSocios = Assert.Single(itemSocios.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible);
+                enlaceSocios.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Socios", segmentoPulsado);
 
                 var botonPrimario = Assert.IsType<Button>(encabezado.FindControl<Button>("BotonPrimario"));
@@ -306,10 +342,10 @@ public sealed partial class ControlesBasePruebas
         {
             var modelo = new ModeloFiltroPrueba();
             var campo = new CampoBusqueda();
-            campo.Bind(CampoBusqueda.TextoBusquedaProperty, new Binding(nameof(ModeloFiltroPrueba.FiltroCampo)));
+            campo.Bind(CampoBusqueda.TextoBusquedaProperty, new ReflectionBinding(nameof(ModeloFiltroPrueba.FiltroCampo)));
 
             var barra = new BarraFiltros();
-            barra.Bind(BarraFiltros.TextoBusquedaProperty, new Binding(nameof(ModeloFiltroPrueba.FiltroBarra)));
+            barra.Bind(BarraFiltros.TextoBusquedaProperty, new ReflectionBinding(nameof(ModeloFiltroPrueba.FiltroBarra)));
 
             var contenedor = new StackPanel
             {
@@ -408,6 +444,53 @@ public sealed partial class ControlesBasePruebas
 
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]
+    public Task EncabezadoPagina_MuestraRecargarSoloConComandoYRespetaEstadoOcupado() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var ejecuciones = 0;
+            var encabezado = new EncabezadoPagina
+            {
+                Titulo = "Actualizar datos",
+                ComandoRuta = new RelayCommand<string?>(_ => { }),
+            };
+            var ventana = new Window { Width = 960, Height = 260, Content = encabezado };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var boton = Assert.IsType<Button>(encabezado.FindControl<Button>("BotonRecargarPagina"));
+                Assert.False(boton.IsVisible);
+                Assert.Null(boton.Command);
+
+                var comando = new RelayCommand(() => ejecuciones++);
+                encabezado.ComandoRecargar = comando;
+                encabezado.EstaRecargando = true;
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(boton.IsVisible);
+                Assert.Same(comando, boton.Command);
+                Assert.False(boton.IsEffectivelyEnabled);
+                Assert.Equal("Actualizar datos", AutomationProperties.GetName(boton));
+                Assert.Equal("Actualizar datos", ToolTip.GetTip(boton));
+
+                encabezado.EstaRecargando = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(boton.IsEffectivelyEnabled);
+
+                boton.Command!.Execute(null);
+                Assert.Equal(1, ejecuciones);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
     public Task EncabezadoPagina_OcultaBotonesSinComandoYSeAdaptaAAnchoCompacto() =>
         SesionAvalonia.Ejecutar(() =>
         {
@@ -433,7 +516,7 @@ public sealed partial class ControlesBasePruebas
                 var secundario = Assert.IsType<Button>(encabezado.FindControl<Button>("BotonSecundario"));
                 var adicionales = Assert.IsType<ContentControl>(encabezado.FindControl<ContentControl>("ContenedorAccionesAdicionales"));
                 var disposicion = Assert.IsType<Grid>(encabezado.FindControl<Grid>("DisposicionEncabezado"));
-                var ruta = Assert.IsType<WrapPanel>(encabezado.FindControl<WrapPanel>("EnlacesRuta"));
+                var ruta = Assert.IsType<FABreadcrumbBar>(encabezado.FindControl<FABreadcrumbBar>("EnlacesRuta"));
 
                 Assert.False(primario.IsVisible);
                 Assert.False(secundario.IsVisible);
@@ -441,10 +524,10 @@ public sealed partial class ControlesBasePruebas
                 Assert.Single(disposicion.ColumnDefinitions);
                 Assert.Equal(2, disposicion.RowDefinitions.Count);
 
-                var enlaceInicial = ruta.Children.OfType<Button>().First();
+                var segmentosIniciales = ruta.ItemsSource;
                 encabezado.Subtitulo = "Subtítulo actualizado";
                 Dispatcher.UIThread.RunJobs();
-                Assert.Same(enlaceInicial, ruta.Children.OfType<Button>().First());
+                Assert.Same(segmentosIniciales, ruta.ItemsSource);
             }
             finally
             {

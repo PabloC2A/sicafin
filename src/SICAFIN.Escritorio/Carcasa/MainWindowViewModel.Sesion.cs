@@ -52,7 +52,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        VolverAlAcceso("Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.");
+        VolverAlAcceso(null, (TipoNotificacion.Error, "Sesión finalizada", "Su sesión expiró o dejó de ser válida; inicie sesión nuevamente."));
     }
 
     [RelayCommand]
@@ -60,7 +60,7 @@ public sealed partial class MainWindowViewModel
     {
         if (RequiereCuentaDeCaptura)
         {
-            VolverAlAcceso("Inicie sesión con la cuenta que inició la operación pendiente.");
+            VolverAlAcceso(null, (TipoNotificacion.Error, "Verificación pendiente", "Inicie sesión con la cuenta que inició la operación pendiente."));
         }
     }
 
@@ -92,6 +92,17 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        if (MostrarDialogoConexion)
+        {
+            _revisionConexion++;
+            ReintentarConexionCommand.Cancel();
+            if (_canal?.HayComandoEscrituraSinResolver == true)
+            {
+                MensajeConexion = "Hay una operación de escritura sin resolver. Verifique su resultado antes de cerrar sesión.";
+                return;
+            }
+        }
+
         if (_canal is not null)
         {
             try
@@ -105,7 +116,7 @@ public sealed partial class MainWindowViewModel
             }
             catch (Exception ex) when (ex is RpcException or OperationCanceledException or ObjectDisposedException)
             {
-                Trace.TraceWarning("No se pudo confirmar el cierre de sesión en el servidor; se cierra localmente: {0}", ex.Message);
+                Trace.TraceWarning("No se pudo confirmar el cierre de sesión en el servidor; se cierra localmente: {0}", ex.GetType().Name);
             }
         }
 
@@ -129,6 +140,8 @@ public sealed partial class MainWindowViewModel
             SeccionAbierta = null;
             MostrarModalApariencia = false;
             EstaAutenticado = false;
+            MostrarDialogoConexion = false;
+            _revisionConexion++;
             UsuarioAutenticado = null;
             LimpiarNotificacion();
             Pantallas = _pantallaLogin is not null ? [_pantallaLogin] : [];
@@ -166,7 +179,7 @@ public sealed partial class MainWindowViewModel
             UsuarioAutenticado = contexto.NombreUsuario;
             MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
             Pantallas = pantallasAutorizadas;
-            PantallaActiva = pantallasAutorizadas.FirstOrDefault();
+            PantallaActiva = pantallasAutorizadas.FirstOrDefault(p => p is not PantallaBajaSocioViewModel);
             if (pantallasAutorizadas.Length > 0)
             {
                 AbrirSeccion("Inicio");

@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoProductoAportacion"
+             x:DataType="pan:FormularioProductoAportacion">
+  <dialogos:DialogoFormulario Titulo="Definir producto de aportación"
+      TextoAceptar="Guardar" ComandoAceptar="{Binding Pantalla.DefinirProductoAportacionCommand}"
+      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+      MensajeError="{Binding Pantalla.MensajeErrorActual}"
+      Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+              <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+                <TextBlock Text="Definir producto de aportación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Código *" Texto="{Binding Pantalla.CodigoProductoAportacion}" />
+                  <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding Pantalla.NombreProductoAportacion}" />
+                  <form:CampoTexto Etiqueta="Valor nominal (USD) *" Texto="{Binding Pantalla.ValorNominalTexto}" />
+                  <form:CampoTexto Etiqueta="Aporte periódico (USD)" Texto="{Binding Pantalla.AportePeriodicoTexto}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Periodicidad" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Pantalla.Periodicidades}" SelectedItem="{Binding Pantalla.PeriodicidadAportacion}"
+                              HorizontalAlignment="Stretch" AutomationProperties.Name="Periodicidad aportación" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+              </StackPanel>
+
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

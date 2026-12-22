@@ -9,9 +9,11 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
+using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
+using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Navegacion;
@@ -71,9 +73,9 @@ public sealed class NormativaEscritorioPruebas
                 CambiarTexto("SaldoMinimoAhorro", "5.01");
                 CambiarTexto("TasaInicialAhorro", "4,01234");
                 var resolucion = transporte.ResolucionCatalogoId;
-                var selectorResolucion = Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "ResolucionProductoAhorro");
+                var selectorResolucion = Assert.Single(ventana.GetVisualDescendants().OfType<SelectorBuscable>(), c => c.Name == "ResolucionProductoAhorro");
                 Assert.NotEmpty(pantalla.ResolucionesDisponibles);
-                selectorResolucion.SelectedIndex = 0;
+                selectorResolucion.ElementoSeleccionado = pantalla.ResolucionesDisponibles[0];
                 Assert.Single(ventana.GetVisualDescendants().OfType<CampoFecha>(), f => f.Name == "VigenciaProductoAhorro")
                     .SelectedDate = new DateTime(2026, 11, 28);
                 var guardar = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "GuardarProductoAhorro");
@@ -136,7 +138,11 @@ public sealed class NormativaEscritorioPruebas
             await ConVistaAsync(composicion, pantalla, async ventana =>
             {
                 Assert.Single(ventana.GetVisualDescendants().OfType<PantallaNormativa>());
-                var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarAhorro");
+                var encabezado = Assert.Single(ventana.GetVisualDescendants().OfType<EncabezadoPagina>());
+                var boton = encabezado.FindControl<Button>("BotonRecargarPagina");
+                Assert.NotNull(boton);
+                Assert.True(boton.IsVisible);
+                Assert.Same(pantalla.ConsultarCommand, boton.Command);
                 var filtro = Assert.Single(ventana.GetVisualDescendants().OfType<CheckBox>(), c => c.Name == "SoloActivos");
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
 
@@ -146,8 +152,8 @@ public sealed class NormativaEscritorioPruebas
                 Assert.True(paginacion.IsEffectivelyVisible);
                 Assert.Contains("Ahorro a la vista", Textos(ventana));
                 Assert.Contains("Activo", Textos(ventana));
-                Assert.Contains("USD 15,00", Textos(ventana));
-                Assert.Contains("USD 5,01", Textos(ventana));
+                Assert.Contains("$ 15.00", Textos(ventana));
+                Assert.Contains("$ 5.01", Textos(ventana));
                 Assert.Contains("4,0123 % · 28/11/2026 a 31/12/2026", Textos(ventana));
 
                 filtro.IsChecked = true;
@@ -200,7 +206,7 @@ public sealed class NormativaEscritorioPruebas
             {
                 T Visible<T>(string nombre) where T : Control => Assert.Single(
                     ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre && c.IsEffectivelyVisible);
-                await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarAhorro").Command).ExecuteAsync(null);
+                await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("BotonRecargarPagina").Command).ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var botonAccion = Visible<Button>(accion + "Ahorro");
                 var etiquetaAccion = accion == "FijarTasa" ? "Fijar tasa" : accion;
@@ -214,7 +220,7 @@ public sealed class NormativaEscritorioPruebas
                 Assert.Equal(drawer, Visible<CapaDialogo>("SuperficieAccionAhorro").Lateral);
                 Assert.False(Visible<Button>("MenuAdministracion").IsEffectivelyEnabled);
                 var resolucion = transporte.ResolucionCatalogoId;
-                Visible<ComboBox>("ResolucionAccionAhorro").SelectedIndex = 0;
+                Visible<SelectorBuscable>("ResolucionAccionAhorro").ElementoSeleccionado = pantalla.ResolucionesDisponibles[0];
                 var aceptar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConfirmarAccionAhorro").Command);
                 if (drawer)
                 {
@@ -315,11 +321,10 @@ public sealed class NormativaEscritorioPruebas
             await ConVistaAsync(composicion, pantalla, async ventana =>
             {
                 var admin = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "MenuAdministracion");
-                var flyout = Assert.IsType<MenuFlyout>(admin.Flyout);
-                var grupo = Assert.Single(flyout.Items.OfType<MenuItem>(), item =>
-                    item.Header is SICAFIN.Escritorio.Controles.Primitivos.EtiquetaIcono { Texto: "Productos" });
-                Assert.Empty(grupo.Items);
+                var flyout = Assert.IsType<FAMenuFlyout>(admin.Flyout);
+                var grupo = Assert.Single(flyout.Items.OfType<FAMenuFlyoutItem>(), item => item.Text == "Productos");
                 Assert.Equal("Productos", grupo.CommandParameter);
+                Assert.DoesNotContain(flyout.Items.OfType<FAMenuFlyoutSubItem>(), item => item.Text == "Productos");
                 await pantalla.ConsultarCommand.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var paginador = pantalla.PaginadorProductos;

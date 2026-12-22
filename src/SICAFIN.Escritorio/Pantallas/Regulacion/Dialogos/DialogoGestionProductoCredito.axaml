@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoGestionProductoCredito"
+             x:DataType="pan:FormularioGestionProductoCredito">
+  <dialogos:DialogoFormulario Classes.formulario-lateral="{Binding EsActivar}"
+                              Titulo="{Binding Titulo}"
+                              Subtitulo="{Binding Subtitulo}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}"
+                              MostrarBotonAceptar="False">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <Border Classes="banner-informativo">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Pantalla.ProductoFilaSeleccionado.Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <WrapPanel ItemSpacing="12">
+              <TextBlock Text="{Binding Pantalla.ProductoFilaSeleccionado.Codigo}" Classes="texto-secundario" />
+              <TextBlock Text="{Binding Pantalla.ProductoFilaSeleccionado.Estado}" Classes="texto-secundario" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="banner-advertencia" IsVisible="{Binding EsRetirar}">
+          <TextBlock Text="Al confirmar, el producto quedará retirado definitivamente. Esta acción no se puede revertir desde la pantalla."
+                     TextWrapping="Wrap" />
+        </Border>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
+          <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                 ElementoSeleccionado="{Binding Pantalla.GestionResolucionSeleccionada, Mode=TwoWay}"
+                                 MarcadorPosicion="Seleccione o busque una resolución"
+                                 AutomationProperties.Name="Resolución aprobatoria de gestión" />
+        </StackPanel>
+        <StackPanel Spacing="4" IsVisible="{Binding EsRetirar}">
+          <TextBlock Text="Vigente hasta retiro (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+          <form:CampoFecha SelectedDate="{Binding Pantalla.FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                           AutomationProperties.Name="Vigente hasta retiro" />
+        </StackPanel>
+        <StackPanel Spacing="12" IsVisible="{Binding EsActivar}">
+          <TextBlock Text="Evaluación de riesgo (SEPS-2025-0174)" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Nivel de riesgo" Classes="etiqueta-campo" />
+              <ComboBox ItemsSource="{Binding Pantalla.NivelesRiesgo}"
+                        SelectedItem="{Binding Pantalla.RiesgoSeleccionado}"
+                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaProductosCreditoViewModel+OpcionCodigo}"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Nivel de riesgo" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fecha de evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEvaluacionRiesgo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Fecha evaluación" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+          <form:CampoTexto Etiqueta="Riesgos identificados" Texto="{Binding Pantalla.RiesgosIdentificados}" Multilinea="True" />
+          <form:CampoTexto Etiqueta="Controles propuestos" Texto="{Binding Pantalla.ControlesRiesgo}" Multilinea="True" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Classes="boton-primario" Content="Activar producto"
+                Command="{Binding Pantalla.ActivarProductoCommand}"
+                IsVisible="{Binding EsActivar}"
+                IsEnabled="{Binding Pantalla.PermiteActivarSeleccion}" />
+        <Button Classes="boton-primario" Content="Suspender producto"
+                Command="{Binding Pantalla.SolicitarSuspensionCommand}"
+                IsVisible="{Binding EsSuspender}"
+                IsEnabled="{Binding Pantalla.PermiteSuspenderSeleccion}" />
+        <Button Classes="boton-precaucion" Content="Retirar producto"
+                Command="{Binding Pantalla.SolicitarRetiroCommand}"
+                IsVisible="{Binding EsRetirar}"
+                IsEnabled="{Binding Pantalla.PermiteRetirarSeleccion}" />
+      </WrapPanel>
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

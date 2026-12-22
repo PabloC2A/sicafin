@@ -1,4 +1,4 @@
-using SICAFIN.Dominio.Fondos;
+﻿using SICAFIN.Dominio.Fondos;
 
 namespace SICAFIN.Aplicacion.Puertos.Fondos;
 

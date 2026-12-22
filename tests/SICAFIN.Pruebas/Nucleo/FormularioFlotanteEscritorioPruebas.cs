@@ -138,7 +138,7 @@ public sealed class FormularioFlotanteEscritorioPruebas
         Assert.Equal(esperado, ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(entrada));
 
     [Fact]
-    public Task OficialCredito_ExponeMenuCreditosYCuatroPantallasEnInstitucion() =>
+    public Task OficialCredito_ExponeMenuCreditosYCincoPantallasEnInstitucion() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using var comp = new Composicion(new TransportePruebasFlotantes());
@@ -150,6 +150,7 @@ public sealed class FormularioFlotanteEscritorioPruebas
             var pantallasCreditos = comp.ModeloPrincipal.ObtenerAccesosSeccion("Créditos");
             Assert.Equal(
                 [
+                    "Listado de créditos",
                     "Solicitud y expediente",
                     "Comité, concesión y desembolso",
                     "Garantías y garantes",

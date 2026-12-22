@@ -10,19 +10,19 @@ public sealed class GrupoCajaPruebas
     [Fact]
     public void RequisitosSeleccionaSoloCargoYVigenciaDelGrupo()
     {
-        var grupo = Guid.NewGuid();
+        var grupo = Guid.CreateVersion7();
         var fecha = new DateOnly(2026, 1, 1);
-        var vigente = new RequisitoCargo(Guid.NewGuid(), grupo, "VOCAL", "SER_SOCIO", fecha, fecha);
-        var otroGrupo = new RequisitoCargo(Guid.NewGuid(), Guid.NewGuid(), "VOCAL", "SER_SOCIO", fecha, null);
-        var otroCargo = new RequisitoCargo(Guid.NewGuid(), grupo, "REPRESENTANTE_LEGAL", "SER_SOCIO", fecha, null);
-        var vencido = new RequisitoCargo(Guid.NewGuid(), grupo, "VOCAL", "SER_SOCIO", fecha.AddDays(-2), fecha.AddDays(-1));
-        var caja = GrupoCaja.Crear(grupo, "G1", new Dinero(0), new Dinero(100), 3, 3, Guid.NewGuid(), [vigente, otroGrupo, otroCargo, vencido]).Valor;
+        var vigente = new RequisitoCargo(Guid.CreateVersion7(), grupo, "VOCAL", "SER_SOCIO", fecha, fecha);
+        var otroGrupo = new RequisitoCargo(Guid.CreateVersion7(), Guid.CreateVersion7(), "VOCAL", "SER_SOCIO", fecha, null);
+        var otroCargo = new RequisitoCargo(Guid.CreateVersion7(), grupo, "REPRESENTANTE_LEGAL", "SER_SOCIO", fecha, null);
+        var vencido = new RequisitoCargo(Guid.CreateVersion7(), grupo, "VOCAL", "SER_SOCIO", fecha.AddDays(-2), fecha.AddDays(-1));
+        var caja = GrupoCaja.Crear(grupo, "G1", new Dinero(0), new Dinero(100), 3, 3, Guid.CreateVersion7(), [vigente, otroGrupo, otroCargo, vencido]).Valor;
         Assert.Equal([vigente], caja.Requisitos("VOCAL", fecha));
     }
     [Fact]
     public void RechazaRangoDeActivosInvertido()
     {
-        var resultado = GrupoCaja.Crear(Guid.NewGuid(), "G1", new Dinero(100), new Dinero(99), 3, 3, Guid.NewGuid(), []);
+        var resultado = GrupoCaja.Crear(Guid.CreateVersion7(), "G1", new Dinero(100), new Dinero(99), 3, 3, Guid.CreateVersion7(), []);
         Assert.True(resultado.EsFallo);
     }
 

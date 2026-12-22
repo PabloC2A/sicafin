@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
@@ -12,6 +13,7 @@ using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
+using static SICAFIN.Pruebas.Comun.MenuFluentPrueba;
 
 namespace SICAFIN.Pruebas.PrevencionLavado;
 
@@ -36,7 +38,10 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         typeof(PantallaProductosCreditoViewModel),
         typeof(PantallaCanalesPagoViewModel),
         typeof(PantallaManualCreditoViewModel),
-        typeof(PantallaParametrosYFeriadosViewModel),
+        typeof(PantallaParametrosInstitucionalesViewModel),
+        typeof(PantallaParametrosNormativosViewModel),
+        typeof(PantallaTasasAlivioRequisitosViewModel),
+        typeof(PantallaCalendarioFeriadosViewModel),
         typeof(PantallaPoliticasRiesgoViewModel),
         typeof(PantallaNormasYAlertasViewModel),
         typeof(PantallaDivisionTerritorialViewModel),
@@ -109,7 +114,10 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 Assert.Contains(pantallas, p => p is PantallaProductosCreditoViewModel);
                 Assert.Contains(pantallas, p => p is PantallaCanalesPagoViewModel { SoloLectura: false, PuedeEscribir: true });
                 Assert.Contains(pantallas, p => p is PantallaManualCreditoViewModel);
-                Assert.Contains(pantallas, p => p is PantallaParametrosYFeriadosViewModel { SoloLectura: false, PuedeEscribir: true });
+                Assert.Contains(pantallas, p => p is PantallaParametrosInstitucionalesViewModel { SoloLectura: false, PuedeEscribir: true });
+                Assert.Contains(pantallas, p => p is PantallaParametrosNormativosViewModel { SoloLectura: false, PuedeEscribir: true });
+                Assert.Contains(pantallas, p => p is PantallaTasasAlivioRequisitosViewModel { SoloLectura: false, PuedeEscribir: true });
+                Assert.Contains(pantallas, p => p is PantallaCalendarioFeriadosViewModel { SoloLectura: false, PuedeEscribir: true });
                 Assert.Contains(pantallas, p => p is PantallaPoliticasRiesgoViewModel);
                 Assert.Contains(pantallas, p => p is PantallaNormasYAlertasViewModel);
                 Assert.DoesNotContain(pantallas, p => p is PantallaAuditoriasYHallazgosViewModel);
@@ -141,7 +149,10 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 Assert.Contains(pantallas, p => p is PantallaOficialYPlanPrevencionViewModel { SoloLectura: true, PuedeEscribir: false });
                 Assert.Contains(pantallas, p => p is PantallaIncidentesSeguridadViewModel { SoloLectura: true, PuedeEscribir: false });
                 Assert.Contains(pantallas, p => p is PantallaCanalesPagoViewModel { SoloLectura: true, PuedeEscribir: false });
-                Assert.Contains(pantallas, p => p is PantallaParametrosYFeriadosViewModel { SoloLectura: true, PuedeEscribir: false });
+                Assert.Contains(pantallas, p => p is PantallaParametrosInstitucionalesViewModel { SoloLectura: true, PuedeEscribir: false });
+                Assert.Contains(pantallas, p => p is PantallaParametrosNormativosViewModel { SoloLectura: true, PuedeEscribir: false });
+                Assert.Contains(pantallas, p => p is PantallaTasasAlivioRequisitosViewModel { SoloLectura: true, PuedeEscribir: false });
+                Assert.Contains(pantallas, p => p is PantallaCalendarioFeriadosViewModel { SoloLectura: true, PuedeEscribir: false });
 
                 Assert.DoesNotContain(pantallas, p => p is PantallaDignatariosYRequisitosViewModel);
                 Assert.DoesNotContain(pantallas, p => p is PantallaMultasSociosViewModel);
@@ -333,6 +344,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 derechos.ExpSolicitudDerechoId = id;
                 derechos.FormatoExportacion = derechos.FormatosPortabilidad[0];
                 await derechos.ExportarPortabilidadCommand.ExecuteAsync(null);
+                await ConfirmarAsync();
                 await derechos.GuardarExportacionCommand.ExecuteAsync(null);
 
                 // 9. D13 Incidentes de seguridad (6 RPCs)
@@ -390,16 +402,19 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
                 // 16. D12 Manual de crédito (2 RPCs)
                 var manual = Pant<PantallaManualCreditoViewModel>(comp);
-                ConectarArchivo(manual, () => { });
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(manual);
                 await manual.ConsultarManualCommand.ExecuteAsync(null);
-                manual.ResolucionAprobacionId = id;
+                manual.AbrirVersionarManualCommand.Execute(null);
+                ConectarArchivo(manual, () => { });
+                var resolucionManual = new SICAFIN.Escritorio.Servicios.OpcionResolucionOrganoCatalogo(id, "Resolución de prueba");
+                manual.ResolucionesDisponibles.Add(resolucionManual);
+                manual.ResolucionAprobacionSeleccionada = resolucionManual;
                 manual.VigenteDesde = "2026-01-01";
                 await manual.ElegirArchivoManualCommand.ExecuteAsync(null);
                 await manual.VersionarManualCommand.ExecuteAsync(null);
 
                 // 17. D12 Parámetros y feriados (9 RPCs)
-                var param = Pant<PantallaParametrosYFeriadosViewModel>(comp);
+                var param = Pant<PantallaParametrosNormativosViewModel>(comp);
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(param);
                 await param.ConsultarParametrosCommand.ExecuteAsync(null);
                 param.CodigoParametro = "TOPE_EFECTIVO";
@@ -430,6 +445,8 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 param.FeriadoNombre = "Primer Grito";
                 param.FeriadoDesde = "2026-01-01";
                 await param.RegistrarFeriadoCommand.ExecuteAsync(null);
+                await param.ConsultarFeriadosCommand.ExecuteAsync(null);
+                param.TablaFeriados.Seleccionada = Assert.Single(param.TablaFeriados.Paginador.Elementos);
                 param.FechaCierreAnterior = "2026-08-09";
                 await param.CorregirFeriadoCommand.ExecuteAsync(null);
                 param.BajaFeriadoHasta = "2026-12-31";
@@ -464,7 +481,9 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 await ConfirmarAsync();
                 await normas.ConsultarAlertasCommand.ExecuteAsync(null);
                 normas.AlertaCumplimientoId = id;
-                normas.ResponsableId = id;
+                var responsable = new SICAFIN.Escritorio.Servicios.OpcionUsuarioCatalogo(id, "Responsable de prueba");
+                normas.UsuariosDisponibles.Add(responsable);
+                normas.ResponsableSeleccionado = responsable;
                 normas.AccionCorrectiva = "Ajuste de límite";
                 await normas.GestionarAlertaCommand.ExecuteAsync(null);
                 normas.JustificacionCierre = "Umbral corregido";
@@ -594,13 +613,14 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuInstitucion = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuInstitucion"));
-                var grupos = Assert.IsType<MenuFlyout>(menuInstitucion.Flyout).Items.OfType<MenuItem>().ToArray();
+                var grupos = Elementos(Assert.IsType<FAMenuFlyout>(menuInstitucion.Flyout).Items);
                 Assert.Equal(
                     ["Gobierno", "Cumplimiento", "Privacidad y seguridad"],
-                    grupos.Select(g => Assert.IsType<EtiquetaIcono>(g.Header).Texto));
+                    grupos.Select(TextoMenu));
 
-                var verCumplimiento = Assert.Single(grupos[1].Items.OfType<MenuItem>(),
-                    item => item.Header is EtiquetaIcono { Texto: "Ver Cumplimiento" });
+                var verCumplimiento = Assert.Single(
+                    Assert.IsType<FAMenuFlyoutSubItem>(grupos[1]).Items.OfType<FAMenuFlyoutItem>(),
+                    item => item.Text == "Ver Cumplimiento");
                 verCumplimiento.Command!.Execute(verCumplimiento.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Inicio › Institución › Cumplimiento", comp.ModeloPrincipal.SeccionAbierta?.Ruta);
@@ -613,9 +633,9 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                     t => t.IsEffectivelyVisible && t.Text is { } txt && txt.Contains("no transmite reportes a la UAFE", StringComparison.OrdinalIgnoreCase));
 
                 var menuAdmin = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuAdministracion"));
-                var gruposAdmin = Assert.IsType<MenuFlyout>(menuAdmin.Flyout).Items.OfType<MenuItem>().ToArray();
+                var gruposAdmin = Elementos(Assert.IsType<FAMenuFlyout>(menuAdmin.Flyout).Items);
                 Assert.Equal(["Usuarios", "Organización", "Sistema", "Productos"],
-                    gruposAdmin.Select(g => Assert.IsType<EtiquetaIcono>(g.Header).Texto));
+                    gruposAdmin.Select(TextoMenu));
 
                 var multasVm = Pant<PantallaMultasSociosViewModel>(comp);
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(multasVm);
@@ -970,7 +990,13 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 or "SuspenderProductoCredito" or "RetirarProductoCredito" => ContratosGrpcPrueba.Crear(
                 "Regulacion.ProductoCreditoRespuesta",
                 ("exito", true),
-                ("producto", CrearProductoCreditoDatos())),
+                ("producto", CrearProductoCreditoDatos(metodo switch
+                {
+                    "DefinirProductoCredito" => "EN_EVALUACION",
+                    "SuspenderProductoCredito" => "SUSPENDIDO",
+                    "RetirarProductoCredito" => "RETIRADO",
+                    _ => "ACTIVO",
+                }))),
             "ConsultarProductosCredito" => CrearConsultarProductosCredito(),
             "ConfigurarCanalPago" => ContratosGrpcPrueba.Crear(
                 "Regulacion.ConfigurarCanalPagoRespuesta",
@@ -1288,13 +1314,13 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
             return ContratosGrpcPrueba.Crear("AuditoriaInterna.SeleccionarMuestraCarteraRespuesta", ("exito", true), ("muestra", muestra));
         }
 
-        private IMessage CrearProductoCreditoDatos() =>
+        private IMessage CrearProductoCreditoDatos(string estado = "ACTIVO") =>
             ContratosGrpcPrueba.Crear(
                 "Regulacion.ProductoCreditoDatos",
                 ("producto_id", Id),
                 ("codigo", "MICRO-01"),
                 ("nombre", "Microcrédito"),
-                ("estado", "ACTIVO"),
+                ("estado", estado),
                 ("segmento_id", Id),
                 ("metodo", "FRANCES"),
                 ("tasa_nominal_anual_millonesimas", 145_000_000L),
@@ -1339,6 +1365,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("feriado_id", Id),
                 ("fecha", "2026-08-10"),
                 ("nombre", "Primer Grito"),
+                ("vigente_desde", "2026-01-01"),
                 ("ambito", "NACIONAL")));
             return resp;
         }

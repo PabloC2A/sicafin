@@ -1,27 +1,29 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOperacionesAhorro"
              x:DataType="pan:PantallaOperacionesAhorroViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Depósitos, retiros y transferencias"
                                RutaNavegacion="Inicio › Institución › Ahorros › Depósitos, retiros y transferencias"
                                Subtitulo="Consulta disponibilidad real de la cuenta y registra depósitos, retiros o transferencias con doble firma cuando aplique.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <Button Classes="boton-secundario" Command="{Binding PrecargarDesdeSesionCommand}"
+                  IsEnabled="{Binding PuedeEditar}" AutomationProperties.Name="Precargar desde sesión">
+            <prim:EtiquetaIcono Icono="Refresh" Texto="Precargar desde sesión" TamanoIcono="16" />
+          </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         AutomationProperties.Name="Procesando operación de ahorro" AutomationProperties.LiveSetting="Polite"
+                         HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Depósito" IsVisible="{Binding PuedeDepositar}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -35,7 +37,7 @@
                                     ComandoBuscar="{Binding ConsultarCuentaDepositoCommand}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenCuentaDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenCuentaDeposito}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenCuentaDeposito}" />
                 </Border>
               </StackPanel>
             </Border>
@@ -56,7 +58,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoDeposito}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenTurnoDeposito}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -103,7 +105,7 @@
                                     ComandoBuscar="{Binding ConsultarCuentaRetiroCommand}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenCuentaRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenCuentaRetiro}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenCuentaRetiro}" />
                 </Border>
               </StackPanel>
             </Border>
@@ -124,7 +126,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoRetiro}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenTurnoRetiro}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -149,7 +151,7 @@
                     <StackPanel Spacing="4">
                       <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                       <Border Classes="resumen-operacion">
-                        <TextBlock Text="{Binding ResumenAprobacionRetiro}" TextWrapping="Wrap" />
+                        <prim:TextoResumenLinea Text="{Binding ResumenAprobacionRetiro}" />
                       </Border>
                     </StackPanel>
                     <StackPanel Spacing="4">
@@ -186,7 +188,7 @@
                                         ComandoBuscar="{Binding ConsultarOrigenTransferenciaCommand}" />
                     <Border Classes="resumen-operacion"
                             IsVisible="{Binding ResumenCuentaOrigen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <SelectableTextBlock Text="{Binding ResumenCuentaOrigen}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenCuentaOrigen}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="8">
@@ -197,7 +199,7 @@
                                         ComandoBuscar="{Binding ConsultarDestinoTransferenciaCommand}" />
                     <Border Classes="resumen-operacion"
                             IsVisible="{Binding ResumenCuentaDestino, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <SelectableTextBlock Text="{Binding ResumenCuentaDestino}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenCuentaDestino}" />
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
@@ -221,7 +223,7 @@
                     <StackPanel Spacing="4">
                       <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                       <Border Classes="resumen-operacion">
-                        <TextBlock Text="{Binding ResumenAprobacionTransferencia}" TextWrapping="Wrap" />
+                        <prim:TextoResumenLinea Text="{Binding ResumenAprobacionTransferencia}" />
                       </Border>
                     </StackPanel>
                     <StackPanel Spacing="4">

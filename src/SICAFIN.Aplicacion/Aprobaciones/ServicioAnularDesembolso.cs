@@ -505,7 +505,9 @@ public sealed class ServicioAnularDesembolso
         {
             CreditoId = comando.CreditoId.ToString("D", CultureInfo.InvariantCulture),
             Motivo = motivoLimpio,
-            SolicitudAprobacionId = comando.SolicitudAprobacionId?.ToString("D", CultureInfo.InvariantCulture),
+            // La solicitud se genera después de aprobar la intención; no forma parte de ella.
+            // Mantener el campo nulo conserva la huella de solicitudes ya registradas.
+            SolicitudAprobacionId = (string?)null,
         });
         return Convert.ToHexStringLower(SHA256.HashData(payload));
     }

@@ -176,7 +176,10 @@ public sealed partial class ServicioRegistrarSesionYResolucionesPruebas : BaseDe
         Assert.Equal("E-GOB-SIN-QUORUM", rechazo.Error.Codigo);
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM gob_resolucion_organo;"));
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM cmp_archivo_digital;"));
-        Assert.True(!Directory.Exists(almacenDir) || Directory.GetFiles(almacenDir).Length == 0);
+        if (Directory.Exists(almacenDir))
+        {
+            Assert.Empty(Directory.GetFiles(almacenDir));
+        }
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
     }
 
@@ -1185,7 +1188,10 @@ public sealed partial class ServicioRegistrarSesionYResolucionesPruebas : BaseDe
 
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM gob_resolucion_organo;"));
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM cmp_archivo_digital;"));
-        Assert.True(!Directory.Exists(almacenDir) || Directory.GetFiles(almacenDir).Length == 0);
+        if (Directory.Exists(almacenDir))
+        {
+            Assert.Empty(Directory.GetFiles(almacenDir));
+        }
         Assert.Equal(0L, setup.ExecuteScalar<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
     }
 

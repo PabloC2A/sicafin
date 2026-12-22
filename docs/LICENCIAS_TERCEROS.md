@@ -16,13 +16,11 @@ Todas las entradas se verificaron directamente contra el catálogo oficial de Nu
 
 | Paquete | Versión fijada | Licencia (SPDX) | Condición | ¿Gratuita sin condición? | Enlace al texto de la licencia | Fecha de verificación | Proyecto de la solución |
 |---|---|---|---|---|---|---|---|
-| `Avalonia` | `12.2.0` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Solo se usa el marco gratuito; prohibidas herramientas de pago o comunitarias de Avalonia Accelerate. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Desktop` | `12.2.0` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Fonts.Inter` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Empaqueta la fuente `Inter` (`OFL-1.1`, texto en el Anexo A). | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Controls.DataGrid` | `12.1.2` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
+| `Avalonia` | `12.2.2` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Solo se usa el marco gratuito; prohibidas herramientas de pago o comunitarias de Avalonia Accelerate. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Desktop` | `12.2.2` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Fonts.Inter` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Empaqueta la fuente `Inter` (`OFL-1.1`, texto en el Anexo A). | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
 | `Material.Icons.Avalonia` | `3.0.2` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
 | `Material.Icons` | `3.0.2` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Los trazos provienen de Material Design Icons (Pictogrammers, `Apache-2.0`). | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Themes.Fluent` | `12.2.0` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Se mantiene solo si `FluentAvaloniaUI 3.1.0` lo exige como dependencia; el escritorio usa un único tema (`ADR-037`, punto 5). | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
 | `FluentAvaloniaUI` | `3.1.0` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
 | `Microsoft.Data.Sqlite.Core` | `10.0.15` *(línea LTS .NET 10)* | `MIT` | Conservar aviso de copyright y texto MIT. Se referencia `.Core` (nunca `Microsoft.Data.Sqlite`) para evitar doble bundle nativo (`ADR-031`). | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Infraestructura.Datos` |
 | `SQLite3MC.PCLRaw.bundle` *(y transitivos `SQLite3MC.PCLRaw.lib`, `SQLite3MC.PCLRaw.provider`)* | `2.7.1` (`>= 2.7.1`) | `MIT` *(y componentes criptográficos nativos en §4)* | Conservar aviso de copyright, texto MIT y avisos nativos en `AVISOS_TERCEROS.txt`. Piso obligatorio `>= 2.7.1` (2.7.0 corrigió `#280`, `#291`–`#294` y claves por URI; 2.7.1 corrigió `#309` en `rekey`). SHA-256 nupkg: `4D8B416A067AA0D16DB7C87EB16716F833454E14B090817AD2E999405C087306`. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Infraestructura.Datos` |
@@ -58,14 +56,15 @@ Grafo resuelto de `packages.lock.json` al crear la solución (`U-00` `CA-9`); la
 | `Avalonia.Angle.Windows.Natives` | `2.1.27548.20260419` | `BSD-3-Clause` | Licencia en el archivo `LICENSE` del paquete (ANGLE Project Authors, BSD-3-Clause). Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/BSD-3-Clause | `25/11/2026` | `SICAFIN.Escritorio` |
 | `Avalonia.BuildServices` | `12.0.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
 | `Avalonia.Controls.ColorPicker` | `12.1.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.FreeDesktop` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.FreeDesktop.AtSpi` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.HarfBuzz` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Native` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Remote.Protocol` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Skia` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Win32` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.X11` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Controls.DataGrid` | `12.1.0` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` (transitiva de `FluentAvaloniaUI`; sin referencia directa) |
+| `Avalonia.FreeDesktop` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.FreeDesktop.AtSpi` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.HarfBuzz` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Native` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Remote.Protocol` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Skia` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Win32` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.X11` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Escritorio` |
 | `DocumentFormat.OpenXml.Framework` *(transitivo de `DocumentFormat.OpenXml`)* | `3.1.1` | `MIT` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `04/12/2026` | `SICAFIN.Infraestructura.Reportes`, `SICAFIN.Servicio` |
 | `Grpc.AspNetCore.Server` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Servicio` |
 | `Grpc.AspNetCore.Server.ClientFactory` | `2.85.0` | `Apache-2.0` | Conservar aviso de copyright y texto de la licencia en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/Apache-2.0 | `25/11/2026` | `SICAFIN.Servicio` |
@@ -119,22 +118,17 @@ No se distribuyen con el producto. `Microsoft.Testing.Extensions.Telemetry` y `M
 
 | Paquete | Versión resuelta | Licencia (SPDX) | Condición | ¿Gratuita sin condición? | Enlace al texto de la licencia | Fecha de verificación | Proyecto de la solución |
 |---|---|---|---|---|---|---|---|
-| `Avalonia.Headless` | `12.2.0` | `MIT` | Directa de las pruebas: vistas del escritorio sin pantalla (aprobada por el Product Owner el 25/11/2026). No se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Avalonia.Headless` | `12.2.2` | `MIT` | Directa de las pruebas: vistas del escritorio sin pantalla (aprobada por el Product Owner el 25/11/2026). No se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `FSharp.Core` | `5.0.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.ApplicationInsights` | `2.23.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.Bcl.AsyncInterfaces` | `6.0.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
-| `Microsoft.CodeCoverage` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
-| `Microsoft.NET.Test.Sdk` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.Testing.Extensions.Telemetry` | `2.5.3` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `09/12/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.Testing.Extensions.TrxReport.Abstractions` | `2.5.3` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `09/12/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.Testing.Platform` | `2.5.3` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `09/12/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.Testing.Platform.MSBuild` | `2.5.3` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `09/12/2026` | `SICAFIN.Pruebas` |
-| `Microsoft.TestPlatform.ObjectModel` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
-| `Microsoft.TestPlatform.TestHost` | `18.12.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.Win32.Registry` | `5.0.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `System.Security.AccessControl` | `6.0.1` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `xunit.analyzers` | `2.4.0` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
-| `xunit.runner.visualstudio` | `4.0.2` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
 | `xunit.v3.assert` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
 | `xunit.v3.common` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |
 | `xunit.v3.core.mtp-v2` | `4.0.4` | `Apache-2.0` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/Apache-2.0 | `09/12/2026` | `SICAFIN.Pruebas` |

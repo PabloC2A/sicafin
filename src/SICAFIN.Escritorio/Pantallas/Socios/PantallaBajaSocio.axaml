@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaBajaSocio"
+             x:DataType="pan:PantallaBajaSocioViewModel">
+        <dialogos:DialogoFormulario Classes="formulario-lateral" Titulo="Registrar baja de socio"
+                                    Subtitulo="Verifique el socio y complete los datos de salida."
+                                    TextoAceptar="Registrar baja de socio" ComandoAceptar="{Binding DarDeBajaSocioCommand}"
+                                    ComandoCancelar="{Binding CerrarFormularioFlotanteCommand}"
+                                    MensajeError="{Binding MensajeErrorActual}"
+                                    Ocupado="{Binding Ocupado}">
+          <dialogos:DialogoFormulario.ContenidoFormulario>
+            <StackPanel Spacing="16">
+                  <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Socio *" Classes="etiqueta-campo" />
+                      <Border Classes="resumen-operacion">
+                        <TextBlock Text="{Binding ResumenSocioBaja}" TextWrapping="Wrap" />
+                      </Border>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Causa de salida" Classes="etiqueta-campo" />
+                      <ComboBox ItemsSource="{Binding CausasBaja}" SelectedItem="{Binding BajaCausa}"
+                                HorizontalAlignment="Stretch"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaPersonaBaseViewModel+Opcion}"  AutomationProperties.Name="Causa de salida"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock x:Name="EtiquetaFechaBaja" Text="Fecha de solicitud (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                      <form:CampoFecha SelectedDate="{Binding BajaFechaSolicitud, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                       AutomationProperties.Name="Fecha de solicitud de baja"
+                                       AutomationProperties.LabeledBy="{Binding #EtiquetaFechaBaja}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Resolución aprobada (requerido en exclusión)" Classes="etiqueta-campo" />
+                      <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding BajaResolucionSeleccionada}"
+                                HorizontalAlignment="Stretch"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                                AutomationProperties.Name="Resolución aprobada (requerido en exclusión)" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Política documental *" Classes="etiqueta-campo" />
+                      <ComboBox ItemsSource="{Binding PoliticasRetencion}" SelectedItem="{Binding BajaPoliticaRetencionSeleccionada}"
+                                HorizontalAlignment="Stretch"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}"
+                                AutomationProperties.Name="Política documental *" />
+                    </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                  <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Motivo de salida (máx. 30 caracteres) *" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding BajaMotivoSalida}" MaxLength="30" AutomationProperties.Name="Motivo de salida" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Text="Documento de respaldo *" Classes="etiqueta-campo" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="boton-accion-fila" VerticalAlignment="Center"
+                                AutomationProperties.Name="Adjuntar respaldo *" ToolTip.Tip="Adjuntar respaldo *"
+                                Command="{Binding ElegirRespaldoBajaCommand}">
+                          <material:MaterialIcon Kind="Paperclip" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                        </Button>
+                      </Grid>
+                      <TextBlock Text="{Binding NombreArchivoRespaldoBaja}" TextWrapping="Wrap" Classes="texto-secundario"
+                                 IsVisible="{Binding NombreArchivoRespaldoBaja, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+              <Border x:Name="ResultadoBaja" Classes="tarjeta"
+                      IsVisible="{Binding ResumenBajaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <material:MaterialIcon Grid.Column="0" Kind="CheckCircleOutline" Width="20" Height="20"
+                                           Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Resultado de la baja" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  </Grid>
+                  <SelectableTextBlock Text="{Binding ResumenBajaSocio}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </dialogos:DialogoFormulario.ContenidoFormulario>
+        </dialogos:DialogoFormulario>
+</UserControl>

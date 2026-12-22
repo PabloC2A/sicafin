@@ -66,6 +66,7 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        PrecargarDesdeSesion();
         var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), ct);
         BovedasDisponibles.Clear();
         BovedasDisponibles.Add(new OpcionCajaCatalogo(string.Empty, "Bóveda predeterminada de la oficina", true));
@@ -151,14 +152,21 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionId = r.SolicitudAprobacionId;
-                    ResumenMovimiento = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenMovimiento = "Pendiente de doble firma · Solicitud vinculada.";
                     PublicarAviso(TipoNotificacion.Advertencia, $"Movimiento con bóveda pendiente de doble firma ({r.SolicitudAprobacionId}).");
                     return;
                 }
 
-                ResumenMovimiento = $"{r.Sentido} · Comp. {r.Comprobante} · Asiento {r.NumeroAsiento} · "
+                var etiquetaSentido = r.Sentido switch
+                {
+                    "DOTACION" => "Dotación de efectivo",
+                    "DEVOLUCION" => "Devolución a bóveda",
+                    "ENTREGA" => "Entrega de efectivo",
+                    _ => "Movimiento de efectivo",
+                };
+                ResumenMovimiento = $"{etiquetaSentido} · Comp. {r.Comprobante} · Asiento {r.NumeroAsiento} · "
                     + $"Saldo turno {FormatosOperativos.FormatearDolares(r.SaldoTurnoResultante?.Centavos ?? 0)} / Límite {FormatosOperativos.FormatearDolares(r.LimiteEfectivoCaja?.Centavos ?? 0)}";
-                PublicarAviso(TipoNotificacion.Exito, $"Movimiento {r.Sentido} confirmado · Comprobante {r.Comprobante}.");
+                PublicarAviso(TipoNotificacion.Exito, $"{etiquetaSentido} confirmado · Comprobante {r.Comprobante}.");
             },
             ct);
     }

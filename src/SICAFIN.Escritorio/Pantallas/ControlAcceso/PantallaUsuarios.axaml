@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -7,12 +7,13 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaUsuarios"
              x:DataType="pan:PantallaUsuariosViewModel">
   <Grid>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
-      <StackPanel Spacing="16" Margin="24,24,24,32">
+      <StackPanel Spacing="16" Margin="24,12,24,32">
         <diseno:EncabezadoPagina x:Name="EncabezadoUsuarios"
                                  Titulo="{Binding Titulo}"
                                  RutaNavegacion="Inicio › Administración › Usuarios › Usuarios del sistema"
@@ -21,13 +22,18 @@
                                  ComandoAccionPrimaria="{Binding AbrirFormularioNuevoUsuarioCommand}"
                                  MostrarAccionPrimaria="{Binding PuedeEditar}" />
 
-        <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+        <StackPanel Orientation="Horizontal" Spacing="10"
+                    IsVisible="{Binding Ocupado}"
+                    AutomationProperties.LiveSetting="Polite">
+          <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                             IsIndeterminate="True"
+                             Width="18" Height="18"
+                             VerticalAlignment="Center" />
+          <TextBlock Text="Cargando cuentas…"
+                     Classes="texto-secundario"
+                     VerticalAlignment="Center" />
+        </StackPanel>
 
-        <Border Classes="banner-informativo"
-                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
-                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Border>
 
         <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                              TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
@@ -46,7 +52,7 @@
             <tablas:TablaEstandar x:Name="TablaUsuarios" AnchoMinimoContenido="820"
                                    IsVisible="{Binding !PaginadorUsuarios.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="140,1.25*,1.45*,96,104" ColumnSpacing="12">
+                <Grid ColumnDefinitions="140,1.15*,1.25*,96,104" ColumnSpacing="12">
                   <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="NOMBRES" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="ROLES REGISTRADOS" Classes="encabezado-lista-entidad" />
@@ -61,7 +67,7 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaUsuarioTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="140,1.25*,1.45*,96,104" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="140,1.15*,1.25*,96,104" ColumnSpacing="12">
                           <TextBlock Grid.Column="0"
                                      Classes="entidad-mono"
                                      Text="{Binding Codigo}"
@@ -80,7 +86,10 @@
                                      TextTrimming="CharacterEllipsis"
                                      ToolTip.Tip="{Binding Rol}" />
                           <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Border Classes="insignia" Classes.insignia-activa="{Binding Activo}">
+                            <Border Classes="insignia"
+                                    Classes.insignia-activa="{Binding ActivoSinBloqueo}"
+                                    Classes.insignia-inactiva="{Binding InactivoSinBloqueo}"
+                                    Classes.insignia-rechazada="{Binding Bloqueado}">
                               <TextBlock Classes="insignia-texto" Text="{Binding Estado}" />
                             </Border>
                           </StackPanel>

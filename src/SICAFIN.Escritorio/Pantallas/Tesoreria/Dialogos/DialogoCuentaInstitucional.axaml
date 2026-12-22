@@ -3,6 +3,9 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoCuentaInstitucional"
              x:DataType="pan:FormularioCuentaInstitucional">
@@ -18,52 +21,37 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Entidad SFN existente" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenEntidadCuenta}" TextWrapping="Wrap" />
-            </Border>
+            <form:SelectorBuscable Elementos="{Binding Pantalla.EntidadesSesion}"
+                                   ElementoSeleccionado="{Binding Pantalla.EntidadSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Buscar entidad SFN" AutomationProperties.Name="Entidad SFN existente" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Cuenta contable vinculada" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.CuentasContablesDisponibles}"
-                      SelectedItem="{Binding Pantalla.CuentaContableSeleccionada}"
-                      HorizontalAlignment="Stretch"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
-                      AutomationProperties.Name="Cuenta contable vinculada" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.CuentaContableSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Buscar cuenta contable" AutomationProperties.Name="Cuenta contable vinculada" />
           </StackPanel>
-          <StackPanel Spacing="4">
-            <TextBlock Text="Número de cuenta" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.NumeroCuenta}" AutomationProperties.Name="Número de cuenta"/>
-          </StackPanel>
+          <form:CampoTexto Etiqueta="Número de cuenta" Texto="{Binding Pantalla.NumeroCuenta}" />
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de cuenta" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposCuentaBancaria}" SelectedItem="{Binding Pantalla.TipoCuenta}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de cuenta"/>
+            <ComboBox ItemsSource="{Binding Pantalla.TiposCuentaVisibles}" SelectedItem="{Binding Pantalla.TipoCuentaVisible}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de cuenta"/>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
-        <StackPanel Spacing="4">
-          <TextBlock Text="Firmas autorizadas" Classes="etiqueta-campo" />
-          <TextBox Text="{Binding Pantalla.FirmasAutorizadas}" PlaceholderText="Firmas autorizadas" AutomationProperties.Name="Firmas autorizadas"/>
-        </StackPanel>
+        <form:CampoTexto Etiqueta="Firmas autorizadas" Texto="{Binding Pantalla.FirmasAutorizadas}" Marcador="Firmas autorizadas" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
           <StackPanel Spacing="4">
             <TextBlock Text="RUC o cédula de nueva entidad (opcional)" Classes="etiqueta-campo" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Grid.Column="0" Text="{Binding Pantalla.IdentificacionPersonaNuevaEntidad}" PlaceholderText="RUC/cédula nueva entidad (opcional)"
-                       AutomationProperties.Name="RUC o cédula de persona nueva entidad (opcional)" />
-              <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
-                      Command="{Binding Pantalla.BuscarPersonaNuevaEntidadCommand}"
-                      AutomationProperties.Name="Buscar persona para nueva entidad" />
-            </Grid>
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenPersonaNuevaEntidad}" TextWrapping="Wrap" />
-            </Border>
+            <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorPersonaNuevaEntidad}"
+                                               AutomationProperties.Name="Buscar persona de nueva entidad por nombre, RUC o cédula" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersonaNuevaEntidad}"
+                                   IsVisible="{Binding Pantalla.ResumenPersonaNuevaEntidad, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de nueva entidad (opcional)" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.TiposEntidadSfn}" SelectedItem="{Binding Pantalla.TipoNuevaEntidad}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de nueva entidad (opcional)"/>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Código de nueva entidad (opcional)" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.CodigoNuevaEntidad}" PlaceholderText="Código nueva entidad (opcional)" AutomationProperties.Name="Código nueva entidad (opcional)"/>
+            <form:CampoTexto Etiqueta="Código de nueva entidad (opcional)" Texto="{Binding Pantalla.CodigoNuevaEntidad}" Marcador="Código nueva entidad (opcional)" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
       </StackPanel>

@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.TablaSeguimientosAuditoria"
+             x:DataType="pan:TablaTextoViewModel">
+  <StackPanel Spacing="8">
+  <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding !Paginador.Vacio}">
+    <tablas:TablaEstandar.Encabezado>
+      <Grid ColumnDefinitions="110,125,2*,*" ColumnSpacing="12">
+        <TextBlock Grid.Column="0" Text="{Binding E1}" Classes="encabezado-lista-entidad" />
+        <TextBlock Grid.Column="1" Text="{Binding E2}" Classes="encabezado-lista-entidad" />
+        <TextBlock Grid.Column="2" Text="{Binding E3}" Classes="encabezado-lista-entidad" />
+        <TextBlock Grid.Column="3" Text="{Binding E4}" Classes="encabezado-lista-entidad" />
+      </Grid>
+    </tablas:TablaEstandar.Encabezado>
+    <tablas:TablaEstandar.Filas>
+      <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding Paginador.Elementos}" SelectedItem="{Binding Seleccionada, Mode=TwoWay}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="pan:FilaTexto">
+            <Border Classes="fila-datos">
+              <Grid ColumnDefinitions="110,125,2*,*" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="{Binding C1}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding C2}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding C3}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="{Binding C4}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </tablas:TablaEstandar.Filas>
+    <tablas:TablaEstandar.Pie>
+      <tablas:PaginacionControl DataContext="{Binding Paginador}" />
+    </tablas:TablaEstandar.Pie>
+  </tablas:TablaEstandar>
+  <TextBlock Text="Sin registros para mostrar." Classes="texto-secundario" IsVisible="{Binding Paginador.Vacio}" />
+</StackPanel>
+</UserControl>

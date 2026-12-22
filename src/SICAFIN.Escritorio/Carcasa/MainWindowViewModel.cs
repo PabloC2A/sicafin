@@ -62,6 +62,62 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         AparienciaModal = new DialogoAparienciaViewModel(_apariencia, CerrarApariencia);
 
         _todasLasPantallas = catalogo.Pantallas;
+        foreach (var pantalla in _todasLasPantallas.OfType<IPantallaConIntencionSocios>())
+        {
+            pantalla.SolicitarNavegacionSocios = NavegarSocios;
+        }
+
+        foreach (var listado in _todasLasPantallas.OfType<PantallaListadoCreditoViewModel>())
+        {
+            listado.SolicitarNavegacion = (destino, id) =>
+            {
+                if (destino == DestinoListadoCredito.CobrarCuota)
+                {
+                    var pantallaCobros = Pantallas.OfType<PantallaCobrosVentanillaViewModel>().FirstOrDefault();
+                    if (pantallaCobros is null || !pantallaCobros.PuedeCobrarCuota)
+                    {
+                        return;
+                    }
+
+                    AbrirPantalla(pantallaCobros);
+                    pantallaCobros.AplicarOperacionCredito(id);
+                    return;
+                }
+
+                if (destino == DestinoListadoCredito.Expediente)
+                {
+                    var pantalla = Pantallas.OfType<PantallaSolicitudCreditoViewModel>().FirstOrDefault();
+                    if (pantalla is null)
+                    {
+                        return;
+                    }
+                    AbrirPantalla(pantalla);
+                    pantalla.AplicarSolicitud(id, expediente: true);
+                }
+                else
+                {
+                    var pantalla = Pantallas.OfType<PantallaComiteYDesembolsoViewModel>().FirstOrDefault();
+                    if (pantalla is null)
+                    {
+                        return;
+                    }
+                    AbrirPantalla(pantalla);
+                    if (destino == DestinoListadoCredito.Comite)
+                    {
+                        pantalla.AplicarSolicitud(id);
+                    }
+                    else
+                    {
+                        pantalla.AplicarCredito(id);
+                    }
+                }
+            };
+        }
+        foreach (var apertura in _todasLasPantallas.OfType<PantallaAperturaAhorroViewModel>())
+        {
+            apertura.SolicitarNavegacion = NavegarCuentaAhorro;
+        }
+
         _pantallasDeCaptura = _todasLasPantallas.OfType<PantallaEscrituraViewModel>().ToArray();
         _pantallaLogin = _todasLasPantallas.OfType<PantallaAdministracionViewModel>().FirstOrDefault();
         if (_pantallaLogin is not null)
@@ -82,6 +138,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _canal = canal;
         _canal.EstadoCambiado += ActualizarEstadoCanal;
+        _canal.ConexionPerdida += AlPerderConexion;
         _canal.SesionExpirada += ManejarErrorSesion;
         AplicarEstado(_canal.ObtenerEstadoActual());
     }
@@ -119,7 +176,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public IConfirmacionOperacion? ConfirmacionCreditoActiva => PantallaActiva as IConfirmacionOperacion;
 
     /// <summary>Pantalla activa que expone un modal o panel lateral compartido sobre la carcasa.</summary>
-    public IPantallaConFormularioFlotante? FormularioFlotanteActivo => PantallaActiva as IPantallaConFormularioFlotante;
+    public IPantallaConFormularioFlotante? FormularioFlotanteActivo => _bajaContextual ?? PantallaActiva as IPantallaConFormularioFlotante;
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
     [ObservableProperty]
@@ -132,11 +189,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public partial bool CapturaHabilitada { get; set; } = true;
 
     /// <summary>Indica si debe mostrarse la franja operativa de estado o verificación pendiente.</summary>
-    public bool MostrarBannerEstado =>
-        !string.IsNullOrWhiteSpace(MensajeEstado) || PuedeVerificarCaptura || RequiereCuentaDeCaptura;
+    public bool MostrarBannerEstado => EstaAutenticado
+        && (!string.IsNullOrWhiteSpace(MensajeEstado) || PuedeVerificarCaptura || RequiereCuentaDeCaptura);
 
     /// <summary>Mantiene disponibles el acceso y la verificación sin habilitar nuevas capturas.</summary>
     public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaEscrituraViewModel;
+
+    internal bool HayComandoEscrituraSinResolver => _canal?.HayComandoEscrituraSinResolver == true;
 
     /// <summary>Indica si la sesión actual puede consultar el resultado de la captura pendiente.</summary>
     public bool PuedeVerificarCaptura => EstaAutenticado && BuscarPantallaPendiente() is not null;
@@ -153,7 +212,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 confirmacion.CancelarConfirmacion();
             }
 
-            if (PantallaActiva is IPantallaConFormularioFlotante { MostrarFormularioFlotante: true } flotante
+            if (FormularioFlotanteActivo is { MostrarFormularioFlotante: true } flotante
                 && flotante.CerrarFormularioFlotanteCommand.CanExecute(null))
             {
                 flotante.CerrarFormularioFlotanteCommand.Execute(null);
@@ -167,6 +226,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_pantallaObservada is not null)
         {
             _pantallaObservada.AvisoEmitido -= AlEmitirAvisoPantalla;
+            _pantallaObservada.ErrorDeVistaEmitido -= AlEmitirErrorDeVista;
             _pantallaObservada = null;
         }
 
@@ -176,6 +236,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             _pantallaObservada = pantallaEscritura;
             _pantallaObservada.AvisoEmitido += AlEmitirAvisoPantalla;
+            _pantallaObservada.ErrorDeVistaEmitido += AlEmitirErrorDeVista;
         }
     }
 
@@ -188,9 +249,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         CancelarTemporizadorNotificacion();
+        DesvincularBajaContextual();
+
         if (_pantallaObservada is not null)
         {
             _pantallaObservada.AvisoEmitido -= AlEmitirAvisoPantalla;
+            _pantallaObservada.ErrorDeVistaEmitido -= AlEmitirErrorDeVista;
             _pantallaObservada = null;
         }
 
@@ -202,12 +266,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_canal is not null)
         {
             _canal.EstadoCambiado -= ActualizarEstadoCanal;
+            _canal.ConexionPerdida -= AlPerderConexion;
             _canal.SesionExpirada -= ManejarErrorSesion;
         }
 
         foreach (var pantalla in _pantallasDeCaptura)
         {
             pantalla.ErrorSesion -= ManejarErrorSesion;
+        }
+
+        foreach (var apertura in _todasLasPantallas.OfType<PantallaAperturaAhorroViewModel>())
+        {
+            apertura.SolicitarNavegacion = null;
         }
 
         foreach (var pantallaDescartable in _todasLasPantallas.OfType<IDisposable>())

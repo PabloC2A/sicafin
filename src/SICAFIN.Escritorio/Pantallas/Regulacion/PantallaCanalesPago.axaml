@@ -1,111 +1,101 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCanalesPago"
              x:DataType="pan:PantallaCanalesPagoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Canales de pago"
                                RutaNavegacion="Inicio › Administración › Productos › Canales de pago"
-                               Subtitulo="Configura canales de pago, orden de imputación y valida descuentos por rol de pagos.">
+                               Subtitulo="Configure canales de pago, orden de imputación y valide descuentos por rol de pagos."
+                               ComandoRecargar="{Binding ConsultarCanalesCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Validar rol de pagos"
+                    Command="{Binding AbrirValidarRolCommand}" IsEnabled="{Binding PuedeEscribir}" />
+            <Button Classes="boton-primario"
+                    Command="{Binding AbrirNuevoCanalCommand}" IsEnabled="{Binding PuedeEscribir}"
+                    AutomationProperties.Name="Configurar canal de pago">
+              <prim:EtiquetaIcono Icono="Plus" Texto="Configurar canal" TamanoIcono="16" />
+            </Button>
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-    <Border Classes="resumen-operacion"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    </Border>
-      <StackPanel Spacing="16">
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Canales configurados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-              <ComboBox Grid.Column="0"
-                        ItemsSource="{Binding ProductosFiltroDisponibles}"
-                        SelectedItem="{Binding FiltroProductoSeleccionado}"
-                        HorizontalAlignment="Stretch"
-                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaCanalesPagoViewModel+OpcionFiltroProductoCanal}"
-                        AutomationProperties.Name="Filtrar canales por producto de crédito" />
-              <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar canales"
-                      Command="{Binding ConsultarCanalesCommand}"
-                      AutomationProperties.Name="Consultar canales" />
-            </Grid>
-            <tablas:TablaTexto DataContext="{Binding TablaCanales}" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Configurar canal y orden de imputación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <form:CampoTexto Etiqueta="Código de canal *" Texto="{Binding CodigoCanal}" />
-              <StackPanel Spacing="4">
-                <TextBlock Text="Producto de crédito *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding ProductosDisponibles}"
-                          SelectedItem="{Binding ProductoSeleccionado}"
-                          HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionProductoCreditoCatalogo}"
-                          AutomationProperties.Name="Producto de crédito" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding ResolucionesDisponibles}"
-                          SelectedItem="{Binding ResolucionSeleccionada}"
-                          HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                          AutomationProperties.Name="Resolución aprobatoria" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <form:CampoTexto Etiqueta="Orden de imputación *" Texto="{Binding OrdenImputacionTexto}"
-                             Ayuda="Separe en orden con coma: MORA, INTERES, CAPITAL" />
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar configuración"
-                    Command="{Binding ConfigurarCanalCommand}" />
-            <SelectableTextBlock Text="{Binding ResumenCanal}" TextWrapping="Wrap"
-                                 IsVisible="{Binding ResumenCanal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Validar descuento por rol de pagos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Socio (cédula o RUC) *" Classes="etiqueta-campo" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <TextBox Grid.Column="0" Text="{Binding IdentificacionSocioBusqueda}" PlaceholderText="Cédula o RUC del socio"
-                           AutomationProperties.Name="Cédula o RUC del socio" />
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar socio"
-                          Command="{Binding BuscarSocioCommand}"
-                          AutomationProperties.Name="Buscar socio" />
-                </Grid>
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenSocio}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Archivo de autorización escrita *" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenAutorizacionArchivo}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-              <form:CampoTexto Etiqueta="Remuneración informada (USD) *" Texto="{Binding RemuneracionTexto}" Marcador="0.00" />
-              <form:CampoTexto Etiqueta="Descuento solicitado (USD) *" Texto="{Binding DescuentoSolicitadoTexto}" Marcador="0.00" />
-            </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Validar descuento"
-                    Command="{Binding ValidarRolPagosCommand}" />
-            <SelectableTextBlock Text="{Binding ResumenValidacionRol}" TextWrapping="Wrap"
-                                 IsVisible="{Binding ResumenValidacionRol, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          </StackPanel>
-        </Border>
-      </StackPanel>
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Operación de regulación en curso" AutomationProperties.LiveSetting="Polite" />
+      <SelectableTextBlock Text="{Binding ResumenCanal}" TextWrapping="Wrap"
+                           IsVisible="{Binding ResumenCanal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <SelectableTextBlock Text="{Binding ResumenValidacionRol}" TextWrapping="Wrap"
+                           IsVisible="{Binding ResumenValidacionRol, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Border Classes="tarjeta">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
+          <form:CampoBusqueda TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
+                              MarcadorPosicion="Buscar por código u orden de imputación…"
+                              MostrarBotonLimpiar="True"
+                              ComandoBuscar="{Binding ConsultarCanalesCommand}" />
+          <form:SelectorBuscable Elementos="{Binding ProductosFiltroDisponibles}"
+                                 ElementoSeleccionado="{Binding FiltroProductoSeleccionado, Mode=TwoWay}"
+                                 MarcadorPosicion="Todos los productos"
+                                 AutomationProperties.Name="Filtrar canales por producto de crédito" />
+          <Button Classes="boton-secundario" HorizontalAlignment="Right" Content="Consultar canales"
+                  Command="{Binding ConsultarCanalesCommand}"
+                  AutomationProperties.Name="Consultar canales" />
+        </diseno:GrillaCamposAdaptativa>
+      </Border>
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Canales configurados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <tablas:TablaEstandar AnchoMinimoContenido="640" IsVisible="{Binding PaginadorCanales.HayResultados}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="180,*,96" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="ORDEN DE IMPUTACIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCanales.Elementos}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaCanalPago">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="180,*,96" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding OrdenImputacionVisible}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Classes="boton-accion-fila" HorizontalAlignment="Center"
+                                ToolTip.Tip="Editar canal y orden de imputación"
+                                AutomationProperties.Name="{Binding Codigo, StringFormat='Editar canal {0}'}"
+                                Command="{Binding $parent[pan:PantallaCanalesPago].((pan:PantallaCanalesPagoViewModel)DataContext).EditarCanalCommand}"
+                                CommandParameter="{Binding}">
+                          <material:MaterialIcon Kind="Pencil" Width="18" Height="18" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding PaginadorCanales}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <Panel IsVisible="{Binding !Ocupado}">
+            <prim:EstadoVacio Icono="Creditos"
+                              Titulo="Sin canales configurados"
+                              Mensaje="Configure un canal de pago o ajuste los filtros de búsqueda."
+                              IsVisible="{Binding PaginadorCanales.Vacio}"
+                              MostrarAccion="False" />
+          </Panel>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

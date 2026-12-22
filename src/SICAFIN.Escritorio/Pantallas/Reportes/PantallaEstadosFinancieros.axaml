@@ -1,145 +1,97 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaEstadosFinancieros"
              x:DataType="pan:PantallaEstadosFinancierosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Estados financieros y firmas"
                                RutaNavegacion="Inicio › Reportes › Estados financieros y firmas"
                                Subtitulo="Emite estados financieros individuales o en juego completo, registra firmas y gestiona versiones de reemplazo.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <Button Classes="boton-primario" Content="Emitir estado financiero"
+                  Command="{Binding AbrirFormularioEmisionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud" AutomationProperties.LiveSetting="Polite" />
       <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+              IsVisible="{Binding ResumenFirmaReemplazo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <prim:TextoResumenLinea Text="{Binding ResumenFirmaReemplazo}" AutomationProperties.LiveSetting="Polite" />
       </Border>
-      <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Emisión">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBlock Text="Estados emitidos en esta sesión" TextWrapping="Wrap" VerticalAlignment="Center" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                  <Button Grid.Column="1" Classes="boton-primario" Content="Emitir estado financiero"
-                          Command="{Binding AbrirFormularioEmisionCommand}" IsEnabled="{Binding PuedeEditar}" />
-                </Grid>
-                <SelectableTextBlock Text="{Binding ResumenEmision}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenEmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Text="Seleccione una fila para completar el identificador en la pestaña Firmas y reemplazo."
-                           TextWrapping="Wrap" IsVisible="{Binding !PaginadorEstados.Vacio}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding !PaginadorEstados.Vacio}">
-                  <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="250,*,102,86,126,78" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="IDENTIFICADOR DEL REPORTE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="CORTE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="LÍNEAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                    </Grid>
-                  </tablas:TablaEstandar.Encabezado>
-                  <tablas:TablaEstandar.Filas>
-                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorEstados.Elementos}"
-                             SelectedItem="{Binding EstadoSeleccionado, Mode=TwoWay}">
-                      <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="pan:FilaEstadoFinancieroTabla">
-                          <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="250,*,102,86,126,78" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ReporteEmitidoId}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="1" Text="{Binding TipoEstado}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TipoEstado}" />
-                              <TextBlock Grid.Column="2" Text="{Binding FechaCorte, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Version}" TextAlignment="Right" />
-                              <TextBlock Grid.Column="4" Text="{Binding Estado}" />
-                              <TextBlock Grid.Column="5" Text="{Binding CantidadLineas}" TextAlignment="Right" />
-                            </Grid>
-                          </Border>
-                        </DataTemplate>
-                      </ListBox.ItemTemplate>
-                    </ListBox>
-                  </tablas:TablaEstandar.Filas>
-                  <tablas:TablaEstandar.Pie>
-                    <tablas:PaginacionControl DataContext="{Binding PaginadorEstados}" />
-                  </tablas:TablaEstandar.Pie>
-                </tablas:TablaEstandar>
-                <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin estados emitidos en esta sesión"
-                                  Mensaje="Emita un estado financiero o el juego completo para firmarlo o reemplazarlo."
-                                  MostrarAccion="False" IsVisible="{Binding PaginadorEstados.Vacio}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Firmas y reemplazo">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="banner-informativo"
-                    IsVisible="{Binding ResumenFirmaReemplazo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-              <SelectableTextBlock Text="{Binding ResumenFirmaReemplazo}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-            </Border>
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Firmar estado financiero emitido" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Reporte emitido" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenReporteFirmar}" TextWrapping="Wrap" />
+      <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+        <tarjetas:TarjetaKpi Etiqueta="Estados emitidos" Valor="{Binding TotalEstados}" Subtexto="En esta sesión" />
+        <tarjetas:TarjetaKpi Etiqueta="Firmados" Valor="{Binding TotalFirmados}" Subtexto="En esta sesión" />
+        <tarjetas:TarjetaKpi Etiqueta="Reemplazos" Valor="{Binding TotalReemplazos}" Subtexto="Versiones posteriores" />
+      </diseno:GrillaCamposAdaptativa>
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Estados emitidos en esta sesión" TextWrapping="Wrap" VerticalAlignment="Center" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <prim:TextoResumenLinea Text="{Binding ResumenEmision}"
+                               IsVisible="{Binding ResumenEmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorEstados.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="125,1.6*,115,85,130,80,96" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="CORTE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="5" Text="LÍNEAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="6" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" HorizontalAlignment="Center" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorEstados.Elementos}"
+                       SelectedItem="{Binding EstadoSeleccionado, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaEstadoFinancieroTabla">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="125,1.6*,115,85,130,80,96" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ReferenciaVisible}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding FechaCorte, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" TextAlignment="Right" VerticalAlignment="Center" />
+                        <prim:InsigniaEstado Grid.Column="4" Texto="{Binding EstadoVisible}" Tipo="{Binding TipoEstadoSemantico}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Classes="entidad-mono" Text="{Binding CantidadLineas}" TextAlignment="Right" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+                          <Button Classes="boton-accion-fila"
+                                  AutomationProperties.Name="Firmar estado financiero"
+                                  ToolTip.Tip="Firmar estado financiero"
+                                  Command="{Binding $parent[pan:PantallaEstadosFinancieros].((pan:PantallaEstadosFinancierosViewModel)DataContext).AbrirFormularioFirmaCommand}"
+                                  CommandParameter="{Binding}">
+                            <material:MaterialIcon Kind="DrawPen" Width="18" Height="18" />
+                          </Button>
+                          <Button Classes="boton-accion-fila"
+                                  AutomationProperties.Name="Reemplazar emisión"
+                                  ToolTip.Tip="Reemplazar emisión"
+                                  Command="{Binding $parent[pan:PantallaEstadosFinancieros].((pan:PantallaEstadosFinancierosViewModel)DataContext).AbrirFormularioReemplazoCommand}"
+                                  CommandParameter="{Binding}">
+                            <material:MaterialIcon Kind="FileReplaceOutline" Width="18" Height="18" />
+                          </Button>
+                        </StackPanel>
+                      </Grid>
                     </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Dignatario representante" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenRepresentanteDignatario}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Usuario contador (opcional)" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding UsuariosDisponibles}"
-                              SelectedItem="{Binding ContadorUsuarioSeleccionado}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
-                              AutomationProperties.Name="Usuario contador (opcional)" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Firmar estado financiero"
-                        Command="{Binding FirmarEstadoFinancieroCommand}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Reemplazar emisión anterior" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Emisión anterior" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEmisionAnterior}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Archivo adjunto (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenArchivoReemplazo}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Reemplazar estado financiero"
-                        Command="{Binding ReemplazarEstadoFinancieroCommand}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-      </TabControl>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding PaginadorEstados}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin estados emitidos en esta sesión"
+                            Mensaje="Emita un estado financiero o el juego completo para firmarlo o reemplazarlo."
+                            MostrarAccion="False" IsVisible="{Binding PaginadorEstados.Vacio}" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

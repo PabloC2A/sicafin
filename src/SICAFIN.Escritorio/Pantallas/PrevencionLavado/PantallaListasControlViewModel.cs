@@ -2,7 +2,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.PrevencionLavado;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -24,13 +26,30 @@ public sealed partial class PantallaListasControlViewModel(CanalServicio canal) 
     protected override EntidadComando EntidadComprobante => EntidadComando.ListaControl;
     protected override string Entidad => "el registro de la lista";
     protected override string DetalleComprobanteInvalido => "El servicio no devolvió un comprobante válido de la lista.";
-    protected override string MensajeConfirmado(Guid id) => $"Versión registrada. Identificador de la lista: {id:D}.";
+    protected override string MensajeConfirmado(Guid id) => "Versión de la lista de control registrada correctamente.";
 
     /// <summary>Paginador de listas de control consultadas (8 filas por hoja).</summary>
     public PaginadorLista<FilaListaControlTabla> PaginadorListas { get; } = new(8);
 
     [ObservableProperty] public partial string? Fuente { get; set; }
     [ObservableProperty] public partial DateTimeOffset? Version { get; set; }
+
+    [RelayCommand]
+    private void VerDetalleLista(FilaListaControlTabla? fila)
+    {
+        if (fila is null)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new DetalleRegistroModal(
+            "Detalle de la lista de control",
+            [
+                new CampoDetalleRegistro("Fuente", fila.Fuente),
+                new CampoDetalleRegistro("Fecha de versión", FechaVisible.Formatear(fila.FechaVersion)),
+            ],
+            CerrarFormularioFlotante));
+    }
 
     [RelayCommand]
     private void AbrirModalRegistro()

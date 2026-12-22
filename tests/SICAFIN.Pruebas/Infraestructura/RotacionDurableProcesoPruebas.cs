@@ -88,8 +88,12 @@ public sealed class RotacionDurableProcesoPruebas : BaseDePrueba
                 var salida = hijo.StandardOutput.ReadToEndAsync(ct);
                 var errores = hijo.StandardError.ReadToEndAsync(ct);
                 await hijo.WaitForExitAsync(ct).WaitAsync(TimeSpan.FromSeconds(45), ct);
-                Assert.True(hijo.ExitCode == ProcesoHijoRotacion.CodigoInterrupcion,
-                    $"Salida del hijo {hijo.ExitCode}; {await salida}; {await errores}");
+                if (hijo.ExitCode != ProcesoHijoRotacion.CodigoInterrupcion)
+                {
+                    TestContext.Current.AddAttachment("Salida del proceso hijo", $"{await salida}\n{await errores}");
+                }
+
+                Assert.Equal(ProcesoHijoRotacion.CodigoInterrupcion, hijo.ExitCode);
             }
             finally
             {

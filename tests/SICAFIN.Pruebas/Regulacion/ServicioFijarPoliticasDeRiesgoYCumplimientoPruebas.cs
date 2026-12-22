@@ -128,6 +128,19 @@ public sealed class ServicioFijarPoliticasDeRiesgoYCumplimientoPruebas : BaseDeP
         Assert.Equal(bandaV2.Datos.BandaCalificacion.MatrizCalificacionId, consulta.Datos.BandasCalificacion[0].MatrizCalificacionId);
         Assert.Contains(consulta.Datos.ReglasCumplimiento, r => r.Codigo == "RGL-CUMPL-96-01");
 
+        var referencias = scope.ServiceProvider.GetRequiredService<ServicioConsultarReferenciasRegulacion>();
+        var segmentos = await referencias.Consultar("SEGMENTOS", ct);
+        Assert.True(segmentos.Exito, segmentos.Error?.Mensaje);
+        Assert.Contains(segmentos.Datos!, item => item.Id == segmentoNuevoId.ToString("D") && item.Etiqueta.Contains("Comercial prueba", StringComparison.Ordinal));
+        var matrices = await referencias.Consultar("MATRICES", ct);
+        Assert.True(matrices.Exito, matrices.Error?.Mensaje);
+        Assert.Contains(matrices.Datos!, item => item.Id == bandaV2.Datos.BandaCalificacion.MatrizCalificacionId.ToString("D")
+            && item.Etiqueta.Contains("Cartera", StringComparison.Ordinal)
+            && item.Etiqueta.Contains("Días de mora", StringComparison.Ordinal));
+        var grupos = await referencias.Consultar("GRUPOS", ct);
+        Assert.True(grupos.Exito, grupos.Error?.Mensaje);
+        Assert.Contains(grupos.Datos!, item => item.Id == ctx.GrupoCajaId.ToString("D") && !item.Etiqueta.Contains(item.Id, StringComparison.Ordinal));
+
         // bitácora encadenada intacta
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Cobranza;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -12,10 +13,13 @@ namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Formulario lateral para registrar una garantía real vinculada a un crédito.</summary>
 public sealed record FormularioRegistrarGarantiaReal(PantallaGarantiasYGarantesViewModel Pantalla);
+public sealed record FormularioRevaluarGarantiaReal(PantallaGarantiasYGarantesViewModel Pantalla);
+public sealed record FormularioLiberarGarantias(PantallaGarantiasYGarantesViewModel Pantalla);
 
 /// <summary>Fila de historial de sesión para garantías reales registradas o revaluadas.</summary>
 public sealed record FilaGarantiaRegistradaTabla(
     string GarantiaId,
+    string ReferenciaLegible,
     string CreditoId,
     string Tipo,
     string NumeroRegistro,
@@ -28,19 +32,62 @@ public sealed record FilaGarantiaRegistradaTabla(
 /// <summary>Fila de historial de sesión para garantes solidarios con bloqueo de ahorro.</summary>
 public sealed record FilaGaranteRegistradoTabla(
     string GaranteId,
+    string ReferenciaLegible,
     string CreditoId,
     string SocioGaranteId,
+    string SocioLegible,
     string PorcentajeBloqueo,
     string MontoBloqueado,
     string EstadoBloqueo,
-    string BloqueoId);
+    string BloqueoId)
+{
+    public string TipoEstadoBloqueo => EstadoBloqueo switch
+    {
+        "Activo" => "activa",
+        "Liberado" => "inactiva",
+        "Pendiente" => "pendiente",
+        _ => "inactiva",
+    };
+}
 
 /// <summary>Gestión de garantías reales, revalúos, garantes solidarios y liberación al cancelar crédito.</summary>
-public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio canal)
-    : PantallaConConfirmacionViewModel(canal), IPantalla
+public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConConfirmacionViewModel, IPantalla
 {
+    internal void AlDesmontarVista()
+    {
+        CancelarBusquedaPropietaria();
+        CancelarConfirmacion();
+        BuscadorCreditoGarantia.CancelarConsultas();
+        BuscadorCreditoGarante.CancelarConsultas();
+        BuscadorCreditoLiberacion.CancelarConsultas();
+    }
+
     private readonly List<FilaGarantiaRegistradaTabla> _garantias = [];
     private readonly List<FilaGaranteRegistradoTabla> _garantes = [];
+    private CancellationTokenSource? _busquedaPropietariaCts;
+    private int _revisionBusquedaPropietaria;
+    private string? _textoPropietariaConfirmado;
+
+    public PantallaGarantiasYGarantesViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorCreditoGarantia = new BuscadorCreditoPredictivoViewModel(canal, credito => { CreditoGarantiaId = credito.CreditoId; return Task.CompletedTask; }, alInvalidarSeleccion: InvalidarCreditoGarantia);
+        BuscadorCreditoGarante = new BuscadorCreditoPredictivoViewModel(canal, credito => { CreditoGaranteId = credito.CreditoId; return Task.CompletedTask; }, alInvalidarSeleccion: InvalidarCreditoGarante);
+        BuscadorCreditoLiberacion = new BuscadorCreditoPredictivoViewModel(canal, credito => { CreditoLiberacionId = credito.CreditoId; return Task.CompletedTask; }, estado: "CANCELADO", alInvalidarSeleccion: InvalidarCreditoLiberacion);
+        BuscadorSocioGarante = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioGaranteAsync, TextoSocioGaranteEditadoAsync);
+        BuscadorSocioGarante.PropertyChanged += AlCambiarTextoSocioGarante;
+        BuscadorPropietaria = new BuscadorSocioPredictivoViewModel(canal, SeleccionarPropietariaAsync, BuscarTextoPropietariaAsync);
+        BuscadorPropietaria.PropertyChanged += AlCambiarTextoPropietaria;
+    }
+
+    public BuscadorSocioPredictivoViewModel BuscadorSocioGarante { get; }
+    public BuscadorSocioPredictivoViewModel BuscadorPropietaria { get; }
+    public BuscadorCreditoPredictivoViewModel BuscadorCreditoGarantia { get; }
+    public BuscadorCreditoPredictivoViewModel BuscadorCreditoGarante { get; }
+    public BuscadorCreditoPredictivoViewModel BuscadorCreditoLiberacion { get; }
+
+    private void InvalidarCreditoGarantia() { CreditoGarantiaId = string.Empty; CancelarConfirmacion(); }
+    private void InvalidarCreditoGarante() { CreditoGaranteId = string.Empty; CancelarConfirmacion(); }
+    private void InvalidarCreditoLiberacion() { CreditoLiberacionId = string.Empty; CancelarConfirmacion(); }
 
     /// <inheritdoc />
     public string Titulo => "Garantías y garantes";
@@ -54,9 +101,9 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
 
     private static readonly OpcionTipoGarantia[] TiposGarantiaRealFijos =
     [
-        new("A12", "A12 — Hipotecaria"),
-        new("A13", "A13 — Prendaria"),
-        new("A22", "A22 — Otras garantías reales"),
+        new("A12", "Hipotecaria"),
+        new("A13", "Prendaria"),
+        new("A22", "Otras garantías reales"),
     ];
 
     public IReadOnlyList<OpcionTipoGarantia> TiposGarantiaReal { get; } = TiposGarantiaRealFijos;
@@ -106,7 +153,6 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenCreditoGarante))]
     public partial string CreditoGaranteId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string IdentificacionGaranteBusqueda { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenSocioGarante))]
     public partial SocioRapidoEncontrado? SocioGaranteEncontrado { get; private set; }
@@ -121,15 +167,15 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     public partial string CreditoLiberacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenLiberacion { get; private set; } = string.Empty;
 
-    public string ResumenCreditoGarantia => !string.IsNullOrWhiteSpace(CreditoGarantiaId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
-        ? "Crédito vinculado desde la sesión."
-        : "Consulte o conceda un crédito primero y presione Precargar desde sesión.";
+    public string ResumenCreditoGarantia => !string.IsNullOrWhiteSpace(CreditoGarantiaId)
+        ? "Crédito seleccionado."
+        : "Seleccione un crédito para vincular la garantía.";
 
     public string ResumenPersonaPropietaria => PersonaPropietariaEncontrada is { } p
         ? $"{p.NombreCompleto} · ID {p.Identificacion}"
         : !string.IsNullOrWhiteSpace(PersonaPropietariaId)
             ? "Persona propietaria vinculada desde la sesión."
-            : "Busque a la persona propietaria por cédula o RUC.";
+            : string.Empty;
 
     public string ResumenGarantiaExistente => string.IsNullOrWhiteSpace(GarantiaExistenteId)
         ? "Registro nuevo (sin garantía previa vinculada)."
@@ -139,11 +185,11 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
         ? $"{g.Tipo} · Reg. {g.NumeroRegistro} · Avalúo {g.ValorAvaluo}"
         : !string.IsNullOrWhiteSpace(GarantiaRevaluoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaGarantiaId)
             ? "Garantía real seleccionada desde la sesión."
-            : "Seleccione una garantía en la tabla superior o presione Precargar desde sesión.";
+            : "Seleccione una garantía en la tabla.";
 
-    public string ResumenCreditoGarante => !string.IsNullOrWhiteSpace(CreditoGaranteId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
-        ? "Crédito vinculado desde la sesión."
-        : "Presione Precargar desde sesión tras consultar o conceder un crédito.";
+    public string ResumenCreditoGarante => !string.IsNullOrWhiteSpace(CreditoGaranteId)
+        ? "Crédito seleccionado."
+        : "Seleccione el crédito del garante.";
 
     public string ResumenSocioGarante => SocioGaranteEncontrado is { EsSocio: true } s
         ? $"{s.NombreCompleto} · ID {s.Identificacion}"
@@ -151,47 +197,119 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
             ? "Socio garante vinculado."
             : "Busque al socio garante por cédula o RUC.";
 
-    public string ResumenCreditoLiberacion => !string.IsNullOrWhiteSpace(CreditoLiberacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
-        ? "Crédito vinculado para liberación de garantías."
-        : "Seleccione una garantía arriba o presione Precargar desde sesión.";
+    public string ResumenCreditoLiberacion => !string.IsNullOrWhiteSpace(CreditoLiberacionId)
+        ? "Crédito seleccionado."
+        : "Seleccione un crédito cancelado.";
 
     [RelayCommand]
     private async Task BuscarPersonaPropietariaAsync(CancellationToken ct)
     {
         var entrada = IdentificacionPropietariaBusqueda.Trim();
-        var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
-        var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
-        PersonaPropietariaEncontrada = persona;
-        if (persona is null)
+        if (entrada.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró la persona propietaria.");
             return;
         }
 
-        PersonaPropietariaId = persona.PersonaId;
+        CancelarBusquedaPropietaria();
+        var revision = ++_revisionBusquedaPropietaria;
+        using var consulta = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _busquedaPropietariaCts = consulta;
+        var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
+        try
+        {
+            var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), consulta.Token);
+            if (!PuedeAplicarRespuestaPropietaria(revision, _revisionBusquedaPropietaria, entrada,
+                    IdentificacionPropietariaBusqueda.Trim(), consulta.Token))
+            {
+                return;
+            }
+
+            PersonaPropietariaEncontrada = persona;
+            if (persona is null)
+            {
+                PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró la persona propietaria.");
+                return;
+            }
+
+            PersonaPropietariaId = persona.PersonaId;
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _busquedaPropietariaCts, null, consulta);
+        }
     }
 
-    [RelayCommand]
-    private async Task BuscarSocioGaranteAsync(CancellationToken ct)
+    private Task SeleccionarPropietariaAsync(OpcionBusquedaSocio opcion)
     {
-        var entrada = IdentificacionGaranteBusqueda.Trim();
-        var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
-        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
-        SocioGaranteEncontrado = socio;
-        if (socio is null)
+        if (string.IsNullOrWhiteSpace(opcion.PersonaId))
         {
-            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró el socio garante.");
+            return Task.CompletedTask;
+        }
+
+        _textoPropietariaConfirmado = opcion.Identificacion;
+        BuscadorPropietaria.Texto = opcion.Identificacion;
+        IdentificacionPropietariaBusqueda = opcion.Identificacion;
+        PersonaPropietariaEncontrada = new SocioRapidoEncontrado(
+            opcion.PersonaId, opcion.NombreCompleto, opcion.Identificacion,
+            string.Empty,
+            opcion.SocioId, opcion.NumeroSocio, opcion.Estado);
+        PersonaPropietariaId = opcion.PersonaId;
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoPropietariaAsync(string texto)
+    {
+        IdentificacionPropietariaBusqueda = texto;
+        return string.IsNullOrWhiteSpace(texto)
+            ? Task.CompletedTask
+            : BuscarPersonaPropietariaCommand.ExecuteAsync(null);
+    }
+
+    private void AlCambiarTextoPropietaria(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
             return;
         }
 
-        if (!socio.EsSocio)
+        if (!string.Equals(BuscadorPropietaria.Texto, _textoPropietariaConfirmado, StringComparison.Ordinal))
         {
+            _textoPropietariaConfirmado = null;
+            IdentificacionPropietariaBusqueda = BuscadorPropietaria.Texto;
+        }
+    }
+
+    private Task SeleccionarSocioGaranteAsync(OpcionBusquedaSocio opcion)
+    {
+        SocioGaranteEncontrado = new SocioRapidoEncontrado(
+            opcion.PersonaId, opcion.NombreCompleto, opcion.Identificacion,
+            string.Empty,
+            opcion.SocioId, opcion.NumeroSocio, opcion.Estado);
+        SocioGaranteId = opcion.SocioId;
+        return Task.CompletedTask;
+    }
+
+    private Task TextoSocioGaranteEditadoAsync(string texto)
+    {
+        SocioGaranteEncontrado = null;
+        SocioGaranteId = string.Empty;
+        return Task.CompletedTask;
+    }
+
+    partial void OnIdentificacionPropietariaBusquedaChanged(string value)
+    {
+        CancelarBusquedaPropietaria();
+        PersonaPropietariaEncontrada = null;
+        PersonaPropietariaId = string.Empty;
+    }
+
+    private void AlCambiarTextoSocioGarante(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            SocioGaranteEncontrado = null;
             SocioGaranteId = string.Empty;
-            PublicarAviso(TipoNotificacion.Advertencia, "La persona encontrada aún no está admitida como socio.");
-            return;
         }
-
-        SocioGaranteId = socio.SocioId!;
     }
 
     partial void OnGarantiaSeleccionadaChanged(FilaGarantiaRegistradaTabla? value)
@@ -237,7 +355,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     [RelayCommand]
     private async Task RegistrarGarantiaRealAsync(CancellationToken ct)
     {
-        var credTexto = string.IsNullOrWhiteSpace(CreditoGarantiaId) ? Canal.Operativo.UltimoCreditoId : CreditoGarantiaId;
+        var credTexto = CreditoGarantiaId;
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del crédito.");
@@ -321,8 +439,9 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
 
                 var fila = new FilaGarantiaRegistradaTabla(
                     g.GarantiaId,
+                    ReferenciaLegible("Garantía", g.GarantiaId),
                     g.CreditoId,
-                    g.Tipo,
+                    EtiquetaTipoGarantia(g.Tipo),
                     g.NumeroRegistro,
                     FormatosOperativos.FormatearDolares(g.ValorAvaluo?.Centavos ?? avaluo),
                     FormatosOperativos.FormatearDolares(g.ValorRealizacion?.Centavos ?? realizacion),
@@ -330,9 +449,9 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
                     g.FechaAvaluo,
                     g.Perito);
                 ActualizarGarantiaEnSesion(fila);
-                ResumenGarantia = $"Garantía {g.GarantiaId} ({g.Tipo}) registrada · Cobertura {FormatosOperativos.FormatearDolares(g.ValorCubierto?.Centavos ?? 0)} · Vigente desde {g.Desde}";
+                ResumenGarantia = $"{ReferenciaLegible("Garantía", g.GarantiaId)} ({EtiquetaTipoGarantia(g.Tipo)}) registrada · Cobertura {FormatosOperativos.FormatearDolares(g.ValorCubierto?.Centavos ?? 0)} · Vigente desde {FechaVisible.Formatear(g.Desde)}";
                 CerrarFormularioFlotanteAlExito();
-                PublicarAviso(TipoNotificacion.Exito, $"Garantía real registrada ({g.Tipo}).");
+                PublicarAviso(TipoNotificacion.Exito, $"Garantía real registrada ({EtiquetaTipoGarantia(g.Tipo)}).");
             },
             ct);
     }
@@ -340,10 +459,14 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     [RelayCommand]
     private async Task RevaluarGarantiaRealAsync(CancellationToken ct)
     {
-        var garTexto = string.IsNullOrWhiteSpace(GarantiaRevaluoId) ? Canal.Operativo.UltimaGarantiaId : GarantiaRevaluoId;
-        if (!FormatosOperativos.TryParseUuid(garTexto, out var garantiaId))
+        if (!PuedeEditar)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la garantía real a revaluar.");
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(GarantiaRevaluoId, out var garantiaId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione la garantía real a revaluar.");
             return;
         }
 
@@ -398,8 +521,9 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
                 var existente = _garantias.FindIndex(item => string.Equals(item.GarantiaId, g.GarantiaId, StringComparison.OrdinalIgnoreCase));
                 var fila = new FilaGarantiaRegistradaTabla(
                     g.GarantiaId,
+                    ReferenciaLegible("Garantía", g.GarantiaId),
                     existente >= 0 ? _garantias[existente].CreditoId : CreditoGarantiaId.Trim(),
-                    g.Tipo,
+                    EtiquetaTipoGarantia(g.Tipo),
                     g.NumeroRegistro,
                     FormatosOperativos.FormatearDolares(g.ValorAvaluo?.Centavos ?? avaluo),
                     FormatosOperativos.FormatearDolares(g.ValorRealizacion?.Centavos ?? realizacion),
@@ -407,16 +531,45 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
                     g.FechaAvaluo,
                     g.Perito);
                 ActualizarGarantiaEnSesion(fila);
-                ResumenRevaluo = $"Garantía {g.GarantiaId} revaluada ({FechaVisible.Formatear(g.FechaAvaluo)}) · Nuevo avalúo {FormatosOperativos.FormatearDolares(g.ValorAvaluo?.Centavos ?? avaluo)}";
+                ResumenRevaluo = $"Garantía {ReferenciaLegible("Garantía", g.GarantiaId)} revaluada ({FechaVisible.Formatear(g.FechaAvaluo)}) · Nuevo avalúo {FormatosOperativos.FormatearDolares(g.ValorAvaluo?.Centavos ?? avaluo)}";
+                if (ModeloFormularioFlotante is FormularioRevaluarGarantiaReal)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                }
+
                 PublicarAviso(TipoNotificacion.Exito, "Garantía real revaluada.");
             },
             ct);
     }
 
     [RelayCommand]
+    private void AbrirRevaluarGarantia(FilaGarantiaRegistradaTabla? garantia)
+    {
+        if (!PuedeEditar || garantia is null || !_garantias.Contains(garantia))
+        {
+            return;
+        }
+        NuevoValorAvaluoTexto = NuevoValorRealizacionTexto = NuevaFechaAvaluo = NuevoPerito = string.Empty;
+        GarantiaSeleccionada = garantia;
+        GarantiaRevaluoId = garantia.GarantiaId;
+        AbrirModalFlotante(new FormularioRevaluarGarantiaReal(this), 680);
+    }
+
+    [RelayCommand]
+    private void AbrirLiberarGarantias()
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+        BuscadorCreditoLiberacion.Limpiar();
+        AbrirModalFlotante(new FormularioLiberarGarantias(this), 680);
+    }
+
+    [RelayCommand]
     private async Task RegistrarGaranteCreditoAsync(CancellationToken ct)
     {
-        var credTexto = string.IsNullOrWhiteSpace(CreditoGaranteId) ? Canal.Operativo.UltimoCreditoId : CreditoGaranteId;
+        var credTexto = CreditoGaranteId;
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId)
             || !FormatosOperativos.TryParseUuid(SocioGaranteId, out var socioGaranteId))
         {
@@ -459,15 +612,19 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
                 _garantes.RemoveAll(item => string.Equals(item.GaranteId, g.GaranteId, StringComparison.OrdinalIgnoreCase));
                 _garantes.Insert(0, new FilaGaranteRegistradoTabla(
                     g.GaranteId,
+                    ReferenciaLegible("Garante", g.GaranteId),
                     g.CreditoId,
                     g.SocioGaranteId,
+                    SocioGaranteEncontrado is { } socio
+                        ? $"{socio.NombreCompleto} · {socio.Identificacion}"
+                        : ReferenciaLegible("Socio", g.SocioGaranteId),
                     FormatosOperativos.FormatearPorcentaje(g.PctBloqueo?.Millonesimas ?? pctMillonesimas),
                     FormatosOperativos.FormatearDolares(g.MontoBloqueado?.Centavos ?? 0),
-                    g.EstadoBloqueo,
+                    EtiquetaEstadoBloqueo(g.EstadoBloqueo),
                     g.BloqueoId));
                 PaginadorGarantes.RefrescarFuente(_garantes);
 
-                ResumenGarante = $"Garante {g.GaranteId} registrado · Bloqueo {g.BloqueoId} ({FormatosOperativos.FormatearDolares(g.MontoBloqueado?.Centavos ?? 0)}) · Saldo bloqueado cuenta {FormatosOperativos.FormatearDolares(g.SaldoBloqueadoCuenta?.Centavos ?? 0)}";
+                ResumenGarante = $"Garante {ReferenciaLegible("Garante", g.GaranteId)} registrado · Bloqueo aplicado: {FormatosOperativos.FormatearDolares(g.MontoBloqueado?.Centavos ?? 0)} · Saldo bloqueado de la cuenta: {FormatosOperativos.FormatearDolares(g.SaldoBloqueadoCuenta?.Centavos ?? 0)}";
                 PublicarAviso(TipoNotificacion.Exito, "Garante solidario registrado y ahorro bloqueado.");
             },
             ct);
@@ -476,23 +633,40 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     [RelayCommand]
     private void LiberarGarantiasCredito()
     {
-        var credTexto = string.IsNullOrWhiteSpace(CreditoLiberacionId)
-            ? string.IsNullOrWhiteSpace(CreditoGaranteId) ? Canal.Operativo.UltimoCreditoId : CreditoGaranteId
-            : CreditoLiberacionId;
+        var credTexto = ObtenerCreditoEfectivoLiberacion();
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del crédito cancelado.");
             return;
         }
 
+        var creditoCapturado = credTexto;
+        var garantiaCapturada = GarantiaSeleccionada?.GarantiaId;
+
         PrepararConfirmacion(
             "Confirmar liberación de garantías y bloqueos",
             "Esta acción libera las garantías reales vigentes y los bloqueos de ahorro de garantes del crédito cancelado.",
-            $"Crédito ID: {creditoId:D}",
+            "Se liberarán las garantías reales y los bloqueos de ahorro vigentes asociados al crédito seleccionado.",
             "Liberar garantías",
             token => EnviarLiberacionAsync(creditoId.ToString("D"), token),
-            () => UsuarioActualId is not null && PuedeEditar);
+            () => UsuarioActualId is not null
+                && PuedeEditar
+                && ContextoLiberacionVigente(
+                    creditoCapturado,
+                    garantiaCapturada,
+                    ObtenerCreditoEfectivoLiberacion(),
+                    GarantiaSeleccionada?.GarantiaId));
     }
+
+    private string? ObtenerCreditoEfectivoLiberacion() => CreditoLiberacionId;
+
+    internal static bool ContextoLiberacionVigente(
+        string? creditoCapturado,
+        string? garantiaCapturada,
+        string? creditoActual,
+        string? garantiaActual) =>
+        string.Equals(creditoCapturado, creditoActual, StringComparison.Ordinal)
+        && string.Equals(garantiaCapturada, garantiaActual, StringComparison.Ordinal);
 
     private Task EnviarLiberacionAsync(string creditoId, CancellationToken ct) =>
         EjecutarEscrituraAsync(
@@ -516,7 +690,8 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
             r =>
             {
                 var l = r.Liberacion!;
-                ResumenLiberacion = $"Crédito {l.CreditoId} · Garantías reales liberadas: {l.GarantiasRealesLiberadas} · Bloqueos de garantes liberados: {l.BloqueosGarantesLiberados} ({FormatosOperativos.FormatearDolares(l.MontoBloqueosLiberados?.Centavos ?? 0)}) · Fecha {FechaVisible.Formatear(l.FechaLiberacion)}";
+                ResumenLiberacion = $"Garantías reales liberadas: {l.GarantiasRealesLiberadas} · Bloqueos de garantes liberados: {l.BloqueosGarantesLiberados} ({FormatosOperativos.FormatearDolares(l.MontoBloqueosLiberados?.Centavos ?? 0)}) · Fecha {FechaVisible.Formatear(l.FechaLiberacion)}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, "Garantías y bloqueos liberados correctamente.");
             },
             ct);
@@ -528,10 +703,86 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
         PaginadorGarantias.RefrescarFuente(_garantias);
     }
 
+    private void CancelarBusquedaPropietaria()
+    {
+        _revisionBusquedaPropietaria++;
+        var consulta = Interlocked.Exchange(ref _busquedaPropietariaCts, null);
+        if (consulta is not null)
+        {
+            try
+            {
+                consulta.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // La respuesta completó justo antes de invalidarse el texto.
+            }
+
+        }
+    }
+
+    internal static bool PuedeAplicarRespuestaPropietaria(
+        int revision,
+        int revisionActual,
+        string textoConsultado,
+        string textoActual,
+        CancellationToken cancellationToken) =>
+        !cancellationToken.IsCancellationRequested
+        && revision == revisionActual
+        && string.Equals(textoConsultado, textoActual, StringComparison.Ordinal);
+
+    private static string ReferenciaLegible(string entidad, string? id) =>
+        FormatosOperativos.TryParseUuid(id, out var guid)
+            ? $"{entidad} · {guid.ToString("N")[^8..].ToUpperInvariant()}"
+            : entidad;
+
+    private static string EtiquetaTipoGarantia(string tipo) => tipo switch
+    {
+        "A12" => "Hipotecaria",
+        "A13" => "Prendaria",
+        "A22" => "Otras garantías reales",
+        _ => "Garantía real",
+    };
+
+    private static string EtiquetaEstadoBloqueo(string estado) => estado switch
+    {
+        "ACTIVO" => "Activo",
+        "LIBERADO" => "Liberado",
+        "PENDIENTE" => "Pendiente",
+        _ => "Estado no disponible",
+    };
+
+    protected override void AlCambiarUsuario()
+    {
+        CancelarBusquedaPropietaria();
+        _textoPropietariaConfirmado = null;
+        PersonaPropietariaEncontrada = SocioGaranteEncontrado = null;
+        PersonaPropietariaId = SocioGaranteId = string.Empty;
+        BuscadorPropietaria.Texto = string.Empty;
+        BuscadorSocioGarante.Texto = string.Empty;
+        base.AlCambiarUsuario();
+    }
+
+    protected override void AlLiberar()
+    {
+        CancelarBusquedaPropietaria();
+        BuscadorSocioGarante.PropertyChanged -= AlCambiarTextoSocioGarante;
+        BuscadorPropietaria.PropertyChanged -= AlCambiarTextoPropietaria;
+        BuscadorCreditoGarantia.Dispose();
+        BuscadorCreditoGarante.Dispose();
+        BuscadorCreditoLiberacion.Dispose();
+        base.AlLiberar();
+    }
+
     protected override void LimpiarFormulario()
     {
         CancelarConfirmacion();
-        IdentificacionPropietariaBusqueda = IdentificacionGaranteBusqueda = string.Empty;
+        BuscadorCreditoGarantia.Limpiar();
+        BuscadorCreditoGarante.Limpiar();
+        BuscadorCreditoLiberacion.Limpiar();
+        IdentificacionPropietariaBusqueda = string.Empty;
+        _textoPropietariaConfirmado = null;
+        BuscadorPropietaria.Texto = string.Empty;
         PersonaPropietariaEncontrada = SocioGaranteEncontrado = null;
         CreditoGarantiaId = NumeroRegistro = PersonaPropietariaId = DescripcionGarantia =
             ValorAvaluoTexto = ValorRealizacionTexto = ValorCubiertoTexto = FechaAvaluo = Perito =

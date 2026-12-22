@@ -24,7 +24,7 @@ public sealed class AyudaContabilidadPruebas
         var acceso = typeof(PantallaAdministracionViewModel);
         var operativas = RegistroDescriptoresPantallas.TiposRegistrados.Where(tipo => tipo != acceso).ToArray();
 
-        Assert.Equal(72, operativas.Length);
+        Assert.Equal(82, operativas.Length);
         Assert.All(operativas, tipo =>
         {
             var guia = GuiasEscritorio.ParaTipo(tipo);
@@ -128,13 +128,13 @@ public sealed class AyudaContabilidadPruebas
 
     [Theory]
     [InlineData("ARQUÉO", typeof(PantallaTurnosCajaViewModel), SICAFIN.Contratos.Comun.CatalogoPermisos.AbrirTurno)]
-    [InlineData("IDÉNTIFICACIÓN", typeof(PantallaSociosViewModel), SICAFIN.Contratos.Comun.CatalogoPermisos.RegistrarPersona)]
+    [InlineData("IDÉNTIFICACIÓN", typeof(PantallaFichaSocioViewModel), SICAFIN.Contratos.Comun.CatalogoPermisos.RegistrarPersona)]
     [InlineData("CÓBRO", typeof(PantallaCobrosVentanillaViewModel), SICAFIN.Contratos.Comun.CatalogoPermisos.CobrarCuotaDeCredito)]
     public Task GuiasOperativas_SoloAparecenParaPantallasAutorizadas(string consulta, Type destino, string capacidad) =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using var sesion = new SesionAyuda([capacidad], canal =>
-                [new PantallaTurnosCajaViewModel(canal), new PantallaSociosViewModel(canal), new PantallaCobrosVentanillaViewModel(canal)]);
+                [new PantallaTurnosCajaViewModel(canal), new PantallaFichaSocioViewModel(canal), new PantallaCobrosVentanillaViewModel(canal)]);
             await sesion.IniciarSesionAsync();
             var modelo = sesion.Modelo;
             var pantalla = Assert.Single(modelo.Pantallas);
