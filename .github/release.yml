@@ -1,0 +1,29 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+    authors:
+      - dependabot
+      - dependabot[bot]
+  categories:
+    - title: Cambios incompatibles
+      labels:
+        - breaking-change
+    - title: Nuevas funcionalidades
+      labels:
+        - feat
+        - enhancement
+    - title: Correcciones
+      labels:
+        - fix
+        - bug
+    - title: Seguridad y cumplimiento
+      labels:
+        - security
+    - title: Dependencias
+      labels:
+        - dependencias
+        - dependencies
+    - title: Otros cambios
+      labels:
+        - "*"

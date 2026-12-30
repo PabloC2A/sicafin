@@ -1,0 +1,42 @@
+name: Tarea / Mejora
+description: Definir una funcionalidad, refactor o mejora técnica
+title: "feat(<modulo>): "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo o capa
+      options:
+        - Dominio / Reglas financieras
+        - Contabilidad
+        - Crédito / Cobranza / Riesgo
+        - Ahorro / Aportaciones / Caja
+        - Prevención de lavado / Cumplimiento
+        - Servicio (gRPC / SQLite / Operación)
+        - Escritorio (Avalonia)
+        - Reportes (PDF / Excel)
+        - Instalador / CI / Documentación
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema u objetivo
+      description: Qué necesidad de negocio o técnica resuelve esta tarea.
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: notas
+    attributes:
+      label: Impacto técnico o riesgos (opcional)
+      description: Contratos .proto, migraciones SQLite, dependencias o decisiones pendientes.
