@@ -200,16 +200,17 @@ try {
         Compress-Archive -Path (Join-Path $dirEsc '*') -DestinationPath $zipEsc -Force
     }
 
-    $scriptLocks = Join-Path $raiz '.agents\skills\sicafin-devops-operacion\scripts\verificar-lockfiles.ps1'
-    if (Test-Path -LiteralPath $scriptLocks) {
-        Push-Location -LiteralPath $raiz
-        try {
-            & $scriptLocks
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        }
-        finally {
-            Pop-Location
-        }
+    $scriptLocks = Join-Path $raiz 'scripts\verificar-lockfiles.ps1'
+    if (-not (Test-Path -LiteralPath $scriptLocks)) {
+        throw "No se encontró el validador obligatorio de lockfiles: $scriptLocks."
+    }
+    Push-Location -LiteralPath $raiz
+    try {
+        & $scriptLocks
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+    finally {
+        Pop-Location
     }
 }
 finally {

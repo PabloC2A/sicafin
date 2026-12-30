@@ -198,12 +198,12 @@ Esta comprobación no sustituye el arranque manual en una estación limpia ni va
 
 ## Datos y licencias
 
-- `database/sqlite/` es la fuente única canónica del esquema SQLite (`schema.sql` y `semilla.sql`, embebidos en `SICAFIN.Infraestructura.Datos`). Solo se cambia por PR con la aprobación de `@PabloC2A` (`.github/CODEOWNERS`) y el check `proteccion-datos`.
+- `database/sqlite/` es la fuente única canónica del esquema SQLite (`schema.sql` y `semilla.sql`, embebidos en `SICAFIN.Infraestructura.Datos`). Solo se cambia por PR con la aprobación de `@PabloC2A` (`.github/CODEOWNERS`) y el check `Protected Paths`.
 - `docs/LICENCIAS_TERCEROS.md` registra toda dependencia directa y transitiva. Un paquete que no conste allí hace fallar las pruebas de arquitectura (`DEC-88`).
 
-## Para agentes y desarrolladores
+## Contribución y flujo diario
 
-Las reglas comunes están en [`AGENTS.md`](AGENTS.md) (y en `CLAUDE.md`, `.agents/` y `.github/copilot-instructions.md` para cada herramienta), y el flujo de entrega SCRUM en [`docs/agentes/FLUJO-ENTREGA-SCRUM.md`](docs/agentes/FLUJO-ENTREGA-SCRUM.md). La especificación de cada unidad, el plan de sprints, los diagramas y la gobernanza viven en la copia local de planificación (`<PLAN>/`, indicada por `SICAFIN_PLAN_ROOT`), empezando por `07_especificaciones_ia/00_ESPECIFICACION_GENERAL.md` y `07_especificaciones_ia/01_PLAN.md`.
+Consulta [`CONTRIBUTING.md`](CONTRIBUTING.md) para la convención de commits, ramas, comandos diarios, actualización de dependencias y uso de ADRs (`docs/adr/`).
 
 ## Glosario breve
 

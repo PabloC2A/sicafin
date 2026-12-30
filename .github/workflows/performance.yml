@@ -1,4 +1,4 @@
-name: Medición y carga (manual)
+name: Performance
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: medicion-nocturna
+  group: performance
   cancel-in-progress: true
 
 env:
@@ -17,20 +17,22 @@ env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
 
 jobs:
-  medicion:
-    name: Medición y pruebas de carga
-    runs-on: [self-hosted, Windows, X64]
+  performance:
+    name: Performance & Load Tests
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
-      - name: Restaurar dependencias bloqueadas
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Restore locked dependencies
         run: dotnet restore SICAFIN.slnx --locked-mode
-      - name: Compilar suite de pruebas en Release
+      - name: Build test suite (Release)
         run: dotnet build tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj --configuration Release --no-restore -warnaserror
-      - name: Ejecutar mediciones de rendimiento
+      - name: Run performance measurements
         run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-trait "Categoria=Medicion" --max-threads 1
-      - name: Ejecutar pruebas de carga
+      - name: Run load tests
         run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-trait "Categoria=Carga" --max-threads 1

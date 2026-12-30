@@ -1,0 +1,51 @@
+name: Reporte de bug
+description: Registrar un defecto reproducible en SICAFIN
+title: "fix(<modulo>): "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "No adjuntar secretos, certificados, claves DPAPI, bases reales ni datos personales de socios."
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo afectado
+      options:
+        - Dominio / Reglas financieras
+        - Contabilidad
+        - Crédito / Cobranza / Riesgo
+        - Ahorro / Aportaciones / Caja
+        - Prevención de lavado / Cumplimiento
+        - Servicio (gRPC / SQLite / Operación)
+        - Escritorio (Avalonia)
+        - Reportes (PDF / Excel)
+        - Instalador / CI
+    validations:
+      required: true
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Qué ocurrió
+      description: Descripción clara del problema observado.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduccion
+    attributes:
+      label: Pasos para reproducir (con datos sintéticos)
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: esperado_actual
+    attributes:
+      label: Resultado esperado vs. actual
+    validations:
+      required: true
+  - type: input
+    id: entorno
+    attributes:
+      label: Rama / Commit / Entorno
+      placeholder: "master (abc1234), Windows 11 x64"

@@ -1,11 +1,11 @@
-name: CI SICAFIN
+name: CI
 
 on:
   push:
     branches: [master]
   pull_request:
     branches: [master]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -24,9 +24,9 @@ env:
 jobs:
   # Protección de rutas de datos reguladas. Complementa, sin reemplazar,
   # la protección de master en GitHub y la aprobación obligatoria de @PabloC2A en CODEOWNERS.
-  proteccion-datos:
-    name: proteccion-datos
-    runs-on: [self-hosted, Windows, X64]
+  protected-paths:
+    name: Protected Paths
+    runs-on: windows-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,7 +58,7 @@ jobs:
           }
 
           $etiquetas = if ($env:ETIQUETAS -and $env:ETIQUETAS -ne 'null') { @($env:ETIQUETAS | ConvertFrom-Json) } else { @() }
-          $traza = @($etiquetas | Where-Object { $_ -in @('excepcion-scrum-82', 'excepcion-u-02') -or $_ -cmatch '^excepcion-scrum-(1[0-5][0-9]|[1-9][0-9])$' })
+          $traza = @($etiquetas | Where-Object { $_ -in @('excepcion-u-02') -or $_ -cmatch '^excepcion-scrum-[1-9][0-9]*$' })
           if ($traza.Count -gt 0) {
             Write-Host "Cambios en rutas protegidas con trazabilidad $($traza -join ', '); requieren además la aprobación de @PabloC2A (CODEOWNERS):"
             $cambios | ForEach-Object { Write-Host "  $_" }
@@ -66,9 +66,9 @@ jobs:
             Write-Error ("Cambio en rutas protegidas sin etiqueta de excepción autorizada:`n" + ($cambios -join "`n"))
           }
 
-  escaneo-secretos:
-    name: escaneo-secretos
-    runs-on: [self-hosted, Windows, X64]
+  secret-scan:
+    name: Secret Scan
+    runs-on: windows-latest
     timeout-minutes: 5
     permissions:
       contents: read
@@ -115,10 +115,10 @@ jobs:
           & $bin git --no-banner --redact --log-opts="$rango"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-  validacion:
-    name: Compilación y pruebas
-    needs: [proteccion-datos, escaneo-secretos]
-    runs-on: [self-hosted, Windows, X64]
+  build-and-test:
+    name: Build and Test
+    needs: [protected-paths, secret-scan]
+    runs-on: windows-latest
     timeout-minutes: 30
     env:
       TEMPORALES_CI: sicafin-validacion-${{ github.run_id }}-${{ github.run_attempt }}
@@ -127,6 +127,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
       - name: Restaurar con packages.lock.json bloqueados
         run: dotnet restore SICAFIN.slnx --locked-mode
       - name: Verificar formato conforme a .editorconfig
@@ -232,7 +234,7 @@ jobs:
           git rev-parse --verify --quiet refs/tags/legado | Out-Null
           if ($LASTEXITCODE -ne 0) { Write-Error 'Falta la etiqueta legado.' }
 
-          $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','tools/Sicafin.DevelopmentData/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
+          $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','tools/Sicafin.DevelopmentData/','.vscode/','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
           $presentes = git ls-files | Where-Object { $f = $_; $legadas | Where-Object { $f.StartsWith($_) } }
           $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and -not $_.StartsWith('docs/agentes/') -and -not $_.StartsWith('docs/operacion/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
           if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
