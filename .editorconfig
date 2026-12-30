@@ -63,6 +63,9 @@ dotnet_naming_style.pascal_case.capitalization = pascal_case
 [*.{json,yml,yaml,props,targets,csproj,slnx,axaml,xml,DotSettings}]
 indent_size = 2
 
+[*.{json,yml,yaml,md,py,proto,sql}]
+end_of_line = lf
+
 [*.proto]
 indent_size = 2
 

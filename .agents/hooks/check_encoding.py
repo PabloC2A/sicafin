@@ -112,16 +112,11 @@ def _verificar_archivo(ruta_abs: str, rel_norm: str, abs_norm: str) -> list[str]
             problemas.append("agregar BOM UTF-8")
         if lf_suelto > 0 or cr_suelto > 0:
             problemas.append(f"convertir a CRLF ({lf_suelto} LF suelto)")
-    elif es_sql_modelo or es_lf_utf8:
+    elif es_sql_modelo or es_lf_utf8 or es_workflow:
         if tiene_bom:
             problemas.append("quitar BOM UTF-8")
         if crlf > 0 or cr_suelto > 0:
             problemas.append(f"convertir a LF puro ({crlf} CRLF)")
-    elif es_workflow:
-        if tiene_bom:
-            problemas.append("quitar BOM UTF-8")
-        if lf_suelto > 0 or cr_suelto > 0:
-            problemas.append(f"convertir a CRLF ({lf_suelto} LF suelto)")
 
     return problemas
 

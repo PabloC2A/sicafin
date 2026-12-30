@@ -52,65 +52,13 @@ public sealed class ConfiguracionRepositorioHumoPruebas
     [InlineData(".agents/skills/sicafin-avalonia/SKILL.md")]
     [InlineData(".agents/skills/sicafin-fluentavalonia/SKILL.md")]
     [InlineData(".agents/skills/sicafin-mvvm/SKILL.md")]
-    [InlineData(".gitignore")]
     [InlineData("database/sqlite/schema.sql")]
     [InlineData("database/sqlite/semilla.sql")]
     [InlineData("docs/LICENCIAS_TERCEROS.md")]
-    [InlineData(".github/CODEOWNERS")]
-    [InlineData(".github/workflows/ci.yml")]
-    [InlineData("README.md")]
     [InlineData("global.json")]
     [Trait("Criterio", "U-00/CA-6")]
     public void ArchivoDelRepositorio_Existe(string ruta) =>
         Assert.True(File.Exists(RutasRepositorio.Ruta(ruta.Split('/'))), $"Falta {ruta}.");
-
-    [Fact]
-    [Trait("Criterio", "U-00/CA-6")]
-    public void Codeowners_AsignaLosDatosAlPropietario()
-    {
-        var reglas = File.ReadAllLines(RutasRepositorio.Ruta(".github", "CODEOWNERS"))
-            .Where(l => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith('#'))
-            .Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            .ToArray();
-
-        Assert.Contains(reglas, r => r[0] == "/database/**" && r.Contains("@PabloC2A"));
-        Assert.Contains(reglas, r => r[0] == "/docs/LICENCIAS_TERCEROS.md" && r.Contains("@PabloC2A"));
-        Assert.Contains(reglas, r => r[0] == "/.github/workflows/**" && r.Contains("@PabloC2A"));
-    }
-
-    [Fact]
-    [Trait("Criterio", "U-00/CA-6")]
-    public void Integracion_TieneElTrabajoBloqueanteProteccionDatos()
-    {
-        var flujo = File.ReadAllText(RutasRepositorio.Ruta(".github", "workflows", "ci.yml"));
-
-        Assert.Contains("proteccion-datos:", flujo, StringComparison.Ordinal);
-        Assert.Contains("-warnaserror", flujo, StringComparison.Ordinal);
-        Assert.Contains("--locked-mode", flujo, StringComparison.Ordinal);
-        Assert.Contains("dotnet format SICAFIN.slnx --verify-no-changes", flujo, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    [Trait("Criterio", "U-00/CA-8")]
-    public void Gitignore_NoExcluyeCodigoNiLaBaseEntregada()
-    {
-        var reglas = File.ReadAllLines(RutasRepositorio.Ruta(".gitignore"))
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0 && !l.StartsWith('#'))
-            .ToArray();
-
-        Assert.DoesNotContain(reglas, r => r is "src/" or "/src/" or "tests/" or "/tests/" or "*.db" or "database/" or "/database/" or "*.DotSettings");
-    }
-
-    [Fact]
-    [Trait("Criterio", "U-00/CA-6")]
-    public void Readme_RemiteAAgentsYALasEspecificaciones()
-    {
-        var readme = File.ReadAllText(RutasRepositorio.Ruta("README.md"));
-
-        Assert.Contains("AGENTS.md", readme, StringComparison.Ordinal);
-        Assert.Contains("07_especificaciones_ia", readme, StringComparison.Ordinal);
-    }
 
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]

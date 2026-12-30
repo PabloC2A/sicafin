@@ -1,5 +1,5 @@
 # ============ SICAFIN (.NET 10 + Avalonia) · U-00 CA-8 ============
-# No excluye src/, tests/ ni *.db: database/sqlite/caja-inicial.db se versiona.
+# No excluye src/, tests/ ni database/sqlite/{schema,semilla}.sql.
 
 # ---------- Compilados ----------
 [Bb]in/
@@ -14,6 +14,10 @@ StrykerOutput/
 *.coveragexml
 coverage*/
 publicar/
+*.binlog
+*.dmp
+*.gcdump
+*.nettrace
 
 # ---------- IDE (Visual Studio y JetBrains Rider 2026.3) ----------
 # SICAFIN.slnx.DotSettings (capa team-shared de Rider) sí se versiona.
@@ -28,26 +32,38 @@ _ReSharper*/
 *.DotSettings.user
 
 # ---------- Bases locales de trabajo (nunca la base de una caja) ----------
-# La base entregada vive en database/ y sí se versiona; se ignoran solo los archivos
-# auxiliares de SQLite y las bases de trabajo fuera de database/.
+# El esquema canónico vive en database/sqlite/schema.sql y semilla.sql.
+# Se excluyen bases SQLite locales y archivos auxiliares en todo el árbol.
+*.db
+!database/sqlite/caja-inicial.db
 *.db-wal
 *.db-shm
 *.db-journal
+*.sqlite
+*.sqlite3
+*.sicafin.lease
 /caja.db
 /datos-locales/
 
-# ---------- Secretos y claves ----------
+# ---------- Secretos, claves y configuraciones locales ----------
 .env
 .env.*
 *.key
 *.pfx
 *.pem
 *.p12
+*.dpapi
+*.cer
+*.crt
+appsettings.Development.json
+appsettings.*.local.json
+escritorio.json
 
-# ---------- Agentes (estado local) ----------
+# ---------- Agentes e indexación (estado local) ----------
 .claude/settings.local.json
 .claude/worktrees/
 .agents/mcp_config.json
+.codegraph/
 odd/
 
 # ---------- Análisis estático local (SonarQube/SonarCloud) ----------

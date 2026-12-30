@@ -6,8 +6,13 @@
 *.ttf binary
 *.otf binary
 
-# Scripts POSIX siempre con LF
+# Texto multiplataforma siempre con LF
+.gitattributes text eol=lf
 *.sh text eol=lf
-
-# Archivos SQL siempre con LF
 *.sql text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.proto text eol=lf
