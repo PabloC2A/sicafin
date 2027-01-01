@@ -160,17 +160,22 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             var consulta = buscador.BuscarTextoAsync(buscador.Texto);
             await transporte.SolicitudRecibida.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-            if (cambiaSesion)
+            try
             {
-                pantalla.CambiarUsuario(Guid.CreateVersion7());
-                buscador.Texto = TransportePersonaUsuario.IdentificacionNoSocio;
+                if (cambiaSesion)
+                {
+                    pantalla.CambiarUsuario(Guid.CreateVersion7());
+                    buscador.Texto = TransportePersonaUsuario.IdentificacionNoSocio;
+                }
+                else
+                {
+                    buscador.Texto = "0102030418";
+                }
             }
-            else
+            finally
             {
-                buscador.Texto = "0102030418";
+                transporte.LiberarRespuesta.TrySetResult();
             }
-
-            transporte.LiberarRespuesta.SetResult();
             await consulta;
 
             Assert.Equal(1, transporte.ConsultasPersona);
@@ -199,7 +204,14 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             var consulta = pantalla.BuscadorPersonaNuevoUsuario.BuscarTextoAsync(TransportePersonaUsuario.IdentificacionNoSocio);
             await transporte.SolicitudRecibida.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-            transporte.LiberarRespuesta.SetResult();
+            try
+            {
+                Assert.True(transporte.SolicitudRecibida.Task.IsCompleted);
+            }
+            finally
+            {
+                transporte.LiberarRespuesta.TrySetResult();
+            }
             await consulta;
 
             Assert.Equal(transporte.PersonaIdNoSocio, pantalla.PersonaId);
@@ -221,9 +233,16 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             var opcion = new OpcionBusquedaSocio(
                 transporte.PersonaIdSocio, string.Empty, string.Empty, "C", buscador.Texto, "Ana Pérez", string.Empty);
 
-            await buscador.SeleccionarAsync(opcion);
-            var cancelada = pantalla.BuscarPersonaParaUsuarioCommand.IsCancellationRequested;
-            transporte.LiberarRespuesta.SetResult();
+            bool cancelada;
+            try
+            {
+                await buscador.SeleccionarAsync(opcion);
+                cancelada = pantalla.BuscarPersonaParaUsuarioCommand.IsCancellationRequested;
+            }
+            finally
+            {
+                transporte.LiberarRespuesta.TrySetResult();
+            }
             await consulta;
 
             Assert.True(cancelada);
@@ -256,7 +275,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             SolicitudRecibida.TrySetResult();
             if (EsperarRespuesta)
             {
-                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             }
 
             var esNoSocio = solicitud.Identificacion == IdentificacionNoSocio;
@@ -313,7 +332,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             SolicitudRecibida.TrySetResult();
             if (EsperarRespuesta)
             {
-                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             }
 
             var respuesta = ContratosGrpcPrueba.Crear("ControlAcceso.ConsultarUsuariosRespuesta", ("exito", true));

@@ -85,12 +85,17 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Cierra la sesión vigente en el servidor y regresa a la pantalla de acceso.</summary>
     [RelayCommand]
-    private async Task CerrarSesionAsync(CancellationToken ct = default)
+    private Task CerrarSesionAsync(CancellationToken ct = default) =>
+        CerrarSesionAsync(permitirEnBloqueo: false, ct);
+
+    private async Task CerrarSesionAsync(bool permitirEnBloqueo, CancellationToken ct = default)
     {
-        if (!EstaAutenticado)
+        if (!EstaAutenticado || (SesionBloqueada && !permitirEnBloqueo))
         {
             return;
         }
+
+        DesbloquearSesionCommand.Cancel();
 
         if (MostrarDialogoConexion)
         {
@@ -104,13 +109,15 @@ public sealed partial class MainWindowViewModel
             ReintentarConexionCommand.Cancel();
         }
 
-        var generacion = _generacionInactividad;
+        var generacion = Volatile.Read(ref _generacionInactividad);
 
         if (_canal is not null)
         {
             try
             {
-                var cliente = _canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
+                var cliente = SesionBloqueada
+                    ? _canal.ClienteParaDesbloqueo<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                    : _canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
                 using var llamada = cliente.CerrarSesionAsync(
                     new CerrarSesionSolicitud(),
                     deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(5)),
@@ -123,7 +130,7 @@ public sealed partial class MainWindowViewModel
             }
         }
 
-        if (generacion == _generacionInactividad && Volatile.Read(ref _liberado) == 0)
+        if (generacion == Volatile.Read(ref _generacionInactividad) && Volatile.Read(ref _liberado) == 0)
         {
             VolverAlAcceso(
                 null,
@@ -176,18 +183,18 @@ public sealed partial class MainWindowViewModel
         EjecutarEnHiloUi(() =>
         {
             _contextoBusquedaGlobal = contexto;
+            EstaAutenticado = true;
+            UsuarioAutenticado = contexto.NombreUsuario;
+            MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
+            Pantallas = pantallasAutorizadas;
+            PantallaActiva = pantallasAutorizadas.FirstOrDefault(p => p is not PantallaBajaSocioViewModel);
             foreach (var pantalla in _pantallasDeCaptura)
             {
                 pantalla.CambiarUsuario(contexto.UsuarioId);
                 pantalla.AplicarSesion(contexto);
             }
 
-            EstaAutenticado = true;
             IniciarControlInactividad();
-            UsuarioAutenticado = contexto.NombreUsuario;
-            MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
-            Pantallas = pantallasAutorizadas;
-            PantallaActiva = pantallasAutorizadas.FirstOrDefault(p => p is not PantallaBajaSocioViewModel);
             if (pantallasAutorizadas.Length > 0)
             {
                 AbrirSeccion("Inicio");

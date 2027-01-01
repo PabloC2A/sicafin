@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
@@ -8,11 +8,13 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaConciliacionBancaria"
+             x:Name="Vista"
              x:DataType="pan:PantallaConciliacionBancariaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,12,24,32" Spacing="12">
-      <diseno:EncabezadoPagina
+      <diseno:EncabezadoPagina ComandoRecargar="{Binding RecargarListadosCommand}"
                                Titulo="Movimientos y conciliación bancaria"
                                RutaNavegacion="Inicio › Contabilidad › Tesorería › Movimientos y conciliación bancaria"
                                Subtitulo="Registra extractos bancarios y ejecuta o consulta la conciliación mensual contra libros contables.">
@@ -30,7 +32,12 @@
                 <TextBlock Text="Registrar movimientos del extracto bancario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Cuenta bancaria institucional" Classes="etiqueta-campo" />
-                  <prim:TextoResumenLinea Text="{Binding ResumenCuentaInstMovimientos}" />
+                  <StackPanel Spacing="6">
+                  <TextBox Text="{Binding ListadoCuentas.Busqueda, Mode=TwoWay}" PlaceholderText="Entidad o número completo" AutomationProperties.Name="Entidad o número completo" />
+                  <form:SelectorBuscable Elementos="{Binding ListadoCuentas.Filas}" ElementoSeleccionado="{Binding CuentaMovimientosSeleccionada, Mode=TwoWay}"
+                                         MarcadorPosicion="Seleccione una cuenta" AutomationProperties.Name="Seleccione una cuenta" />
+                  <tablas:PaginacionControl DataContext="{Binding ListadoCuentas}" IsVisible="{Binding HayFilas}" />
+                </StackPanel>
                 </StackPanel>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
                   <StackPanel Spacing="4">
@@ -105,19 +112,85 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cuenta institucional" Classes="etiqueta-campo" />
-                    <prim:TextoResumenLinea Text="{Binding ResumenCuentaInstConciliacion}" />
+                    <StackPanel Spacing="6">
+                  <TextBox Text="{Binding ListadoCuentas.Busqueda, Mode=TwoWay}" PlaceholderText="Entidad o número completo" AutomationProperties.Name="Entidad o número completo" />
+                  <form:SelectorBuscable Elementos="{Binding ListadoCuentas.Filas}" ElementoSeleccionado="{Binding CuentaConciliacionSeleccionada, Mode=TwoWay}"
+                                         MarcadorPosicion="Seleccione una cuenta" AutomationProperties.Name="Seleccione una cuenta" />
+                  <tablas:PaginacionControl DataContext="{Binding ListadoCuentas}" IsVisible="{Binding HayFilas}" />
+                </StackPanel>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Período (AAAA-MM)" Texto="{Binding PeriodoConciliacion}" LongitudMaxima="7" Marcador="2026-12" />
                   <form:CampoTexto Etiqueta="Saldo del estado de cuenta (USD)" Texto="{Binding SaldoEstadoCuentaTexto}" Marcador="0.00" IsEnabled="{Binding PuedeEditar}" />
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
-                  <Button Classes="boton-secundario" Content="Consultar conciliación registrada" Command="{Binding ConsultarConciliacionBancariaCommand}" />
                   <Button Classes="boton-primario" Content="Conciliar cuenta bancaria" IsEnabled="{Binding PuedeEditar}"
                           Command="{Binding ConciliarCuentaBancariaCommand}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
-            <Border x:Name="ResultadoConciliacion" Classes="tarjeta">
+
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Conciliaciones registradas">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
+            <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Conciliaciones registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="superficie-tabla" Padding="16,12">
+              <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                <TextBox Text="{Binding ListadoConciliaciones.Periodo, Mode=TwoWay}" PlaceholderText="Período (AAAA-MM)" AutomationProperties.Name="Período (AAAA-MM)" />
+                <ComboBox ItemsSource="{Binding ListadoConciliaciones.Estados}" SelectedItem="{Binding ListadoConciliaciones.EstadoSeleccionado, Mode=TwoWay}"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionListadoTesoreria}" MinWidth="140" AutomationProperties.Name="Estado del listado" />
+                <form:SelectorBuscable Elementos="{Binding ListadoCuentas.Filas}" ElementoSeleccionado="{Binding CuentaFiltro, Mode=TwoWay}"
+                                       MarcadorPosicion="Filtrar por cuenta" AutomationProperties.Name="Filtrar por cuenta institucional" />
+              </diseno:GrillaCamposAdaptativa>
+            </Border>
+            <ui:FAProgressRing IsVisible="{Binding ListadoConciliaciones.Cargando}" IsActive="{Binding ListadoConciliaciones.Cargando}"
+                               AutomationProperties.Name="Consultando conciliaciones registradas" />
+            <ui:FAInfoBar IsOpen="{Binding ListadoConciliaciones.HayError}" Severity="Error" IsClosable="False" Message="{Binding ListadoConciliaciones.Error}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="730" IsVisible="{Binding ListadoConciliaciones.HayFilas}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="150,*,105,145,120,52" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="CUENTA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="ENTIDAD" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="PERÍODO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="DIFERENCIA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoConciliaciones.Filas}" AutomationProperties.Name="Conciliaciones registradas">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTesoreriaLista">
+                      <Grid Classes="fila-datos" ColumnDefinitions="150,*,105,145,120,52" ColumnSpacing="8">
+                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding Periodo}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding Monto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                        <Button Grid.Column="5" Classes="boton-accion-fila"
+                                Command="{Binding #Vista.((pan:PantallaConciliacionBancariaViewModel)DataContext).ConsultarFilaCommand}" CommandParameter="{Binding}"
+                                IsEnabled="{Binding !#Vista.((pan:PantallaConciliacionBancariaViewModel)DataContext).Ocupado}" ToolTip.Tip="Consultar conciliación" AutomationProperties.Name="Consultar conciliación">
+                          <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                        </Button>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding ListadoConciliaciones}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="BandejaVacia" Titulo="No hay coincidencias"
+                              Mensaje="Cambie los filtros o recargue el listado." MostrarAccion="False" IsVisible="{Binding ListadoConciliaciones.SinFilas}" />
+          </StackPanel>
+        </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+      <Border x:Name="ResultadoConciliacion" Classes="tarjeta" IsVisible="{Binding MostrarResultadoConciliacion}">
               <StackPanel Spacing="12">
                 <TextBlock Text="Resultado de la conciliación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <SelectableTextBlock Text="{Binding EstadoConciliacionMostrar}" TextWrapping="Wrap" FontWeight="SemiBold"
@@ -175,9 +248,6 @@
                 </Border>
               </StackPanel>
             </Border>
-          </StackPanel>
-        </TabItem>
-      </TabControl>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

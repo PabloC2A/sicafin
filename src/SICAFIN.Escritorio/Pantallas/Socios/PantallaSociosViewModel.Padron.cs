@@ -236,47 +236,78 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
         CancelarDebouncePadron();
         var version = VersionSesion;
+        var paginaActual = pagina;
+        var busquedaActual = busqueda;
+        var estadoActual = estado;
         CargandoPadron = true;
-        ErrorPadron = null;
         try
         {
-            using var llamada = SolicitarPadron(pagina, busqueda, estado, ct);
-            var respuesta = await llamada.ResponseAsync;
-            if (ct.IsCancellationRequested || !EsSesionVigente(version))
+            while (true)
             {
-                return;
-            }
-
-            if (!respuesta.Exito)
-            {
-                RechazarPadron(respuesta.Error?.Mensaje, respuesta.Error?.Codigo);
-                return;
-            }
-
-            _busquedaAplicada = busqueda;
-            _estadoAplicado = estado;
-            TotalRegistros = respuesta.TotalRegistros;
-            PaginaActual = respuesta.TotalRegistros == 0 ? 1 : pagina;
-            TotalPadron = respuesta.TotalPadron;
-            TotalPadronActivos = respuesta.TotalActivos;
-            TotalPadronFallecidos = respuesta.TotalFallecidos;
-            TotalPadronRetirosYExclusiones = respuesta.TotalInactivosOBaja - respuesta.TotalFallecidos;
-            FilasPadron = [.. respuesta.Socios.Select(static socio => new FilaPadronSocio(socio))];
-            PadronConsultado = true;
-        }
-        catch (RpcException error)
-        {
-            if (!ct.IsCancellationRequested && EsSesionVigente(version))
-            {
-                if (CanalServicio.EsFalloDeConexion(error))
+                ErrorPadron = null;
+                try
                 {
-                    LimpiarDatosPadron();
-                    ErrorPadron = null;
+                    using var llamada = SolicitarPadron(paginaActual, busquedaActual, estadoActual, ct);
+                    var respuesta = await llamada.ResponseAsync;
+                    if (ct.IsCancellationRequested || !EsSesionVigente(version))
+                    {
+                        return;
+                    }
+
+                    if (!respuesta.Exito)
+                    {
+                        RechazarPadron(respuesta.Error?.Mensaje, respuesta.Error?.Codigo);
+                        return;
+                    }
+
+                    _busquedaAplicada = busquedaActual;
+                    _estadoAplicado = estadoActual;
+                    TotalRegistros = respuesta.TotalRegistros;
+                    PaginaActual = respuesta.TotalRegistros == 0 ? 1 : paginaActual;
+                    TotalPadron = respuesta.TotalPadron;
+                    TotalPadronActivos = respuesta.TotalActivos;
+                    TotalPadronFallecidos = respuesta.TotalFallecidos;
+                    TotalPadronRetirosYExclusiones = respuesta.TotalInactivosOBaja - respuesta.TotalFallecidos;
+                    FilasPadron = [.. respuesta.Socios.Select(static socio => new FilaPadronSocio(socio))];
+                    PadronConsultado = true;
                 }
-                else
+                catch (RpcException error)
                 {
-                    RechazarPadron(MensajeErrorRpcPadron(error), error.Trailers.GetValue("codigo-error"));
+                    if (!ct.IsCancellationRequested && EsSesionVigente(version))
+                    {
+                        if (CanalServicio.EsFalloDeConexion(error))
+                        {
+                            LimpiarDatosPadron();
+                            ErrorPadron = null;
+                        }
+                        else
+                        {
+                            RechazarPadron(MensajeErrorRpcPadron(error), error.Trailers.GetValue("codigo-error"));
+                        }
+                    }
                 }
+
+                if (ct.IsCancellationRequested || !EsSesionVigente(version) || _textoPadronPendiente is not { } pendiente)
+                {
+                    break;
+                }
+
+                _textoPadronPendiente = null;
+                if (!string.Equals(pendiente, BusquedaPadron, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var estadoSiguiente = EstadoPadron?.Codigo ?? string.Empty;
+                if (string.Equals(pendiente.Trim(), _busquedaAplicada, StringComparison.Ordinal)
+                    && string.Equals(estadoSiguiente, _estadoAplicado, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                paginaActual = 1;
+                busquedaActual = pendiente.Trim();
+                estadoActual = estadoSiguiente;
             }
         }
         finally
@@ -284,11 +315,6 @@ public sealed partial class PantallaSociosViewModel : IPaginable
             if (EsSesionVigente(version))
             {
                 CargandoPadron = false;
-                if (_textoPadronPendiente is { } texto)
-                {
-                    _textoPadronPendiente = null;
-                    await BuscarPadronPorDebounceAsync(texto);
-                }
             }
         }
     }

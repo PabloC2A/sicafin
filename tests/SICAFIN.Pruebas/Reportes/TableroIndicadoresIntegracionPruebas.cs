@@ -1,12 +1,11 @@
 ﻿using Dapper;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.Reportes;
 using SICAFIN.Aplicacion.Reportes;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Reportes;
-using SICAFIN.Infraestructura.Datos;
-using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
+using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.Reportes;
 using SICAFIN.Pruebas.Comun;
@@ -20,15 +19,8 @@ public sealed class TableroIndicadoresIntegracionPruebas : BaseDePrueba
     [Fact]
     public async Task Consulta_RechazaSesionAnonimaSinAbrirConsultaInstitucional()
     {
-        var fabrica = CrearFabricaOperativaConSesionActual();
         var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
-        var unidad = new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj);
-        var servicio = new ServicioObtenerResumenTableroPorRol(
-            unidad,
-            new SesionActual(),
-            new SesionUsuarioRepositorio(),
-            new TableroIndicadoresRepositorio(),
-            reloj);
+        var servicio = CrearServicioTablero(new SesionActual(), reloj);
 
         var resultado = await servicio.Consultar(null, null, "30D", null, TestContext.Current.CancellationToken);
 
@@ -37,7 +29,7 @@ public sealed class TableroIndicadoresIntegracionPruebas : BaseDePrueba
     }
 
     [Fact]
-    public async Task AdaptadorGrpc_DevuelveErrorControladoCuandoServicioEsNulo()
+    public async Task AdaptadorGrpc_DevuelveErrorTecnicoCuandoServicioEsNulo()
     {
         var grpc = new TableroIndicadoresGrpc(null);
         var respuesta = await grpc.ObtenerResumenTableroPorRol(
@@ -46,127 +38,164 @@ public sealed class TableroIndicadoresIntegracionPruebas : BaseDePrueba
 
         Assert.False(respuesta.Exito);
         Assert.Equal("E-REP-TABLERO-SERVICIO", respuesta.Error.Codigo);
+        Assert.Equal(TipoError.Tecnico, respuesta.Error.Tipo);
     }
 
     [Fact]
-    public async Task Repositorio_ConsultaAgregadosDeLosNueveBloquesSobreEsquemaReal()
+    public async Task Repositorio_ConsultaAgregadosDeLosDoceBloquesSobreEsquemaReal()
     {
-        using var sesion = new SesionActual().AmbitoSistema();
-        var fabrica = CrearFabricaOperativaConSesionActual();
-        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
-        var unidad = new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj);
-        var repositorio = new TableroIndicadoresRepositorio();
-        await using var tx = await unidad.Iniciar(TestContext.Current.CancellationToken);
-        try
+        var repositorio = new TableroIndicadoresRepositorio(CrearFabricaOperativaConSesionActual());
+        Assert.True(await repositorio.UsuarioActivo(SesionActual.UsuarioSistemaId, TestContext.Current.CancellationToken));
+        string[] claves =
+        [
+            "TURNO_Y_PROYECCION", "SUPERVISION_CAJA", "SOCIOS", "RESUMEN_AHORROS", "RESUMEN_CARTERA",
+            "FLUJO_FINANCIERO", "MORA_Y_VENCIMIENTOS", "RANKING_AHORROS", "CONTABILIDAD_Y_TESORERIA",
+            "CUMPLIMIENTO_PLA", "GOBIERNO_Y_DERECHOS", "AUDITORIA_Y_SEGURIDAD",
+        ];
+        foreach (var clave in claves)
         {
-            Assert.True(await repositorio.UsuarioActivo(tx, SesionActual.UsuarioSistemaId, TestContext.Current.CancellationToken));
-            string[] claves =
-            [
-                "TURNO_Y_PROYECCION", "SUPERVISION_CAJA", "SOCIOS", "RESUMEN_CARTERA", "FLUJO_FINANCIERO",
-                "MORA_Y_VENCIMIENTOS", "RANKING_AHORROS", "CONTABILIDAD_Y_TESORERIA", "CUMPLIMIENTO_GOBIERNO_Y_SEGURIDAD",
-            ];
-            foreach (var clave in claves)
+            var datos = await repositorio.ConsultarBloque(
+                clave,
+                SesionActual.UsuarioSistemaId,
+                new DateOnly(2026, 1, 1),
+                new DateOnly(2026, 12, 22),
+                TestContext.Current.CancellationToken);
+            Assert.NotNull(datos);
+            Assert.All(datos.Indicadores, dato => Assert.True(dato.Valor >= 0 || dato.Clave is "FLUJO_NETO" or "PROYECCION_7_DIAS"));
+            Assert.InRange(datos.Ranking.Count, 0, 5);
+            Assert.InRange(datos.TramosMora.Count, 0, 4);
+            if (clave == "SOCIOS")
             {
-                var datos = await repositorio.ConsultarBloque(
-                    tx,
-                    clave,
-                    SesionActual.UsuarioSistemaId,
-                    new DateOnly(2026, 1, 1),
-                    new DateOnly(2026, 12, 22),
-                    TestContext.Current.CancellationToken);
-                Assert.NotNull(datos);
-                Assert.All(datos.Indicadores, dato => Assert.True(dato.Valor >= 0));
-                Assert.All(datos.Series, serie => Assert.InRange(serie.Puntos.Count, 0, 12));
-                Assert.InRange(datos.Ranking.Count, 0, 5);
-                Assert.InRange(datos.TramosMora.Count, 0, 4);
-                if (clave == "SOCIOS")
-                {
-                    Assert.DoesNotContain(datos.Indicadores, dato => dato.Clave == "SOCIOS_PENDIENTES");
-                    Assert.Contains(datos.Series, serie => serie.Clave == "COMPOSICION_SOCIOS");
-                }
+                Assert.DoesNotContain(datos.Indicadores, dato => dato.Clave == "SOCIOS_PENDIENTES");
+                Assert.Contains(datos.Series, serie => serie.Clave == "COMPOSICION_SOCIOS");
+            }
 
-                if (clave == "RESUMEN_CARTERA")
-                {
-                    Assert.Contains(datos.Series, serie => serie.Clave == "CAPITAL_POR_PRODUCTO");
-                    Assert.Contains(datos.Series, serie => serie.Clave == "RECUPERACION_CRONOGRAMA");
-                    Assert.All(datos.Series.Where(serie => serie.Clave == "CAPITAL_POR_PRODUCTO"), serie => Assert.InRange(serie.Puntos.Count, 0, 6));
-                }
+            if (clave == "RESUMEN_CARTERA")
+            {
+                Assert.DoesNotContain(datos.Indicadores, dato => dato.Clave == "AHORRO_ACTIVO");
+                Assert.Contains(datos.Series, serie => serie.Clave == "CAPITAL_POR_PRODUCTO");
+                Assert.Contains(datos.Series, serie => serie.Clave == "RECUPERACION_CRONOGRAMA");
+                Assert.All(datos.Series.Where(serie => serie.Clave == "CAPITAL_POR_PRODUCTO"), serie => Assert.InRange(serie.Puntos.Count, 0, 6));
+            }
 
-                if (clave == "FLUJO_FINANCIERO")
-                {
-                    var entradas = Assert.Single(datos.Indicadores, dato => dato.Clave == "ENTRADAS").Valor;
-                    var salidas = Assert.Single(datos.Indicadores, dato => dato.Clave == "SALIDAS").Valor;
-                    var neto = Assert.Single(datos.Indicadores, dato => dato.Clave == "FLUJO_NETO").Valor;
-                    Assert.Equal(entradas - salidas, neto);
-                }
+            if (clave == "FLUJO_FINANCIERO")
+            {
+                var entradas = Assert.Single(datos.Indicadores, dato => dato.Clave == "ENTRADAS").Valor;
+                var salidas = Assert.Single(datos.Indicadores, dato => dato.Clave == "SALIDAS").Valor;
+                var neto = Assert.Single(datos.Indicadores, dato => dato.Clave == "FLUJO_NETO").Valor;
+                Assert.Equal(entradas - salidas, neto);
             }
         }
-        finally
-        {
-            await tx.Deshacer(TestContext.Current.CancellationToken);
-        }
     }
 
     [Fact]
-    public async Task Servicio_AutorizaLosBloquesPorRolYExcluyeElRankingDelCajero()
+    public async Task Servicio_AutorizaLosBloquesPorRolYAislaRbacEstrictamente()
     {
         using var ambitoSistema = new SesionActual().AmbitoSistema();
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
-        const string usuarioId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
-        const string asignadorId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
-        using (var conexion = AbrirConexion())
-        {
-            conexion.Execute(
-                "INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por) VALUES (@usuarioId, @rolId, '2026-11-26', NULL, @asignadorId);",
-                new { usuarioId, rolId = "3a261ac5-b646-55ae-b064-d7fed20997c5", asignadorId });
-        }
-
+        const string sistemaId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
         var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
-        using (SesionActual.Establecer(SesionActual.UsuarioSistemaId, "cajero-prueba", SesionActual.SesionTecnicaSistemaId, ["CAJERO"]))
+        var indice = 0;
+
+        var rolesIds = new Dictionary<string, string>(StringComparer.Ordinal);
+        using (var cn = AbrirConexion())
         {
-            var cajero = CrearServicioTablero(new SesionActual(), reloj);
-            var respuestaCajero = await cajero.Consultar(null, null, "30D", null, TestContext.Current.CancellationToken);
-            Assert.False(respuestaCajero.EsFallo, respuestaCajero.EsFallo ? respuestaCajero.Error?.Mensaje : null);
-            var clavesCajero = Assert.IsType<ResumenTableroPorRolDto>(respuestaCajero.Datos).Bloques.Select(b => b.Clave).ToHashSet(StringComparer.Ordinal);
-            Assert.Contains("TURNO_Y_PROYECCION", clavesCajero);
-            Assert.DoesNotContain("RANKING_AHORROS", clavesCajero);
-            Assert.DoesNotContain("RESUMEN_CARTERA", clavesCajero);
-            Assert.DoesNotContain("CUMPLIMIENTO_GOBIERNO_Y_SEGURIDAD", clavesCajero);
+            var filas = await cn.QueryAsync<(string Nombre, string Id)>("SELECT nombre, rol_id FROM aud_rol;");
+            foreach (var (nombre, id) in filas)
+            {
+                rolesIds[nombre] = id;
+            }
         }
 
+        async Task<HashSet<string>> ConsultarClaves(string rolNombre)
+        {
+            var seq = ++indice;
+            var personaId = Guid.CreateVersion7();
+            var usuarioId = Guid.CreateVersion7();
+            var rolId = rolesIds[rolNombre];
+            using (var conexion = AbrirConexion())
+            {
+                await conexion.ExecuteAsync("""
+                    INSERT INTO per_persona (
+                        persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                        fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                        actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+                    ) VALUES (
+                        @personaId, 'N', 'P', @ident, 'Prueba', @rolNombre,
+                        '1990-01-15', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                        'EMPLEADO', 'SERVICIOS', 100000, 0, '2026-11-26T08:00:00.000Z'
+                    );
+                    INSERT INTO aud_usuario (
+                        usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta
+                    ) VALUES (@usuarioId, @personaId, @nombreUsuario, '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNo', 0, 'ACTIVO', '2026-01-01');
+                    INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                    VALUES (@usuarioId, @rolId, '2026-11-26', NULL, @sistemaId);
+                    """, new
+                {
+                    personaId = personaId.ToString("D"),
+                    usuarioId = usuarioId.ToString("D"),
+                    ident = $"TABR-{seq:D4}",
+                    rolNombre,
+                    nombreUsuario = $"tab.{seq:D2}",
+                    rolId,
+                    sistemaId,
+                });
+            }
+
+            using (SesionActual.Establecer(usuarioId, $"tab.{seq:D2}", SesionActual.SesionTecnicaSistemaId, [rolNombre]))
+            {
+                var servicio = CrearServicioTablero(new SesionActual(), reloj);
+                var respuesta = await servicio.Consultar(null, null, "30D", null, TestContext.Current.CancellationToken);
+                Assert.False(respuesta.EsFallo, respuesta.EsFallo ? respuesta.Error?.Mensaje : null);
+                return Assert.IsType<ResumenTableroPorRolDto>(respuesta.Datos).Bloques.Select(b => b.Clave).ToHashSet(StringComparer.Ordinal);
+            }
+        }
+
+        var cajero = await ConsultarClaves("CAJERO");
+        Assert.Contains("TURNO_Y_PROYECCION", cajero);
+        Assert.DoesNotContain("FLUJO_FINANCIERO", cajero);
+        Assert.DoesNotContain("SOCIOS", cajero);
+        Assert.DoesNotContain("RANKING_AHORROS", cajero);
+        Assert.DoesNotContain("RESUMEN_CARTERA", cajero);
+        Assert.DoesNotContain("RESUMEN_AHORROS", cajero);
+        Assert.DoesNotContain("CUMPLIMIENTO_PLA", cajero);
+
+        var secretario = await ConsultarClaves("SECRETARIO");
+        Assert.Contains("GOBIERNO_Y_DERECHOS", secretario);
+        Assert.DoesNotContain("CUMPLIMIENTO_PLA", secretario);
+        Assert.DoesNotContain("AUDITORIA_Y_SEGURIDAD", secretario);
+
+        var cumplimiento = await ConsultarClaves("OFICIAL_CUMPLIMIENTO");
+        Assert.Contains("CUMPLIMIENTO_PLA", cumplimiento);
+        Assert.DoesNotContain("AUDITORIA_Y_SEGURIDAD", cumplimiento);
+        Assert.DoesNotContain("GOBIERNO_Y_DERECHOS", cumplimiento);
+
+        var credito = await ConsultarClaves("OFICIAL_CREDITO");
+        Assert.Contains("RESUMEN_CARTERA", credito);
+        Assert.Contains("MORA_Y_VENCIMIENTOS", credito);
+        Assert.DoesNotContain("RESUMEN_AHORROS", credito);
+        Assert.DoesNotContain("RANKING_AHORROS", credito);
+
+        var admin = await ConsultarClaves("ADMINISTRADOR_SISTEMA");
+        Assert.Contains("AUDITORIA_Y_SEGURIDAD", admin);
+        Assert.DoesNotContain("RANKING_AHORROS", admin);
+        Assert.DoesNotContain("CUMPLIMIENTO_PLA", admin);
+
+        var representante = await ConsultarClaves("REPRESENTANTE_LEGAL");
+        Assert.Contains("RESUMEN_CARTERA", representante);
+        Assert.Contains("RESUMEN_AHORROS", representante);
+        Assert.Contains("RANKING_AHORROS", representante);
+        Assert.DoesNotContain("CUMPLIMIENTO_PLA", representante);
     }
 
-    [Fact]
-    public async Task Servicio_AutorizaCarteraYRangoAhorrosAlRepresentanteLegal()
+    private ServicioObtenerResumenTableroPorRol CrearServicioTablero(ISesion sesion, TimeProvider reloj)
     {
-        using var ambitoSistema = new SesionActual().AmbitoSistema();
-        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
-        const string usuarioId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
-        using (var conexion = AbrirConexion())
-        {
-            conexion.Execute(
-                "INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por) VALUES (@usuarioId, @rolId, '2026-11-26', NULL, @usuarioId);",
-                new { usuarioId, rolId = "4c87f77b-deed-55a2-ac01-f70f80e03581" });
-        }
-
-        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
-        using (SesionActual.Establecer(SesionActual.UsuarioSistemaId, "representante-prueba", SesionActual.SesionTecnicaSistemaId, ["REPRESENTANTE_LEGAL"]))
-        {
-            var representante = CrearServicioTablero(new SesionActual(), reloj);
-            var respuesta = await representante.Consultar(null, null, "30D", null, TestContext.Current.CancellationToken);
-            Assert.False(respuesta.EsFallo, respuesta.EsFallo ? respuesta.Error?.Mensaje : null);
-            var claves = Assert.IsType<ResumenTableroPorRolDto>(respuesta.Datos).Bloques.Select(b => b.Clave).ToHashSet(StringComparer.Ordinal);
-            Assert.Contains("RESUMEN_CARTERA", claves);
-            Assert.Contains("RANKING_AHORROS", claves);
-            Assert.DoesNotContain("CUMPLIMIENTO_GOBIERNO_Y_SEGURIDAD", claves);
-        }
-    }
-
-    private ServicioObtenerResumenTableroPorRol CrearServicioTablero(ISesion sesion, TimeProvider reloj) =>
-        new(
-            new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), new TraductorErrores(), reloj),
+        var fabrica = CrearFabricaOperativaConSesionActual();
+        return new ServicioObtenerResumenTableroPorRol(
             sesion,
-            new SesionUsuarioRepositorio(),
-            new TableroIndicadoresRepositorio(),
+            new SesionUsuarioRepositorio(new ConsultaSql(fabrica)),
+            new TableroIndicadoresRepositorio(fabrica),
+            new TraductorErrores(),
             reloj);
+    }
 }

@@ -455,7 +455,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                 "RevaluarGarantiaReal",
                 "RegistrarGaranteCredito",
                 "LiberarGarantiasCredito",
-                "ConsultarMora",
+                "ListarCreditosEnMora",
                 "RegistrarGestionCobranza",
                 "DiferirCredito",
                 "SimularPrecancelacion",
@@ -580,7 +580,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             };
             modelo.NotificarApertura();
             await cargado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            Assert.Contains("ConsultarMora", transporte.Metodos);
+            Assert.Contains("ListarCreditosEnMora", transporte.Metodos);
             Assert.Equal(8, modelo.PaginadorMora.Elementos.Count);
             var paraGestion = modelo.PaginadorMora.Elementos[0];
             var paraDiferir = modelo.PaginadorMora.Elementos[1];
@@ -595,6 +595,27 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             Assert.Equal(paraDiferir.CreditoId, modelo.CreditoDiferimientoId);
             Assert.Contains(paraDiferir.NumeroOperacion, modelo.ResumenCreditoDiferimiento, StringComparison.Ordinal);
             Assert.DoesNotContain(paraDiferir.CreditoId, modelo.ResumenCreditoDiferimiento, StringComparison.OrdinalIgnoreCase);
+            modelo.CerrarFormularioFlotanteCommand.Execute(null);
+
+            modelo.AbrirPrecancelacionDeFilaCommand.Execute(paraDiferir);
+            Assert.Equal(1, modelo.IndicePestana);
+            Assert.Equal(paraDiferir.CreditoId, modelo.CreditoPrecancelacion);
+
+            await modelo.PaginaSiguienteCommand.ExecuteAsync(null);
+            Assert.Equal(2, modelo.PaginaActual);
+            Assert.Equal(2, modelo.PaginadorMora.Elementos.Count);
+            Assert.Empty(modelo.CreditoPrecancelacion);
+            modelo.AbrirGestionDeFilaCommand.Execute(paraGestion);
+            Assert.Null(modelo.ModeloFormularioFlotante);
+
+            modelo.BusquedaMora = "SOC-003";
+            await modelo.ConsultarMoraCommand.ExecuteAsync(null);
+            Assert.Equal(1, modelo.PaginaActual);
+            Assert.Equal("SOC-003", Assert.Single(modelo.PaginadorMora.Elementos).NumeroSocio);
+            modelo.BusquedaMora = "SOC-999";
+            await modelo.ConsultarMoraCommand.ExecuteAsync(null);
+            Assert.True(modelo.MostrarMoraVacia);
+            Assert.Empty(modelo.PaginadorMora.Elementos);
         });
 
     private sealed class TransporteAcceso(string rol, params string[] permisos) : HttpMessageHandler
@@ -776,7 +797,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                         ("bloqueos_garantes_liberados", 1),
                         ("monto_bloqueos_liberados", Dinero(38750L)),
                         ("fecha_liberacion", "2026-12-01")))),
-                "ConsultarMora" => CrearMora(),
+                "ListarCreditosEnMora" => CrearMora(cuerpo),
                 "RegistrarGestionCobranza" => CrearGestionCobranza(cuerpo),
                 "DiferirCredito" => ContratosGrpcPrueba.Crear(
                     "Cobranza.DiferirCreditoRespuesta",
@@ -941,14 +962,23 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                     ("estado_bloqueo", "ACTIVO"))));
         }
 
-        private IMessage CrearMora()
+        private IMessage CrearMora(byte[] cuerpo)
         {
+            var peticion = ContratosGrpcPrueba.LeerSolicitud("Cobranza.ListarCreditosEnMoraSolicitud", cuerpo);
+            var pagina = ContratosGrpcPrueba.Campo<int>(peticion, "pagina");
+            var tamano = ContratosGrpcPrueba.Campo<int>(peticion, "tamano_pagina");
+            var busqueda = ContratosGrpcPrueba.Campo<string>(peticion, "busqueda");
+            Assert.Equal(8, tamano);
+            var indices = Enumerable.Range(1, 10).Where(i => string.IsNullOrEmpty(busqueda)
+                || $"SOC-{i:D3}".Contains(busqueda, StringComparison.OrdinalIgnoreCase)).ToArray();
             var resp = ContratosGrpcPrueba.Crear(
-                "Cobranza.ConsultarMoraRespuesta",
+                "Cobranza.ListarCreditosEnMoraRespuesta",
                 ("exito", true),
                 ("fecha_corte", "2026-12-01"),
-                ("dias_mora_judicial_vigente", 90));
-            for (var i = 1; i <= 10; i++)
+                ("dias_mora_judicial_vigente", 90),
+                ("pagina", pagina),
+                ("total_registros", (long)indices.Length));
+            foreach (var i in indices.Skip((pagina - 1) * tamano).Take(tamano))
             {
                 ContratosGrpcPrueba.Agregar(resp, "creditos", ContratosGrpcPrueba.Crear(
                     "Cobranza.CreditoEnMoraContrato",

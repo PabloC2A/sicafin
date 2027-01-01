@@ -7,6 +7,7 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoCuentaInstitucional"
              x:DataType="pan:FormularioCuentaInstitucional">
   <dialogos:DialogoFormulario Titulo="Registrar cuenta bancaria institucional"
@@ -21,9 +22,12 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Entidad SFN existente" Classes="etiqueta-campo" />
-            <form:SelectorBuscable Elementos="{Binding Pantalla.EntidadesSesion}"
-                                   ElementoSeleccionado="{Binding Pantalla.EntidadSeleccionada, Mode=TwoWay}"
-                                   MarcadorPosicion="Buscar entidad SFN" AutomationProperties.Name="Entidad SFN existente" />
+            <StackPanel Spacing="6">
+                  <TextBox Text="{Binding Pantalla.ListadoEntidades.Busqueda, Mode=TwoWay}" PlaceholderText="Código o nombre de la entidad" AutomationProperties.Name="Código o nombre de la entidad" />
+                  <form:SelectorBuscable Elementos="{Binding Pantalla.ListadoEntidades.Filas}" ElementoSeleccionado="{Binding Pantalla.EntidadVinculada, Mode=TwoWay}"
+                                         MarcadorPosicion="Seleccione entidad SFN" AutomationProperties.Name="Seleccione entidad SFN" />
+                  <tablas:PaginacionControl DataContext="{Binding Pantalla.ListadoEntidades}" IsVisible="{Binding HayFilas}" />
+                </StackPanel>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Cuenta contable vinculada" Classes="etiqueta-campo" />

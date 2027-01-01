@@ -14,17 +14,19 @@ namespace SICAFIN.Servicio.Modulos.Tesoreria;
 /// traduce los mensajes de transporte y delega sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class TesoreriaEInversionesGrpc(
+public sealed partial class TesoreriaEInversionesGrpc(
     ServicioConciliarCuentaBancaria servicio,
     ServicioRegistrarInversion? servicioInversion = null,
     ServicioRegistrarOrdenDePago? servicioOrdenPago = null,
-    ServicioRegistrarOrdenDeIngreso? servicioOrdenIngreso = null)
+    ServicioRegistrarOrdenDeIngreso? servicioOrdenIngreso = null,
+    ServicioListarTesoreria? servicioListado = null)
     : ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesBase
 {
     private readonly ServicioConciliarCuentaBancaria _servicio =
         servicio ?? throw new ArgumentNullException(nameof(servicio));
 
     private readonly ServicioRegistrarInversion? _servicioInversion = servicioInversion;
+    private readonly ServicioListarTesoreria? _servicioListado = servicioListado;
 
     /// <summary>Registra una entidad financiera o actualiza su tipo y código.</summary>
     public override async Task<RegistrarOActualizarEntidadSfnRespuesta> RegistrarOActualizarEntidadSfn(

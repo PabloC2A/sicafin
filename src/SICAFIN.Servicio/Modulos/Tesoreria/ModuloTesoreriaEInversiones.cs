@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Tesoreria;
 using SICAFIN.Aplicacion.Tesoreria;
@@ -23,6 +24,10 @@ public sealed class ModuloTesoreriaEInversiones : IModuloServicio
 
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<UsuarioRepositorio>();
+        servicios.TryAddScoped<IUsuarioAccesoRepositorio>(sp => sp.GetRequiredService<UsuarioRepositorio>());
+        servicios.AddScoped<IListadoTesoreriaRepositorio, ListadoTesoreriaRepositorio>();
+        servicios.AddScoped<ServicioListarTesoreria>();
         servicios.AddScoped<IEntidadSfnRepositorio, EntidadSfnRepositorio>();
         servicios.AddScoped<ICuentaInstitucionalRepositorio, CuentaInstitucionalRepositorio>();
         servicios.AddScoped<IInversionRepositorio, InversionRepositorio>();

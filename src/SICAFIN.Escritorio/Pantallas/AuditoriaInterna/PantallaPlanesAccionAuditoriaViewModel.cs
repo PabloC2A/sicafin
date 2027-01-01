@@ -34,6 +34,18 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.SeguirPlanDeAccion];
 
 
+    private ListadoAuditoriaViewModel? _listado;
+    public ListadoAuditoriaViewModel Listado => _listado ??= new(
+        [new(string.Empty, "Todos"), new("PENDIENTE", "Pendiente"), new("EN_CURSO", "En curso"), new("CUMPLIDO", "Cumplido")],
+        (solicitud, ct) => Cliente.ListarPlanesAccionAsync(solicitud, deadline: Plazo(), cancellationToken: ct),
+        async id =>
+        {
+            ConsultaPlanId = id;
+            await ConsultarPlanCommand.ExecuteAsync(null);
+        },
+        () => ConsultaPlanId = string.Empty,
+        () => VersionSesion, EsSesionVigente, NotificarErrorSesion);
+
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();
 
@@ -246,6 +258,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
 
     protected override void AlCambiarUsuario()
     {
+        _listado?.Limpiar();
         ResponsablesDisponibles = [];
         MostrarCapturaResponsable = false;
         base.AlCambiarUsuario();
@@ -254,6 +267,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
 
     protected override void AlLiberar()
     {
+        _listado?.Limpiar();
         AlDesmontarVista();
         base.AlLiberar();
     }

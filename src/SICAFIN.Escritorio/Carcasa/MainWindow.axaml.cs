@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
@@ -36,6 +37,7 @@ public sealed partial class MainWindow : Window
 
         if (DataContext is MainWindowViewModel vm)
         {
+            vm.SolicitarCerrarVentanasSuperpuestas = CerrarVentanasSuperpuestas;
             var anchoReferencia = geometria is not null
                 ? (geometria.EstadoInicial == WindowState.Maximized
                     ? (_ultimaPantalla?.Width ?? 0) / Math.Max(0.25, Screens?.ScreenFromWindow(this)?.Scaling ?? 1.0)
@@ -90,11 +92,32 @@ public sealed partial class MainWindow : Window
     /// <inheritdoc />
     protected override void OnClosed(EventArgs e)
     {
+        if (DataContext is MainWindowViewModel vm && ReferenceEquals(vm.SolicitarCerrarVentanasSuperpuestas?.Target, this))
+        {
+            vm.SolicitarCerrarVentanasSuperpuestas = null;
+        }
+
         PositionChanged -= AlCambiarPosicion;
         RemoveHandler(KeyDownEvent, AlPresionarTecla);
         RemoveHandler(PointerPressedEvent, AlPresionarPuntero);
         RemoveHandler(PointerWheelChangedEvent, AlGirarRueda);
         base.OnClosed(e);
+    }
+
+    private void CerrarVentanasSuperpuestas()
+    {
+        foreach (var popup in this.GetVisualDescendants().OfType<Popup>())
+        {
+            if (popup.IsOpen)
+            {
+                popup.IsOpen = false;
+            }
+        }
+
+        foreach (var ventanaHija in OwnedWindows.ToArray())
+        {
+            ventanaHija.Close();
+        }
     }
 
     private bool DentroDeBloqueo(object? origen) =>

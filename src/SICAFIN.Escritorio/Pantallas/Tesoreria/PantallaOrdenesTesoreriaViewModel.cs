@@ -27,6 +27,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
 
     public PantallaOrdenesTesoreriaViewModel(CanalServicio canal) : base(canal)
     {
+        ListadoOrdenes = new(canal, ListadoTesoreria.Ordenes, NotificarErrorSesion);
         BuscadorSocioIngreso = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioIngresoAsync, ConfirmarTextoSocioIngresoAsync);
         BuscadorSocioIngreso.PropertyChanged += AlEditarSocioIngreso;
         BuscadorBeneficiario = new BuscadorSocioPredictivoViewModel(canal, SeleccionarBeneficiarioAsync, BuscarTextoBeneficiarioAsync);
@@ -34,6 +35,12 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
         BuscadorPersonaEntrega = new BuscadorSocioPredictivoViewModel(canal, SeleccionarPersonaEntregaAsync, BuscarTextoPersonaEntregaAsync);
         BuscadorPersonaEntrega.PropertyChanged += AlEditarPersonaEntrega;
     }
+
+    public ListadoTesoreriaViewModel ListadoOrdenes { get; }
+
+    [RelayCommand]
+    private Task RecargarListadosAsync(CancellationToken cancellationToken) =>
+        ListadoOrdenes.CargarAsync(cancellationToken: cancellationToken);
 
     public BuscadorSocioPredictivoViewModel BuscadorSocioIngreso { get; }
     public BuscadorSocioPredictivoViewModel BuscadorBeneficiario { get; }
@@ -232,6 +239,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        await RecargarListadosAsync(ct);
         if (UsuarioActualId is null)
         {
             return;
@@ -261,9 +269,13 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
                 }
             }
         }
-        catch (RpcException)
+        catch (RpcException) when (!carga.IsCancellationRequested)
         {
             // El catálogo es opcional para el rol; no interrumpe el resto de la pantalla.
+        }
+        catch (RpcException) when (carga.IsCancellationRequested)
+        {
+            return;
         }
         catch (OperationCanceledException) when (carga.IsCancellationRequested)
         {
@@ -277,8 +289,13 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
             }
         }
 
-        var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
-        if (!EsSesionVigente(version))
+        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), carga.Token);
+        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
         {
             return;
         }
@@ -551,6 +568,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
 
     internal void AlDesmontarVista()
     {
+        ListadoOrdenes.Cancelar();
         foreach (var consulta in _consultas)
         {
             consulta?.Cancel();
@@ -561,6 +579,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
 
     protected override void AlCambiarUsuario()
     {
+        ListadoOrdenes.Limpiar();
         _cargaCatalogo?.Cancel();
         CuentaPagoSeleccionada = CuentaIngresoSeleccionada = null;
         CuentasDisponibles.Clear();
@@ -569,6 +588,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
 
     protected override void AlLiberar()
     {
+        ListadoOrdenes.Dispose();
         _cargaCatalogo?.Cancel();
         _liberada = true;
         BuscadorSocioIngreso.PropertyChanged -= AlEditarSocioIngreso;
@@ -595,6 +615,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
     {
         PuedeOrdenPago = puedeOrdenPago;
         PuedeOrdenIngreso = puedeOrdenIngreso;
+        ListadoOrdenes.AutorizarOrdenes(puedeOrdenIngreso, puedeOrdenPago);
         IndicePestana = puedeOrdenPago ? 0 : 1;
     }
 
@@ -838,6 +859,8 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
         AvisoSocioIngreso = string.Empty;
         AvisoOrdenPago = AvisoOrdenIngreso = string.Empty;
         FormaLicitud = "EFECTIVO";
+        CuentaPagoSeleccionada = null;
+        CuentaIngresoSeleccionada = null;
         SupervisorPagoSeleccionado = SupervisoresDisponibles.FirstOrDefault();
         SupervisorIngresoSeleccionado = SupervisoresDisponibles.FirstOrDefault();
     }

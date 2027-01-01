@@ -13,7 +13,9 @@ internal static class IntentosSesion
         Error errorCredenciales,
         ITransaccionUnidadDeTrabajo txSecuencial,
         CancellationToken ctSecuencial,
-        Action<int>? informarRestantes = null)
+        Action<int>? informarRestantes = null,
+        IRepositorioDesbloqueoSesion? repositorioSesiones = null,
+        Action<IReadOnlyList<Guid>>? informarSesionesCerradas = null)
     {
         var usuarioActual = await usuarios.ObtenerPorNombreUsuario(
             txSecuencial,
@@ -58,12 +60,21 @@ internal static class IntentosSesion
             }
 
             await sesiones.Insertar(txSecuencial, sesionBloqueo.Valor, ctSecuencial).ConfigureAwait(false);
+            IReadOnlyList<Guid> cerradas = [];
+            if (repositorioSesiones is not null)
+            {
+                cerradas = await repositorioSesiones
+                    .CerrarSesionesAbiertasDeUsuario(txSecuencial, usuarioActual.UsuarioId, ahora, ctSecuencial)
+                    .ConfigureAwait(false);
+            }
+
             var confirmadoBloqueo = await txSecuencial.Confirmar(ctSecuencial).ConfigureAwait(false);
             if (confirmadoBloqueo.EsFallo)
             {
                 return confirmadoBloqueo.Error;
             }
 
+            informarSesionesCerradas?.Invoke(cerradas);
             return Error.Funcional(
                 "E-SEG-USUARIO-BLOQUEADO",
                 "El usuario fue bloqueado tras superar el número máximo de intentos fallidos.");

@@ -62,12 +62,14 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
 {
     private const string CodigoSesionInvalida = "E-SEG-SESION";
     private const string CodigoSesionVencida = "E-SEG-SESION-VENCIDA";
+    private const string CodigoSesionBloqueada = "E-SEG-SESION-BLOQUEADA";
 
     private readonly IRepositorioValidacionSesion _repositorio;
     private readonly IOptions<OpcionesSeguridad> _opciones;
     private readonly ILogger<ValidadorSesion> _logger;
     private readonly TimeProvider _reloj;
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _ultimaActividad = new();
+    private readonly ConcurrentDictionary<Guid, byte> _sesionesBloqueadas = new();
     private long _ultimaPodaTicks;
 
     /// <summary>
@@ -148,6 +150,64 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
         return false;
     }
 
+    /// <inheritdoc />
+    public bool MarcarBloqueada(Guid sesionId)
+    {
+        if (!EsActividadVigente(sesionId))
+        {
+            return false;
+        }
+
+        _sesionesBloqueadas[sesionId] = 1;
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool DesbloquearYRenovar(Guid sesionId)
+    {
+        if (!RenovarActividad(sesionId))
+        {
+            _sesionesBloqueadas.TryRemove(sesionId, out _);
+            return false;
+        }
+
+        _sesionesBloqueadas.TryRemove(sesionId, out _);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool RotarActividad(Guid sesionAnteriorId, Guid nuevaSesionId)
+    {
+        if (nuevaSesionId == Guid.Empty || nuevaSesionId == SesionActual.SesionTecnicaSistemaId)
+        {
+            return false;
+        }
+
+        if (!EsActividadVigente(sesionAnteriorId))
+        {
+            _ultimaActividad.TryRemove(sesionAnteriorId, out _);
+            _sesionesBloqueadas.TryRemove(sesionAnteriorId, out _);
+            return false;
+        }
+
+        _ultimaActividad.TryRemove(sesionAnteriorId, out _);
+        _sesionesBloqueadas.TryRemove(sesionAnteriorId, out _);
+        var ahora = _reloj.GetUtcNow();
+        _ultimaActividad.AddOrUpdate(nuevaSesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void RevocarSesiones(IEnumerable<Guid> sesionesIds)
+    {
+        ArgumentNullException.ThrowIfNull(sesionesIds);
+        foreach (var sesionId in sesionesIds)
+        {
+            _ultimaActividad.TryRemove(sesionId, out _);
+            _sesionesBloqueadas.TryRemove(sesionId, out _);
+        }
+    }
+
     /// <summary>Cierra y revoca de inmediato una sesión humana activa en memoria y persistencia.</summary>
     public async Task<bool> CerrarSesionActivaAsync(Guid sesionId, CancellationToken ct = default)
     {
@@ -157,6 +217,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
         }
 
         _ultimaActividad.TryRemove(sesionId, out _);
+        _sesionesBloqueadas.TryRemove(sesionId, out _);
         var resultado = await _repositorio
             .CerrarSesionPorVencimiento(sesionId, _reloj.GetUtcNow().ToUniversalTime(), ct)
             .ConfigureAwait(false);
@@ -187,6 +248,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
             if (ahora - entrada.Value > vigencia)
             {
                 _ultimaActividad.TryRemove(entrada);
+                _sesionesBloqueadas.TryRemove(entrada.Key, out _);
             }
         }
     }
@@ -308,6 +370,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
             && ahora - inicioUtc > TimeSpan.FromMinutes(Opciones.MinutosExpiracionAbsoluta))
         {
             _ultimaActividad.TryRemove(sesion.SesionId, out _);
+            _sesionesBloqueadas.TryRemove(sesion.SesionId, out _);
             await CerrarSesionPorVencimiento(sesion.SesionId, sesion.UsuarioId, sesion.NombreUsuario, ahora).ConfigureAwait(false);
             return ResultadoValidacionSesion.Rechazada(
                 CodigoSesionVencida,
@@ -318,6 +381,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
             || ahora - ultimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
         {
             _ultimaActividad.TryRemove(sesion.SesionId, out _);
+            _sesionesBloqueadas.TryRemove(sesion.SesionId, out _);
             await CerrarSesionPorVencimiento(sesion.SesionId, sesion.UsuarioId, sesion.NombreUsuario, ahora).ConfigureAwait(false);
             return ResultadoValidacionSesion.Rechazada(
                 CodigoSesionVencida,
@@ -354,13 +418,25 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
     private async Task<DatosSesionValidada> ExigirSesion(ServerCallContext context)
     {
         var token = context.RequestHeaders.GetValue(SesionActual.EncabezadoSesion);
-        var desbloqueo = string.Equals(
-            context.Method,
-            "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/DesbloquearSesion",
-            StringComparison.Ordinal);
-        var resultado = await ValidarToken(token, renovarActividad: !desbloqueo, context.CancellationToken).ConfigureAwait(false);
+        var permitidaBloqueada = context.Method is
+            "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/DesbloquearSesion"
+            or "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/BloquearSesion"
+            or "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/CerrarSesion";
+        var renovarActividad = context.Method is not (
+            "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/DesbloquearSesion"
+            or "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/BloquearSesion");
+        var resultado = await ValidarToken(token, renovarActividad, context.CancellationToken).ConfigureAwait(false);
         if (resultado.EsValida && resultado.Sesion is not null)
         {
+            if (!permitidaBloqueada && _sesionesBloqueadas.ContainsKey(resultado.Sesion.SesionId))
+            {
+                LogSesionRechazada(_logger, context.Method, CodigoSesionBloqueada);
+                var metadatosBloqueo = new Metadata { { "codigo-error", CodigoSesionBloqueada } };
+                throw new RpcException(
+                    new Status(StatusCode.PermissionDenied, $"{CodigoSesionBloqueada}: La sesión está bloqueada por inactividad."),
+                    metadatosBloqueo);
+            }
+
             return resultado.Sesion;
         }
 

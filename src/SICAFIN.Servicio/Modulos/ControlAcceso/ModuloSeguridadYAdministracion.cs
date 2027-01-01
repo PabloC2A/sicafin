@@ -108,6 +108,9 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ServicioMantenerDivisionTerritorialYTiposDeRelacion>();
         servicios.AddScoped<ServicioAtenderDerechosDelTitular>();
         servicios.AddScoped<ServicioGestionarIncidenteDeSeguridad>();
+        servicios.TryAddScoped<EjecutorConsultaAutorizada>();
+        servicios.AddScoped<ServicioListarEvidenciasIncidente>();
+        servicios.AddScoped<IListarEvidenciasIncidenteRepositorio, ListadoEvidenciasIncidenteRepositorio>();
     }
 
     /// <inheritdoc />

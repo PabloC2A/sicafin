@@ -265,6 +265,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         ReintentarConexionCommand.Cancel();
+        DesbloquearSesionCommand.Cancel();
+        CerrarSesionCommand.Cancel();
         DetenerControlInactividad();
         CancelarTemporizadorNotificacion();
         CerrarBusquedaGlobal();

@@ -141,6 +141,10 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     partial void OnIncidenteIdChanged(string value)
     {
         _versionSeleccion++;
+        if (ModeloFormularioFlotante is FormularioGestionIncidenteSeguridad)
+        {
+            InvalidarSelectorEvidencias();
+        }
         ResumenIncidente = string.Empty;
         MedidasContencion = FechaConocimientoContencionUtc = EvidenciasContencionTexto =
             JustificacionRiesgo = FechaNotificacionUtc = MedidasCorrectivasCierre = EvidenciasCierreTexto = string.Empty;
@@ -176,6 +180,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     {
         if (PuedeEscribir)
         {
+            EvidenciasInicialesTexto = string.Empty;
             AbrirDrawerFlotante(new FormularioRegistrarIncidente(this));
         }
     }
@@ -194,6 +199,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             return;
         }
 
+        EvidenciasContencionTexto = EvidenciasCierreTexto = string.Empty;
         AbrirModalFlotante(new FormularioGestionIncidenteSeguridad(this, accion));
     }
 
@@ -496,6 +502,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
 
     protected override void AlLiberar()
     {
+        InvalidarSelectorEvidencias();
         CancelarConsultaActiva(ListarIncidentesCommand);
         base.AlLiberar();
     }

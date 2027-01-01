@@ -13,6 +13,7 @@ public sealed partial class PantallaEstadosFinancieros : UserControl
         if (DataContext is PantallaEstadosFinancierosViewModel modelo)
         {
             modelo.CancelarConfirmacion();
+            modelo.CancelarConsultaEmisiones();
         }
         base.OnDetachedFromVisualTree(e);
     }

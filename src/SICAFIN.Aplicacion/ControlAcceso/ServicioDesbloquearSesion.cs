@@ -5,8 +5,8 @@ using SICAFIN.Dominio.ControlAcceso;
 
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
-/// <summary>Resultado de revalidación sin token ni credenciales.</summary>
-public sealed record RespuestaDesbloquearSesion(bool Exito, ErrorDesbloqueoSesion? Error, int IntentosRestantes);
+/// <summary>Resultado de revalidación de sesión con token rotado opcional.</summary>
+public sealed record RespuestaDesbloquearSesion(bool Exito, ErrorDesbloqueoSesion? Error, int IntentosRestantes, string? NuevoToken = null);
 
 /// <summary>Error de revalidación independiente del dominio.</summary>
 public sealed record ErrorDesbloqueoSesion(string Codigo, string Mensaje, bool EsTecnico);
@@ -64,7 +64,25 @@ public sealed class ServicioDesbloquearSesion
     private static RespuestaDesbloquearSesion SesionInvalida() =>
         new(false, ProyectarError(Error.Funcional("E-SEG-SESION-VENCIDA", "La sesión no está vigente; inicie sesión nuevamente.")), 0);
 
-    /// <summary>Verifica la contraseña y renueva solo la actividad de la sesión vigente.</summary>
+    private static RespuestaDesbloquearSesion SesionRevocada() =>
+        new(false, ProyectarError(Error.Funcional("E-SEG-SESION", "La sesión ya no está habilitada; inicie sesión nuevamente.")), 0);
+
+    /// <summary>Marca en el servidor la sesión autenticada actual como bloqueada por inactividad.</summary>
+    public RespuestaDesbloquearSesion Bloquear()
+    {
+        if (!_sesion.Autenticada || _sesion.EsSistema ||
+            _sesion.UsuarioId is not { } usuarioId || usuarioId == Guid.Empty ||
+            _sesion.SesionId is not { } sesionId || sesionId == Guid.Empty)
+        {
+            return SesionInvalida();
+        }
+
+        return _actividad.MarcarBloqueada(sesionId)
+            ? new(true, null, 0)
+            : SesionInvalida();
+    }
+
+    /// <summary>Verifica la contraseña, rota el token y renueva la actividad de la sesión vigente.</summary>
     public async Task<RespuestaDesbloquearSesion> Desbloquear(string clave, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(clave);
@@ -82,7 +100,8 @@ public sealed class ServicioDesbloquearSesion
         if (previo is null || previo.UsuarioId != usuarioId || previo.EsCuentaTecnica ||
             previo.Estado != EstadoUsuario.Activo || previo.FechaBaja is not null)
         {
-            return new(false, ProyectarError(CredencialesInvalidas()), 0);
+            _actividad.RevocarSesiones([sesionId]);
+            return SesionRevocada();
         }
 
         // La derivación costosa ocurre fuera de BEGIN IMMEDIATE.
@@ -95,13 +114,22 @@ public sealed class ServicioDesbloquearSesion
         {
             var usuario = await _usuarios.ObtenerPorNombreUsuario(tx, nombre, ct).ConfigureAwait(false);
             var sesion = await _repositorio.ObtenerSesionAbierta(tx, sesionId, ct).ConfigureAwait(false);
+            var ahora = _reloj.GetUtcNow();
             if (usuario is null || usuario.UsuarioId != usuarioId || usuario.EsCuentaTecnica ||
                 usuario.Estado != EstadoUsuario.Activo || usuario.FechaBaja is not null ||
                 sesion is null || sesion.UsuarioId != usuarioId || !_actividad.EsActividadVigente(sesionId) ||
-                sesion.InicioUtc > _reloj.GetUtcNow() ||
-                _reloj.GetUtcNow() - sesion.InicioUtc >= _expiracionAbsoluta)
+                sesion.InicioUtc > ahora)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
+                _actividad.RevocarSesiones([sesionId]);
+                return SesionRevocada();
+            }
+
+            if (ahora - sesion.InicioUtc > _expiracionAbsoluta)
+            {
+                await _repositorio.CerrarSesion(tx, sesionId, ahora, ct).ConfigureAwait(false);
+                await tx.Confirmar(ct).ConfigureAwait(false);
+                _actividad.RevocarSesiones([sesionId]);
                 return SesionInvalida();
             }
 
@@ -113,26 +141,64 @@ public sealed class ServicioDesbloquearSesion
 
             if (!claveValida)
             {
-                var restantes = 0;
+                IReadOnlyList<Guid> sesionesCerradas = [];
                 transferida = true;
                 var fallo = await _unidad.EjecutarSecuencialTrasRechazo<RespuestaDesbloquearSesion>(
                     tx, (secuencial, token) => IntentosSesion.RegistrarFalloOBloqueo<RespuestaDesbloquearSesion>(
                         _usuarios, _sesiones, _reloj, _maxIntentos, nombre, sesion.Ip, sesion.Dispositivo,
-                        CredencialesInvalidas(), secuencial, token, n => restantes = n), ct).ConfigureAwait(false);
+                        CredencialesInvalidas(), secuencial, token,
+                        informarRestantes: null,
+                        repositorioSesiones: _repositorio,
+                        informarSesionesCerradas: ids => sesionesCerradas = ids), ct).ConfigureAwait(false);
+                if (sesionesCerradas.Count > 0)
+                {
+                    _actividad.RevocarSesiones(sesionesCerradas);
+                }
+
+                if (fallo.Error.Codigo == "E-SEG-USUARIO-BLOQUEADO")
+                {
+                    _actividad.RevocarSesiones([sesionId]);
+                    return SesionRevocada();
+                }
+
                 var error = fallo.Error.Tipo == TipoError.Tecnico ? fallo.Error : CredencialesInvalidas();
-                return new(false, ProyectarError(error), restantes);
+                return new(false, ProyectarError(error), 0);
             }
 
-            // El desbloqueo no inserta EXITO: los fallos previos siguen contando.
-            var fallos = await _sesiones.ContarIntentosFallidosRecientes(tx, usuarioId, ct).ConfigureAwait(false);
-            if (_reloj.GetUtcNow() - sesion.InicioUtc >= _expiracionAbsoluta || !_actividad.RenovarActividad(sesionId))
+            var momentoRotacion = _reloj.GetUtcNow();
+            if (momentoRotacion - sesion.InicioUtc > _expiracionAbsoluta)
             {
-                await tx.Deshacer(ct).ConfigureAwait(false);
+                await _repositorio.CerrarSesion(tx, sesionId, momentoRotacion, ct).ConfigureAwait(false);
+                await tx.Confirmar(ct).ConfigureAwait(false);
+                _actividad.RevocarSesiones([sesionId]);
                 return SesionInvalida();
             }
 
-            await tx.Deshacer(ct).ConfigureAwait(false);
-            return new(true, null, Math.Max(0, _maxIntentos - fallos));
+            var nuevaSesionId = Guid.CreateVersion7();
+            var nuevoToken = ServicioIniciarSesion.GenerarTokenOpaco(nuevaSesionId);
+            var nuevaHuella = ServicioIniciarSesion.CalcularSha256Hex(nuevoToken);
+            var creacion = SesionUsuario.CrearExitosa(
+                nuevaSesionId, usuarioId, sesion.InicioUtc, sesion.Ip, sesion.Dispositivo, nuevaHuella);
+            if (creacion.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return new(false, ProyectarError(creacion.Error), 0);
+            }
+
+            await _repositorio.CerrarSesion(tx, sesionId, momentoRotacion, ct).ConfigureAwait(false);
+            await _sesiones.Insertar(tx, creacion.Valor, ct).ConfigureAwait(false);
+            var confirmado = await tx.Confirmar(ct).ConfigureAwait(false);
+            if (confirmado.EsFallo)
+            {
+                return new(false, ProyectarError(confirmado.Error), 0);
+            }
+
+            if (!_actividad.RotarActividad(sesionId, nuevaSesionId))
+            {
+                return SesionInvalida();
+            }
+
+            return new(true, null, 0, nuevoToken);
         }
         finally
         {

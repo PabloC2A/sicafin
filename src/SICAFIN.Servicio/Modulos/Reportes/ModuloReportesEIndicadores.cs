@@ -28,6 +28,7 @@ public sealed class ModuloReportesEIndicadores : IModuloServicio
 
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<EjecutorConsultaAutorizada>();
         servicios.TryAddScoped<IConsultasContables>(sp => new ConsultasContables(
             sp.GetRequiredService<ConsultaSql>(),
             reloj: sp.GetRequiredService<TimeProvider>()));
@@ -39,6 +40,8 @@ public sealed class ModuloReportesEIndicadores : IModuloServicio
         servicios.AddScoped<ServicioConsultarOtrosReportesContables>();
         servicios.AddScoped<ServicioConsultarReportesContablesBasicos>();
         servicios.AddScoped<ServicioEmitirEstadosFinancieros>();
+        servicios.AddScoped<IListarEmisionesFinancierasRepositorio, ListarEmisionesFinancierasRepositorio>();
+        servicios.AddScoped<ServicioListarEmisionesFinancieras>();
         servicios.AddScoped<ServicioConfigurarEstructurasDeReporte>();
         servicios.AddScoped<ServicioGenerarYRegistrarEnvioDeEstructura>();
         servicios.AddScoped<ServicioObtenerResumenTableroPorRol>();

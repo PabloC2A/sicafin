@@ -17,12 +17,13 @@ namespace SICAFIN.Servicio.Modulos.Reportes;
 
 /// <summary>Adaptador gRPC del módulo de reportes e indicadores.</summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class ReportesEIndicadoresGrpc(
+public sealed partial class ReportesEIndicadoresGrpc(
     ServicioConsultarOtrosReportesContables otrosReportes,
     ServicioConsultarReportesContablesBasicos reportesBasicos,
     ServicioEmitirEstadosFinancieros estadosFinancieros,
     ServicioConfigurarEstructurasDeReporte configurarEstructuras,
-    ServicioGenerarYRegistrarEnvioDeEstructura envioEstructuras)
+    ServicioGenerarYRegistrarEnvioDeEstructura envioEstructuras,
+    ServicioListarEmisionesFinancieras? listadoEmisiones = null)
     : ServicioReportesEIndicadores.ServicioReportesEIndicadoresBase
 {
     /// <inheritdoc />

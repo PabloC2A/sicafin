@@ -203,6 +203,29 @@ message CastigarCreditoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// Consulta paginada de los informes existentes (fecha de corte ISO y estado).
+message ListarInformesCalificacionSolicitud {
+  string busqueda = 1;
+  string estado = 2;
+  int32 pagina = 3;
+  int32 tamano_pagina = 4;
+}
+
+message InformeCalificacionResumen {
+  string informe_calificacion_id = 1;
+  string fecha_corte = 2;
+  string estado = 3;
+  string fecha_presentacion = 4;
+}
+
+message ListarInformesCalificacionRespuesta {
+  bool exito = 1;
+  repeated InformeCalificacionResumen filas = 2;
+  int64 total_registros = 3;
+  int32 pagina = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
 // Servicio gRPC del módulo Riesgo y provisiones.
 service ServicioRiesgoYProvisiones {
   rpc CalificarCartera (CalificarCarteraSolicitud) returns (CalificarCarteraRespuesta);
@@ -211,5 +234,6 @@ service ServicioRiesgoYProvisiones {
   rpc AprobarInformeCalificacion (AprobarInformeCalificacionSolicitud) returns (InformeCalificacionRespuesta);
   rpc PresentarInformeCalificacion (PresentarInformeCalificacionSolicitud) returns (InformeCalificacionRespuesta);
   rpc ConsultarInformeCalificacion (ConsultarInformeCalificacionSolicitud) returns (InformeCalificacionRespuesta);
+  rpc ListarInformesCalificacion (ListarInformesCalificacionSolicitud) returns (ListarInformesCalificacionRespuesta);
   rpc CastigarCredito (CastigarCreditoSolicitud) returns (CastigarCreditoRespuesta);
 }

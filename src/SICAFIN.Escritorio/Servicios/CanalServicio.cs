@@ -78,6 +78,7 @@ public sealed class CanalServicio : IDisposable
     private Guid? _comandoPendienteId;
     private string? _mensajeEstado;
     private string? _tokenSesion;
+    private int _sesionBloqueada;
     private long _revisionConexion;
     private int _capturaPantalla;
     private int _liberado;
@@ -242,10 +243,24 @@ public sealed class CanalServicio : IDisposable
     {
         var limpio = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
         var anterior = Interlocked.Exchange(ref _tokenSesion, limpio);
+        Volatile.Write(ref _sesionBloqueada, 0);
         if (!string.Equals(anterior, limpio, StringComparison.Ordinal))
         {
             Interlocked.Increment(ref _revisionConexion);
             Operativo.Limpiar();
+        }
+    }
+
+    /// <summary>Marca o desmarca la sesión actual como bloqueada localmente para impedir RPCs operativos.</summary>
+    public void EstablecerBloqueoSesion(bool bloqueada) =>
+        Volatile.Write(ref _sesionBloqueada, bloqueada ? 1 : 0);
+
+    /// <summary>Reemplaza el token tras el desbloqueo sin limpiar el contexto operativo de la misma sesión.</summary>
+    public void ActualizarTokenSesion(string? nuevoToken)
+    {
+        if (!string.IsNullOrWhiteSpace(nuevoToken))
+        {
+            Volatile.Write(ref _tokenSesion, nuevoToken.Trim());
         }
     }
 
@@ -339,6 +354,11 @@ public sealed class CanalServicio : IDisposable
     public T Cliente<T>() where T : ClientBase<T>
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
+        if (Volatile.Read(ref _sesionBloqueada) != 0)
+        {
+            throw new InvalidOperationException("La sesión está bloqueada por inactividad.");
+        }
+
         return CrearClienteTipado<T>(_invocador);
     }
 
@@ -352,15 +372,20 @@ public sealed class CanalServicio : IDisposable
 
     // Mantiene la identidad original de la captura sensible durante todos sus intentos.
     internal T ClienteConSesionFijada<T>() where T : ClientBase<T> =>
-        ClienteConSesionFijada<T>(notificarSesionExpirada: true);
+        ClienteConSesionFijada<T>(notificarSesionExpirada: true, permitirEnBloqueo: false);
 
-    // El desbloqueo comprueba su generación antes de aplicar errores de sesión.
+    // El desbloqueo, bloqueo y cierre de sesión bloqueada comprueban su generación antes de aplicar errores.
     internal T ClienteParaDesbloqueo<T>() where T : ClientBase<T> =>
-        ClienteConSesionFijada<T>(notificarSesionExpirada: false);
+        ClienteConSesionFijada<T>(notificarSesionExpirada: false, permitirEnBloqueo: true);
 
-    private T ClienteConSesionFijada<T>(bool notificarSesionExpirada) where T : ClientBase<T>
+    private T ClienteConSesionFijada<T>(bool notificarSesionExpirada, bool permitirEnBloqueo) where T : ClientBase<T>
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
+        if (!permitirEnBloqueo && Volatile.Read(ref _sesionBloqueada) != 0)
+        {
+            throw new InvalidOperationException("La sesión está bloqueada por inactividad.");
+        }
+
         var token = Volatile.Read(ref _tokenSesion);
         Action<string> notificar = notificarSesionExpirada ? NotificarSesionExpiradaDesdeInterceptor : static _ => { };
         var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, notificar, NotificarDesconexionDesdeInterceptor, () => Volatile.Read(ref _revisionConexion)));

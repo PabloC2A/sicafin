@@ -7,7 +7,6 @@ using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
-using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -108,11 +107,11 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
     private bool _editandoBusquedaPrecancelacion;
     internal void AlDesmontarVista()
     {
+        CancelarConsultaMora();
         CancelarConsultaActiva(ConsultarMoraCommand, SimularPrecancelacionCommand);
         CancelarConfirmacion();
     }
 
-    private readonly List<FilaCreditoMoraTabla> _creditosMora = [];
     private SimulacionVigente? _simulacionVigente;
 
     /// <inheritdoc />
@@ -161,7 +160,6 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
     public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
         [new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado")];
 
-    public PaginadorLista<FilaCreditoMoraTabla> PaginadorMora { get; } = new(8);
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeConsultarMora { get; private set; } = true;
@@ -173,7 +171,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
     public bool PuedeVerPrecancelacion => PuedeSimularPrecancelacion || PuedePrecancelar;
 
     // --- Tab 0: Cartera en mora y cobranza ---
-    [ObservableProperty] public partial string FiltroCreditoMoraId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string BusquedaMora { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCorteMora { get; private set; } = string.Empty;
     [ObservableProperty] public partial int TotalCreditosEnMora { get; private set; }
     [ObservableProperty] public partial int TotalEtapaJudicial { get; private set; }
@@ -311,8 +309,8 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
         var versionSesion = VersionSesion;
         if (PuedeConsultarMora)
         {
-            FiltroCreditoMoraId = string.Empty;
-            await ConsultarMoraCommand.ExecuteAsync(null);
+            BusquedaMora = string.Empty;
+            await ConsultarPaginaMoraAsync(1, ct);
             if (!EsSesionVigente(versionSesion) || !PuedeConsultarMora || UsuarioActualId is null)
             {
                 return;
@@ -398,22 +396,38 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
         }
     }
 
-    partial void OnCreditoMoraSeleccionadoChanged(FilaCreditoMoraTabla? value)
+    partial void OnCreditoMoraSeleccionadoChanged(FilaCreditoMoraTabla? oldValue, FilaCreditoMoraTabla? newValue)
     {
-        if (value is null)
+        if (newValue is null)
         {
+            if (oldValue is not null)
+            {
+                CreditoGestionId = CreditoDiferimientoId = string.Empty;
+                if (CreditoPrecancelacion == oldValue.CreditoId)
+                {
+                    BuscadorCreditoPrecancelacion.Limpiar();
+                    CreditoPrecancelacion = NumeroOperacionPrecancelacion = string.Empty;
+                }
+
+                if (Canal.Operativo.UltimoCreditoId == oldValue.CreditoId)
+                {
+                    Canal.Operativo.UltimoCreditoId = string.Empty;
+                    Canal.Operativo.UltimoNumeroOperacionCredito = string.Empty;
+                }
+            }
+
             return;
         }
 
-        NumeroOperacionPrecancelacion = value.NumeroOperacion;
-        CreditoGestionId = value.CreditoId;
-        CreditoDiferimientoId = value.CreditoId;
-        CreditoPrecancelacion = value.CreditoId;
-        Canal.Operativo.UltimoCreditoId = value.CreditoId;
-        Canal.Operativo.UltimoNumeroOperacionCredito = value.NumeroOperacion;
-        if (EtapasCobranza.Any(etapa => string.Equals(etapa.Codigo, value.EtapaSugerida, StringComparison.Ordinal)))
+        NumeroOperacionPrecancelacion = newValue.NumeroOperacion;
+        CreditoGestionId = newValue.CreditoId;
+        CreditoDiferimientoId = newValue.CreditoId;
+        CreditoPrecancelacion = newValue.CreditoId;
+        Canal.Operativo.UltimoCreditoId = newValue.CreditoId;
+        Canal.Operativo.UltimoNumeroOperacionCredito = newValue.NumeroOperacion;
+        if (EtapasCobranza.Any(etapa => string.Equals(etapa.Codigo, newValue.EtapaSugerida, StringComparison.Ordinal)))
         {
-            EtapaCobranza = value.EtapaSugerida;
+            EtapaCobranza = newValue.EtapaSugerida;
         }
     }
 
@@ -477,7 +491,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
     }
 
     private bool FilaPerteneceACarteraVigente(FilaCreditoMoraTabla fila) =>
-        _creditosMora.Any(actual => ReferenceEquals(actual, fila)
+        Elementos.Any(actual => ReferenceEquals(actual, fila)
             && string.Equals(actual.CreditoId, fila.CreditoId, StringComparison.OrdinalIgnoreCase));
 
     [RelayCommand]
@@ -485,7 +499,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
     {
         if (Canal.Operativo.UltimoCreditoId is { Length: > 0 } creditoId)
         {
-            FiltroCreditoMoraId = creditoId;
+            BusquedaMora = Canal.Operativo.UltimoNumeroOperacionCredito ?? string.Empty;
             CreditoGestionId = creditoId;
             CreditoDiferimientoId = creditoId;
         }
@@ -514,76 +528,9 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
     [ObservableProperty] public partial string? ErrorCargaMora { get; private set; }
 
     [RelayCommand]
-    private async Task ConsultarMoraAsync(CancellationToken ct)
-    {
-        ErrorCargaMora = null;
-        if (!FormatosOperativos.TryParseUuidOpcional(FiltroCreditoMoraId, out var creditoId))
-        {
-            PublicarAviso(TipoNotificacion.Error, "El identificador del crédito a filtrar es inválido.");
-            return;
-        }
-
-        await EjecutarConsultaAsync(
-            () => UsuarioActualId is not null && !Ocupado && PuedeVerCobranza,
-            async token =>
-            {
-                using var llamada = Canal.Cliente<ServicioCobranzaYGarantias.ServicioCobranzaYGarantiasClient>()
-                    .ConsultarMoraAsync(
-                        new ConsultarMoraSolicitud { CreditoId = creditoId },
-                        deadline: Plazo(),
-                        cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito,
-            static r => r.Error,
-            r =>
-            {
-                _creditosMora.Clear();
-                foreach (var item in r.Creditos)
-                {
-                    _creditosMora.Add(new FilaCreditoMoraTabla(
-                        item.CreditoId,
-                        item.NumeroOperacion,
-                        item.SocioId,
-                        item.NumeroSocio,
-                        item.NombreSocio,
-                        FormatosOperativos.FormatearDolares(item.SaldoCapital?.Centavos ?? 0),
-                        FormatosOperativos.FormatearDolares(item.CapitalVencido?.Centavos ?? 0),
-                        item.DiasMora,
-                        item.CuotasVencidas,
-                        item.EstadoCartera,
-                        item.EtapaSugerida,
-                        item.ElegibleEtapaJudicial ? "Sí" : "No",
-                        item.FechaVencimientoMasAntigua));
-                }
-
-                PaginadorMora.RefrescarFuente(_creditosMora);
-                TotalCreditosEnMora = _creditosMora.Count;
-                TotalEtapaJudicial = _creditosMora.Count(item => item.EtapaSugerida == "JUDICIAL");
-                MaximoDiasMora = _creditosMora.Count == 0 ? 0 : _creditosMora.Max(item => item.DiasMora);
-                ResumenCorteMora = $"Fecha de corte: {FechaVisible.Formatear(r.FechaCorte)} · Umbral etapa judicial: {r.DiasMoraJudicialVigente} días · Créditos en mora: {_creditosMora.Count}";
-                PublicarAviso(TipoNotificacion.Informacion,
-                    _creditosMora.Count == 0
-                        ? "No se encontraron créditos en mora para el filtro indicado."
-                        : $"Se cargaron {_creditosMora.Count} créditos en mora.");
-            },
-            LimpiarResultadosMora,
-            () => _creditosMora.Count > 0,
-            "No se pudo consultar la cartera en mora.",
-            ct, mostrarErrorEnVista: aviso => ErrorCargaMora = aviso);
-    }
-
-    [RelayCommand]
-    private void LimpiarMora()
-    {
-        FiltroCreditoMoraId = string.Empty;
-        LimpiarResultadosMora();
-    }
-
-    [RelayCommand]
     private async Task ConsultarTodaLaMoraAsync()
     {
-        FiltroCreditoMoraId = string.Empty;
+        BusquedaMora = string.Empty;
         await ConsultarMoraCommand.ExecuteAsync(null);
     }
 
@@ -596,7 +543,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
             return;
         }
 
-        FiltroCreditoMoraId = Canal.Operativo.UltimoCreditoId;
+        BusquedaMora = Canal.Operativo.UltimoNumeroOperacionCredito ?? string.Empty;
         await ConsultarMoraCommand.ExecuteAsync(null);
     }
 
@@ -675,26 +622,16 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
             ct);
     }
 
-    private void LimpiarResultadosMora()
-    {
-        ErrorCargaMora = null;
-        _creditosMora.Clear();
-        TotalCreditosEnMora = 0;
-        TotalEtapaJudicial = 0;
-        MaximoDiasMora = 0;
-        CreditoMoraSeleccionado = null;
-        ResumenCorteMora = string.Empty;
-        PaginadorMora.RefrescarFuente(_creditosMora);
-    }
-
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
+        CancelarConsultaMora();
         CancelarConsultaActiva(ConsultarMoraCommand, SimularPrecancelacionCommand);
     }
 
     protected override void AlLiberar()
     {
+        CancelarConsultaMora();
         CancelarConsultaActiva(ConsultarMoraCommand, SimularPrecancelacionCommand);
         BuscadorCreditoPrecancelacion.Dispose();
         base.AlLiberar();
@@ -703,7 +640,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaC
     protected override void LimpiarFormulario()
     {
         CancelarConfirmacion();
-        FiltroCreditoMoraId = string.Empty;
+        BusquedaMora = string.Empty;
         LimpiarResultadosMora();
 
         CreditoGestionId = CompromisoPago = NumeroJuicio = AbogadoPatrocinador =

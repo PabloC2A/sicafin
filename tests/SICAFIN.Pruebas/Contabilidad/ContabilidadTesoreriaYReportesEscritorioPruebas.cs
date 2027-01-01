@@ -249,11 +249,12 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             asientosVm.AgregarLineaAsientoCommand.Execute(null);
             await asientosVm.RegistrarAsientoManualCommand.ExecuteAsync(null);
             Assert.Equal(transporte.AsientoId, canal.Operativo.UltimoAsientoId);
+            await asientosVm.CargaActual;
             var asientoRegistrado = Assert.Single(asientosVm.PaginadorAsientos.Elementos);
-            asientosVm.TextoBusqueda = asientoRegistrado.TipoVisible;
-            asientosVm.BuscarAsientosCommand.Execute(null);
-            Assert.Same(asientoRegistrado, Assert.Single(asientosVm.PaginadorAsientos.Elementos));
-            asientosVm.LimpiarBusquedaAsientosCommand.Execute(null);
+            asientosVm.TextoBusqueda = asientoRegistrado.Numero;
+            await asientosVm.BuscarAsientosCommand.ExecuteAsync(null);
+            Assert.Equal(asientoRegistrado.AsientoId, Assert.Single(asientosVm.PaginadorAsientos.Elementos).AsientoId);
+            await asientosVm.LimpiarBusquedaAsientosCommand.ExecuteAsync(null);
 
             await asientosVm.AprobarAsientoManualCommand.ExecuteAsync(null);
             asientosVm.MotivoRechazo = "Sustento incompleto";
@@ -507,7 +508,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             await castigoVm.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("Castigado", castigoVm.ResumenCastigo);
 
-            // --- D10 + Comun Reportes (13 RPCs) ---
+            // --- D10 + Comun Reportes (14 RPCs) ---
             string? nombreGuardado = null;
             byte[]? bytesGuardados = null;
             var rutaTemp = Path.Combine(Path.GetTempPath(), $"sicafin-f4-{Guid.CreateVersion7():N}.pdf");
@@ -545,9 +546,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 estadosVm.AbrirFormularioEmisionCommand.Execute(null);
                 Assert.IsType<FormularioEmitirEstadoFinanciero>(estadosVm.ModeloFormularioFlotante);
                 await estadosVm.EmitirEstadoFinancieroCommand.ExecuteAsync(null);
+                await estadosVm.CargaActual.WaitAsync(TestContext.Current.CancellationToken);
                 Assert.False(estadosVm.MostrarFormularioFlotante);
                 estadosVm.AbrirFormularioEmisionCommand.Execute(null);
                 await estadosVm.EmitirJuegoEstadosCommand.ExecuteAsync(null);
+                await estadosVm.CargaActual.WaitAsync(TestContext.Current.CancellationToken);
                 Assert.False(estadosVm.MostrarFormularioFlotante);
                 Assert.NotEmpty(estadosVm.PaginadorEstados.Elementos);
                 var estado = estadosVm.PaginadorEstados.Elementos[0];
@@ -555,9 +558,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 estadosVm.RepresentanteDignatarioId = Guid.CreateVersion7().ToString("D");
                 estadosVm.FirmarEstadoFinancieroCommand.Execute(null);
                 await estadosVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-                estadosVm.AbrirFormularioReemplazoCommand.Execute(estado);
+                await estadosVm.CargaActual.WaitAsync(TestContext.Current.CancellationToken);
+                estadosVm.AbrirFormularioReemplazoCommand.Execute(Assert.Single(estadosVm.PaginadorEstados.Elementos));
                 estadosVm.ReemplazarEstadoFinancieroCommand.Execute(null);
                 await estadosVm.ConfirmarOperacionCommand.ExecuteAsync(null);
+                await estadosVm.CargaActual.WaitAsync(TestContext.Current.CancellationToken);
 
                 using var estVm = new PantallaEstructurasReporteViewModel(canal);
                 estVm.CambiarUsuario(actorId);
@@ -612,6 +617,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             string[] rpcEsperados =
             [
                 "RegistrarAsientoManual",
+                "ListarAsientosContables",
                 "AprobarAsientoManual",
                 "RechazarAsientoManual",
                 "CorregirAsiento",
@@ -648,6 +654,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 "ExportarReporte",
                 "EmitirEstadoFinanciero",
                 "EmitirJuegoEstadosFinancieros",
+                "ListarEmisionesFinancieras",
                 "FirmarEstadoFinanciero",
                 "ReemplazarEstadoFinanciero",
                 "ListarEstructurasReporte",
@@ -994,6 +1001,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
 
             IMessage respuesta = metodo switch
             {
+                "ListarAsientosContables" => CrearListadoAsientos(cuerpo),
                 "RegistrarAsientoManual" or "AprobarAsientoManual" or "RechazarAsientoManual" =>
                     ContratosGrpcPrueba.Crear(
                         "Contabilidad.AsientoManualRespuesta",
@@ -1177,6 +1185,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("exito", true),
                         ("estado_financiero", CrearEstadoFinancieroDatos())),
                 "EmitirJuegoEstadosFinancieros" => CrearJuegoEstados(),
+                "ListarEmisionesFinancieras" => CrearListarEmisiones(),
                 "ListarEstructurasReporte" => CrearListarEstructuras(),
                 "ConfigurarEstructuraReporte" => ContratosGrpcPrueba.Crear(
                     "Reportes.ConfigurarEstructuraReporteRespuesta",
@@ -1218,6 +1227,28 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             };
 
             return ContratosGrpcPrueba.Enmarcar(respuesta);
+        }
+
+        private SICAFIN.Contratos.Contabilidad.ListarAsientosContablesRespuesta CrearListadoAsientos(byte[] cuerpo)
+        {
+            var solicitud = SICAFIN.Contratos.Contabilidad.ListarAsientosContablesSolicitud.Parser.ParseFrom(cuerpo[5..]);
+            var respuesta = new SICAFIN.Contratos.Contabilidad.ListarAsientosContablesRespuesta
+            {
+                Exito = true,
+                Pagina = solicitud.Pagina,
+                TotalRegistros = 1,
+            };
+            respuesta.Filas.Add(new SICAFIN.Contratos.Contabilidad.AsientoContableResumen
+            {
+                AsientoId = AsientoId,
+                Numero = "ASI-2026-0001",
+                Fecha = "2026-12-01",
+                Tipo = "DIARIO",
+                Estado = "BORRADOR",
+                TotalDebeCentavos = 10000,
+                TotalHaberCentavos = 10000,
+            });
+            return respuesta;
         }
 
         private IMessage CrearCuadre()
@@ -1474,6 +1505,22 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 ("periodo_contable_id", PeriodoId),
                 ("fecha_corte", "2026-12-01"));
             ContratosGrpcPrueba.Agregar(resp, "estados", CrearEstadoFinancieroDatos());
+            return resp;
+        }
+
+        private IMessage CrearListarEmisiones()
+        {
+            var resp = ContratosGrpcPrueba.Crear("Reportes.ListarEmisionesFinancierasRespuesta",
+                ("exito", true), ("pagina", 1), ("total_registros", 1L));
+            ContratosGrpcPrueba.Agregar(resp, "filas", ContratosGrpcPrueba.Crear(
+                "Reportes.EmisionFinancieraResumen",
+                ("reporte_emitido_id", ReporteEmitidoId),
+                ("periodo", "2026-12"),
+                ("fecha_corte", "2026-12-01"),
+                ("tipo_estado", "SITUACION_FINANCIERA"),
+                ("version", 1),
+                ("estado", "EMITIDO"),
+                ("cantidad_lineas", 12)));
             return resp;
         }
 

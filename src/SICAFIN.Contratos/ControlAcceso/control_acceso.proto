@@ -1,4 +1,4 @@
-﻿syntax = "proto3";
+syntax = "proto3";
 
 package sicafin.control_acceso.v1;
 
@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.ControlAcceso";
 
 import "Comun/comun.proto";
 
-// Revalida la contraseña de la sesión autenticada sin emitir otro token.
+// Revalida la contraseña de la sesión autenticada y rota su token.
 message DesbloquearSesionSolicitud {
   string clave = 1;
 }
@@ -15,6 +15,16 @@ message DesbloquearSesionRespuesta {
   bool exito = 1;
   sicafin.comun.v1.Error error = 2;
   int32 intentos_restantes = 3;
+  string nuevo_token = 4;
+}
+
+// Marca la sesión autenticada como bloqueada por inactividad en el servidor.
+message BloquearSesionSolicitud {
+}
+
+message BloquearSesionRespuesta {
+  bool exito = 1;
+  sicafin.comun.v1.Error error = 2;
 }
 
 // Solicitud de inicio de sesión interactivo.
@@ -350,6 +360,7 @@ message CerrarSesionRespuesta {
 // Servicio gRPC de seguridad y administración.
 service ServicioSeguridadYAdministracion {
   rpc DesbloquearSesion (DesbloquearSesionSolicitud) returns (DesbloquearSesionRespuesta);
+  rpc BloquearSesion (BloquearSesionSolicitud) returns (BloquearSesionRespuesta);
   rpc IniciarSesion (IniciarSesionSolicitud) returns (IniciarSesionRespuesta);
   rpc CerrarSesion (CerrarSesionSolicitud) returns (CerrarSesionRespuesta);
   rpc CrearUsuario (CrearUsuarioSolicitud) returns (CrearUsuarioRespuesta);
@@ -387,6 +398,7 @@ service ServicioSeguridadYAdministracion {
   rpc MarcarRiesgoImprobableIncidente (MarcarRiesgoImprobableIncidenteSolicitud) returns (MarcarRiesgoImprobableIncidenteRespuesta);
   rpc NotificarIncidenteSeguridad (NotificarIncidenteSeguridadSolicitud) returns (NotificarIncidenteSeguridadRespuesta);
   rpc CerrarIncidenteSeguridad (CerrarIncidenteSeguridadSolicitud) returns (CerrarIncidenteSeguridadRespuesta);
+  rpc ListarEvidenciasIncidente (ListarEvidenciasIncidenteSolicitud) returns (ListarEvidenciasIncidenteRespuesta);
   rpc ListarIncidentesSeguridad (ListarIncidentesSeguridadSolicitud) returns (ListarIncidentesSeguridadRespuesta);
   // Capacidades institucionales configurables (v12).
   rpc ListarCapacidadesInstitucionales (ListarCapacidadesInstitucionalesSolicitud) returns (ListarCapacidadesInstitucionalesRespuesta);
@@ -1145,6 +1157,27 @@ message CerrarIncidenteSeguridadRespuesta {
 }
 
 // Consulta de incidentes de seguridad registrados.
+// Metadatos de evidencias propias accesibles para asociar a un incidente.
+message ListarEvidenciasIncidenteSolicitud {
+  string busqueda = 1;
+  int32 pagina = 2;
+  int32 tamano_pagina = 3;
+}
+
+message EvidenciaIncidenteResumen {
+  string archivo_id = 1;
+  string referencia = 2;
+  string registrado_en = 3;
+}
+
+message ListarEvidenciasIncidenteRespuesta {
+  bool exito = 1;
+  int64 total_registros = 2;
+  int32 pagina = 3;
+  repeated EvidenciaIncidenteResumen filas = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
 message ListarIncidentesSeguridadSolicitud {
   optional bool solo_datos_personales = 1;
 }

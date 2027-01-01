@@ -132,6 +132,7 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
         }
 
         _consultaSocio?.Cancel();
+        ListarExpedienteCommand.Cancel();
         using var consulta = new CancellationTokenSource();
         _consultaSocio = consulta;
         try
@@ -344,6 +345,7 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
         base.AlCambiarUsuario();
         _busquedaSocio?.Cancel();
         _consultaSocio?.Cancel();
+        ListarExpedienteCommand.Cancel();
         _textoSocioConfirmado = _textoSocioRegistroConfirmado = null;
         _revisionEntidad++;
         BuscadorSocio.Texto = string.Empty;
@@ -508,6 +510,7 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
     {
         _busquedaSocio?.Cancel();
         _consultaSocio?.Cancel();
+        ListarExpedienteCommand.Cancel();
         BuscadorSocio.PropertyChanged -= AlCambiarTextoSocio;
         BuscadorSocioRegistro.PropertyChanged -= AlCambiarTextoSocioRegistro;
         base.AlLiberar();
@@ -530,11 +533,15 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
     {
         try
         {
-            await anterior;
+            await anterior.WaitAsync(ct);
         }
-        catch (OperationCanceledException) when (anterior.IsCanceled)
+        catch (OperationCanceledException) when (anterior.IsCanceled && !ct.IsCancellationRequested)
         {
             // Una consulta anterior cancelada no impide consultar la selección vigente.
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return;
         }
 
         if (ct.IsCancellationRequested || revision != _revisionEntidad || !EsSesionVigente(version))

@@ -147,7 +147,7 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
     partial void OnEstadoSeleccionadoChanged(EstadoListadoCredito? value) => InvalidarResultados();
     partial void OnBusquedaChanged(string oldValue, string newValue)
     {
-        if (string.Equals(oldValue.Trim(), newValue.Trim(), StringComparison.Ordinal))
+        if (string.Equals((oldValue ?? string.Empty).Trim(), (newValue ?? string.Empty).Trim(), StringComparison.Ordinal))
         {
             return;
         }

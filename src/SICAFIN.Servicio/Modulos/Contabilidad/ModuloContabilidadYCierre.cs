@@ -58,6 +58,9 @@ public sealed class ModuloContabilidadYCierre : IModuloServicio
         servicios.TryAddScoped<Contabilizar>();
         servicios.TryAddScoped<VerificarLimites>();
         servicios.TryAddSingleton<IRespaldoBase, RespaldoBase>();
+        servicios.TryAddScoped<EjecutorConsultaAutorizada>();
+        servicios.AddScoped<IListarAsientosContablesRepositorio, ListarAsientosContablesRepositorio>();
+        servicios.AddScoped<ServicioListarAsientosContables>();
         servicios.AddScoped<ServicioRegistrarAsientoManual>();
         servicios.AddScoped<ServicioCorregirAsiento>();
         servicios.AddScoped<ServicioCuadrarAuxiliaresConLaContabilidad>();

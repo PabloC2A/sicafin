@@ -22,7 +22,8 @@ public sealed partial class ContabilidadYCierreGrpc(
     ServicioLiquidarRolDePagos? liquidacionRol = null,
     ServicioElaborarPresupuestoYSeguirEjecucion? presupuesto = null,
     ServicioRegistrarNotaDeDebitoODeCredito? notasContables = null,
-    EjecutorConsultaAutorizada? ejecutorConsultas = null)
+    EjecutorConsultaAutorizada? ejecutorConsultas = null,
+    ServicioListarAsientosContables? listadoAsientos = null)
     : ServicioContabilidadYCierre.ServicioContabilidadYCierreBase
 {
     public override async Task<ContabilidadRespuesta> Mantener(MantenerContabilidadSolicitud request, ServerCallContext context)

@@ -122,6 +122,9 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     public partial string CreditoGarantiaId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionTipoGarantia? TipoGarantiaActual { get; set; } = TiposGarantiaRealFijos[0];
     [ObservableProperty] public partial string NumeroRegistro { get; set; } = string.Empty;
+    private const string DeteccionDocumentoPropietaria = "Cédula o RUC";
+    public IReadOnlyList<string> TiposDocumentoPropietaria { get; } = [DeteccionDocumentoPropietaria, "Pasaporte", "Refugiado"];
+    [ObservableProperty] public partial string TipoIdentificacionPropietaria { get; set; } = DeteccionDocumentoPropietaria;
     [ObservableProperty] public partial string IdentificacionPropietariaBusqueda { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenPersonaPropietaria))]
@@ -201,11 +204,11 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         ? "Crédito seleccionado."
         : "Seleccione un crédito cancelado.";
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task BuscarPersonaPropietariaAsync(CancellationToken ct)
     {
         var entrada = IdentificacionPropietariaBusqueda.Trim();
-        if (entrada.Length == 0)
+        if (entrada.Length == 0 || !PuedeEditar || UsuarioActualId is null)
         {
             return;
         }
@@ -214,11 +217,14 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         var revision = ++_revisionBusquedaPropietaria;
         using var consulta = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _busquedaPropietariaCts = consulta;
-        var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
+        var version = VersionSesion;
+        var tipo = TipoIdentificacionPropietaria == DeteccionDocumentoPropietaria
+            ? entrada.Length == 13 ? "RUC" : "Cédula"
+            : TipoIdentificacionPropietaria;
         try
         {
-            var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), consulta.Token);
-            if (!PuedeAplicarRespuestaPropietaria(revision, _revisionBusquedaPropietaria, entrada,
+            var (persona, _) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), consulta.Token);
+            if (!EsSesionVigente(version) || !PuedeAplicarRespuestaPropietaria(revision, _revisionBusquedaPropietaria, entrada,
                     IdentificacionPropietariaBusqueda.Trim(), consulta.Token))
             {
                 return;
@@ -227,7 +233,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
             PersonaPropietariaEncontrada = persona;
             if (persona is null)
             {
-                PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró la persona propietaria.");
+                PublicarAviso(TipoNotificacion.Error, "No se pudo confirmar el documento de la persona propietaria. Revise el tipo y el número o seleccione una sugerencia.");
                 return;
             }
 
@@ -295,6 +301,14 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         SocioGaranteEncontrado = null;
         SocioGaranteId = string.Empty;
         return Task.CompletedTask;
+    }
+
+    partial void OnTipoIdentificacionPropietariaChanged(string value)
+    {
+        CancelarBusquedaPropietaria();
+        _textoPropietariaConfirmado = null;
+        PersonaPropietariaEncontrada = null;
+        PersonaPropietariaId = string.Empty;
     }
 
     partial void OnIdentificacionPropietariaBusquedaChanged(string value)
@@ -781,6 +795,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         BuscadorCreditoGarantia.Limpiar();
         BuscadorCreditoGarante.Limpiar();
         BuscadorCreditoLiberacion.Limpiar();
+        TipoIdentificacionPropietaria = DeteccionDocumentoPropietaria;
         IdentificacionPropietariaBusqueda = string.Empty;
         _textoPropietariaConfirmado = null;
         BuscadorPropietaria.Texto = string.Empty;

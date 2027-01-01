@@ -141,10 +141,20 @@ public sealed partial class MainWindowViewModel
             or PantallaCatalogosExternosViewModel { MostrarReferencia: true }
             or PantallaTiposTransaccionViewModel { MostrarEdicion: true };
 
+    private readonly Lock _bloqueoNotificacion = new();
+
     private void IniciarCierreAutomaticoNotificacion()
     {
         var cts = new CancellationTokenSource();
-        _cierreNotificacionCts = cts;
+        CancellationTokenSource? anterior;
+        lock (_bloqueoNotificacion)
+        {
+            anterior = _cierreNotificacionCts;
+            _cierreNotificacionCts = cts;
+        }
+
+        anterior?.Cancel();
+        anterior?.Dispose();
         _ = CerrarNotificacionTrasEsperaAsync(cts.Token);
     }
 
@@ -174,8 +184,14 @@ public sealed partial class MainWindowViewModel
 
     private void CancelarTemporizadorNotificacion()
     {
-        _cierreNotificacionCts?.Cancel();
-        _cierreNotificacionCts?.Dispose();
-        _cierreNotificacionCts = null;
+        CancellationTokenSource? anterior;
+        lock (_bloqueoNotificacion)
+        {
+            anterior = _cierreNotificacionCts;
+            _cierreNotificacionCts = null;
+        }
+
+        anterior?.Cancel();
+        anterior?.Dispose();
     }
 }

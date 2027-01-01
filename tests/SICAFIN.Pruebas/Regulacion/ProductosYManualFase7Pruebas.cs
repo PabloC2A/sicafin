@@ -144,15 +144,7 @@ public sealed class ProductosYManualFase7Pruebas
 
             var vm = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaEstadosFinancierosViewModel>());
             comp.ModeloPrincipal.AbrirPantallaCommand.Execute(vm);
-            vm.RegistrarEstadoEnSesion(new EstadoFinancieroEmitidoDatos
-            {
-                ReporteEmitidoId = transporte.ProductoId,
-                PeriodoContableId = transporte.ProductoId,
-                TipoEstado = "BALANCE_GENERAL",
-                FechaCorte = "2026-12-31",
-                Estado = "EMITIDO",
-                Version = 1,
-            });
+            await vm.CargaActual.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             var fila = Assert.Single(vm.PaginadorEstados.Elementos);
             vm.EstadoSeleccionado = fila;
             vm.RepresentanteDignatarioId = transporte.ProductoId;
@@ -225,10 +217,32 @@ public sealed class ProductosYManualFase7Pruebas
                 "ConsultarNormasYObligaciones" => ContratosGrpcPrueba.Crear("Regulacion.ConsultarNormasYObligacionesRespuesta", ("exito", true)),
                 "ListarUsuarios" => ContratosGrpcPrueba.Crear("ControlAcceso.ListarUsuariosRespuesta", ("exito", true)),
                 "ListarDignatarios" => ContratosGrpcPrueba.Crear("Gobierno.ListarDignatariosRespuesta", ("exito", true)),
+                "ConsultarUsuarios" => new SICAFIN.Contratos.ControlAcceso.ConsultarUsuariosRespuesta { Exito = true },
+                "ListarEmisionesFinancieras" => CrearEmisiones(),
                 _ => throw new InvalidOperationException($"Método inesperado: {metodo}"),
             };
 
             return Task.FromResult(ContratosGrpcPrueba.Enmarcar(respuesta));
+        }
+
+        private SICAFIN.Contratos.Reportes.ListarEmisionesFinancierasRespuesta CrearEmisiones()
+        {
+            var resp = new SICAFIN.Contratos.Reportes.ListarEmisionesFinancierasRespuesta
+            {
+                Exito = true,
+                Pagina = 1,
+                TotalRegistros = 1,
+            };
+            resp.Filas.Add(new SICAFIN.Contratos.Reportes.EmisionFinancieraResumen
+            {
+                ReporteEmitidoId = ProductoId,
+                Periodo = "2026-12",
+                FechaCorte = "2026-12-31",
+                TipoEstado = "BALANCE_GENERAL",
+                Estado = "EMITIDO",
+                Version = 1,
+            });
+            return resp;
         }
 
         private IMessage CrearProductos()

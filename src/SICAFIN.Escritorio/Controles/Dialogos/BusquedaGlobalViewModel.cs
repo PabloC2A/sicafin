@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
@@ -97,12 +96,11 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         }
     }
 
-    internal static string Normalizar(string texto)
-    {
-        var normalizado = texto.Normalize(NormalizationForm.FormD);
-        return string.Concat(normalizado.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark))
-            .Normalize(NormalizationForm.FormC).ToLowerInvariant();
-    }
+    private static bool ContieneIgnorandoAcentos(string texto, string termino) =>
+        CultureInfo.InvariantCulture.CompareInfo.IndexOf(
+            texto,
+            termino,
+            CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
 
     private static string Sinonimos(IPantalla pantalla) => pantalla switch
     {
@@ -114,19 +112,28 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         _ => string.Empty
     };
 
+    private static bool EsPantallaNavegableEnMenu(IPantalla pantalla) =>
+        RegistroDescriptoresPantallas.Obtener(pantalla.GetType())?.ModuloMenu is not (null or ModuloMenuSuperior.Ninguno);
+
     private IReadOnlyList<ResultadoBusquedaGlobal> AccesosRapidos() =>
         [.. RegistroDescriptoresPantallas.AccesosRapidos
             .Select(d => _pantallas.FirstOrDefault(p => p.GetType() == d.TipoPantalla))
             .OfType<IPantalla>()
-            .Concat(_pantallas.Where(p => RegistroDescriptoresPantallas.Obtener(p.GetType())?.ModuloMenu is not (null or ModuloMenuSuperior.Ninguno)))
+            .Concat(_pantallas.Where(EsPantallaNavegableEnMenu))
             .Distinct().Where(p => RegistroDescriptoresPantallas.PuedeAcceder(p, _sesion))
             .Take(4).Select(ResultadoPantalla)];
 
     private IReadOnlyList<ResultadoBusquedaGlobal> BuscarPantallas(string texto)
     {
-        var palabras = Normalizar(texto).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return [.. _pantallas.Where(p => RegistroDescriptoresPantallas.PuedeAcceder(p, _sesion))
-            .Where(p => palabras.All(palabra => Normalizar($"{p.Titulo} {p.Modulo} {Sinonimos(p)}").Contains(palabra, StringComparison.Ordinal)))
+        var palabras = texto.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return [.. _pantallas
+            .Where(EsPantallaNavegableEnMenu)
+            .Where(p => RegistroDescriptoresPantallas.PuedeAcceder(p, _sesion))
+            .Where(p =>
+            {
+                var objetivo = $"{p.Titulo} {p.Modulo} {Sinonimos(p)}";
+                return palabras.All(palabra => ContieneIgnorandoAcentos(objetivo, palabra));
+            })
             .Select(ResultadoPantalla)];
     }
 
@@ -134,7 +141,29 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         new("Pantallas y acciones", pantalla.Titulo, pantalla.Modulo,
             RegistroDescriptoresPantallas.ObtenerIcono(pantalla.GetType()), Pantalla: pantalla);
 
-    private bool Puede(params string[] permisos) => _sesion.TieneAccesoOperativoOLectura(permisos);
+    private bool PuedeBuscarSocios() =>
+        _sesion.TieneAccesoOperativoOLectura([CatalogoPermisos.RegistrarPersona]);
+
+    private bool PuedeBuscarCreditos() =>
+        _sesion.TieneAccesoOperativoOLectura([
+            CatalogoPermisos.RecibirSolicitudDeCredito,
+            CatalogoPermisos.CompletarExpedienteDeCredito,
+            CatalogoPermisos.ResolverSolicitudEnComite,
+            CatalogoPermisos.ConcederCredito,
+            CatalogoPermisos.DesembolsarCredito,
+            CatalogoPermisos.CobrarCuotaDeCredito,
+            CatalogoPermisos.AnalizarCapacidadDePago,
+            CatalogoPermisos.CobranzaLectura,
+        ]);
+
+    private bool PuedeBuscarCuentas() =>
+        _sesion.TieneAccesoOperativoOLectura([CatalogoPermisos.AbrirCuentaDeAhorro])
+        || _sesion.TieneAlgunaCapacidad([
+            CatalogoPermisos.DepositarAhorro,
+            CatalogoPermisos.RetirarAhorro,
+            CatalogoPermisos.TransferirEntreCuentas,
+            CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta,
+        ]);
 
     private async Task BuscarAsync(string texto)
     {
@@ -145,26 +174,34 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         var revision = _revision;
         using var cts = new CancellationTokenSource();
         _consulta = cts;
-        var locales = BuscarPantallas(texto);
-        var socios = ConsultarSociosAsync(texto, cts.Token);
-        var creditos = ConsultarCreditosAsync(texto, cts.Token);
-        var cuentas = ConsultarCuentasAsync(texto, cts.Token);
-        await Task.WhenAll(socios, creditos, cuentas);
-        if (!_liberado && revision == _revision && !cts.IsCancellationRequested)
+        try
         {
-            Resultados = [.. locales, .. await socios, .. await creditos, .. await cuentas];
-            Buscando = false;
+            var locales = BuscarPantallas(texto);
+            var socios = ConsultarSociosAsync(texto, cts.Token);
+            var creditos = ConsultarCreditosAsync(texto, cts.Token);
+            var cuentas = ConsultarCuentasAsync(texto, cts.Token);
+            await Task.WhenAll(socios, creditos, cuentas);
+            if (!_liberado && revision == _revision && !cts.IsCancellationRequested)
+            {
+                Resultados = [.. locales, .. await socios, .. await creditos, .. await cuentas];
+            }
         }
-        if (ReferenceEquals(_consulta, cts))
+        finally
         {
-            _consulta = null;
+            if (ReferenceEquals(_consulta, cts))
+            {
+                _consulta = null;
+            }
+            if (!_liberado && revision == _revision)
+            {
+                Buscando = false;
+            }
         }
     }
 
     private async Task<ResultadoBusquedaGlobal[]> ConsultarSociosAsync(string texto, CancellationToken ct)
     {
-        if (!Puede(CatalogoPermisos.RegistrarPersona, CatalogoPermisos.AdmitirSocio,
-                CatalogoPermisos.DarDeBajaSocio, CatalogoPermisos.LiquidarHaberesCalcular, CatalogoPermisos.LiquidarHaberesPagar))
+        if (!PuedeBuscarSocios())
         {
             return [];
         }
@@ -185,8 +222,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
 
     private async Task<ResultadoBusquedaGlobal[]> ConsultarCreditosAsync(string texto, CancellationToken ct)
     {
-        if (!Puede(CatalogoPermisos.ConcederCredito, CatalogoPermisos.DesembolsarCredito, CatalogoPermisos.CobrarCuotaDeCredito,
-                CatalogoPermisos.CobranzaLectura, CatalogoPermisos.CastigarCredito, CatalogoPermisos.RegistrarGarantia, CatalogoPermisos.PrecancelarCredito))
+        if (!PuedeBuscarCreditos())
         {
             return [];
         }
@@ -208,8 +244,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
 
     private async Task<ResultadoBusquedaGlobal[]> ConsultarCuentasAsync(string texto, CancellationToken ct)
     {
-        if (!Puede(CatalogoPermisos.AbrirCuentaDeAhorro, CatalogoPermisos.DepositarAhorro,
-                CatalogoPermisos.RetirarAhorro, CatalogoPermisos.TransferirEntreCuentas, CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta))
+        if (!PuedeBuscarCuentas())
         {
             return [];
         }

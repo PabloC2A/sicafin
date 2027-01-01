@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using SICAFIN.Escritorio.Controles.Formularios;
 
 namespace SICAFIN.Escritorio.Controles.Dialogos;
 
@@ -18,7 +19,7 @@ public sealed partial class CapaBloqueoSesion : UserControl
             {
                 if (IsVisible)
                 {
-                    this.FindControl<TextBox>("EntradaClave")?.Focus();
+                    this.FindControl<CampoContrasenia>("EntradaClave")?.EnfocarEntrada();
                 }
             });
         }

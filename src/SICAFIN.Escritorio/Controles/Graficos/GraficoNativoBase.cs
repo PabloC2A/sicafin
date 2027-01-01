@@ -1,9 +1,14 @@
 ﻿using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Media.TextFormatting;
+using Avalonia.Styling;
+using Avalonia.VisualTree;
 using SICAFIN.Contratos.Reportes;
 
 namespace SICAFIN.Escritorio.Controles.Graficos;
@@ -36,45 +41,74 @@ public sealed class VisualGraficoNativo : Control
         .ToArray();
 
     private static readonly IBrush[] DegradadosBarras = PaletaColores
-        .Select(static c => (IBrush)new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
+        .Select(static c => (IBrush)new ImmutableLinearGradientBrush(
             [
-                new GradientStop(c, 0),
-                new GradientStop(Color.FromArgb(190, c.R, c.G, c.B), 1),
+                new ImmutableGradientStop(0, c),
+                new ImmutableGradientStop(1, Color.FromArgb(190, c.R, c.G, c.B)),
             ],
-        })
+            startPoint: new RelativePoint(0, 0, RelativeUnit.Relative),
+            endPoint: new RelativePoint(0, 1, RelativeUnit.Relative)))
         .ToArray();
 
     private static readonly IBrush PincelMarino = new ImmutableSolidColorBrush(ColorMarino);
     private static readonly IBrush PincelVerdeAgua = new ImmutableSolidColorBrush(ColorVerdeAgua);
     private static readonly IBrush PincelTurquesa = new ImmutableSolidColorBrush(ColorTurquesa);
     private static readonly IBrush PincelBlanco = Brushes.White;
-    private static readonly IBrush PincelFondoPista = new ImmutableSolidColorBrush(Color.Parse("#E2E8F0"));
-    private static readonly IBrush PincelEtiqueta = new ImmutableSolidColorBrush(Color.Parse("#546A76"));
-    private static readonly IBrush PincelTextoFuerte = new ImmutableSolidColorBrush(Color.Parse("#123042"));
-    private static readonly IPen LapizRejilla = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#E2E8F0")), 1);
-    private static readonly IPen LapizEje = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#CBD5E1")), 1);
-    private static readonly IPen LapizLineaPrincipal = new ImmutablePen((IImmutableBrush?)PincelVerdeAgua, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+    private static readonly IPen LapizLineaPrincipalDefecto = new ImmutablePen((IImmutableBrush?)PincelVerdeAgua, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
     private static readonly IPen LapizLineaNeto = new ImmutablePen((IImmutableBrush?)PincelMarino, 2.2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-    private static readonly IPen LapizBordePunto = new ImmutablePen((IImmutableBrush?)PincelVerdeAgua, 2.2);
+    private static readonly IPen LapizBordePuntoDefecto = new ImmutablePen((IImmutableBrush?)PincelVerdeAgua, 2.2);
     private static readonly IPen LapizBordeNeto = new ImmutablePen((IImmutableBrush?)PincelMarino, 2);
-    private static readonly IPen LapizAnilloVacio = new ImmutablePen((IImmutableBrush?)PincelFondoPista, 16);
     private static readonly Typeface FuenteBase = new(FontFamily.Default);
     private static readonly Typeface FuenteSemiBold = new(FontFamily.Default, weight: FontWeight.SemiBold);
+    private static readonly FontFeatureCollection CaracteristicasTabulares = [FontFeature.Parse("tnum")];
 
-    private static readonly IBrush DegradadoLinea = new LinearGradientBrush
-    {
-        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-        EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-        GradientStops =
+    private static readonly IBrush DegradadoLineaDefecto = new ImmutableLinearGradientBrush(
         [
-            new GradientStop(Color.Parse("#4D5DC1B9"), 0),
-            new GradientStop(Color.Parse("#055DC1B9"), 1),
+            new ImmutableGradientStop(0, Color.Parse("#4D5DC1B9")),
+            new ImmutableGradientStop(1, Color.Parse("#055DC1B9")),
         ],
-    };
+        startPoint: new RelativePoint(0, 0, RelativeUnit.Relative),
+        endPoint: new RelativePoint(0, 1, RelativeUnit.Relative));
+
+    private sealed record PaletaTemaGrafico(
+        IBrush FondoPista,
+        IBrush FondoPunto,
+        IBrush Etiqueta,
+        IBrush TextoFuerte,
+        IPen LapizRejilla,
+        IPen LapizEje,
+        IPen LapizCero,
+        IPen LapizAnilloVacio);
+
+    private static readonly PaletaTemaGrafico PaletaClaro = new(
+        FondoPista: new ImmutableSolidColorBrush(Color.Parse("#E2E8F0")),
+        FondoPunto: Brushes.White,
+        Etiqueta: new ImmutableSolidColorBrush(Color.Parse("#546A76")),
+        TextoFuerte: new ImmutableSolidColorBrush(Color.Parse("#123042")),
+        LapizRejilla: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#E2E8F0")), 1),
+        LapizEje: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#CBD5E1")), 1),
+        LapizCero: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#64748B")), 1.4),
+        LapizAnilloVacio: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#E2E8F0")), 16));
+
+    private static readonly PaletaTemaGrafico PaletaOscuro = new(
+        FondoPista: new ImmutableSolidColorBrush(Color.Parse("#2A3B4C")),
+        FondoPunto: new ImmutableSolidColorBrush(Color.Parse("#0F172A")),
+        Etiqueta: new ImmutableSolidColorBrush(Color.Parse("#94A3B8")),
+        TextoFuerte: new ImmutableSolidColorBrush(Color.Parse("#F1F5F9")),
+        LapizRejilla: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#2A3B4C")), 1),
+        LapizEje: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#475569")), 1),
+        LapizCero: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#94A3B8")), 1.4),
+        LapizAnilloVacio: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#2A3B4C")), 16));
+
+    private static readonly Dictionary<long, IPen[]> CacheLapicesDona = [];
+
+    private IReadOnlyList<PuntoTableroDatos> _puntosCache = [];
+    private SerieTableroDatos? _serieCache;
+    private ModoGraficoNativo _modoCache;
+    private IPen _lapizLineaActivo = LapizLineaPrincipalDefecto;
+    private IPen _lapizPuntoActivo = LapizBordePuntoDefecto;
+    private IBrush _degradadoLineaActivo = DegradadoLineaDefecto;
+    private IBrush _pincelPillActivo = PincelMarino;
 
     public SerieTableroDatos? Serie { get => GetValue(SerieProperty); set => SetValue(SerieProperty, value); }
     public ModoGraficoNativo Modo { get => GetValue(ModoProperty); set => SetValue(ModoProperty, value); }
@@ -82,23 +116,199 @@ public sealed class VisualGraficoNativo : Control
 
     static VisualGraficoNativo() => AffectsRender<VisualGraficoNativo>(SerieProperty, ModoProperty, AcentoProperty);
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ActualThemeVariantChanged += AlCambiarTema;
+        ActualizarCacheAcento();
+        InvalidateVisual();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        ActualThemeVariantChanged -= AlCambiarTema;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SerieProperty || change.Property == ModoProperty)
+        {
+            _serieCache = null;
+        }
+        else if (change.Property == AcentoProperty)
+        {
+            ActualizarCacheAcento();
+        }
+    }
+
+    private void AlCambiarTema(object? sender, EventArgs e) => InvalidateVisual();
+
+    private void ActualizarCacheAcento()
+    {
+        if (Acento is ISolidColorBrush solido)
+        {
+            var c = solido.Color;
+            var inmutable = new ImmutableSolidColorBrush(c);
+            _lapizLineaActivo = new ImmutablePen(inmutable, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            _lapizPuntoActivo = new ImmutablePen(inmutable, 2.2);
+            _pincelPillActivo = inmutable;
+            _degradadoLineaActivo = new ImmutableLinearGradientBrush(
+                [
+                    new ImmutableGradientStop(0, Color.FromArgb(77, c.R, c.G, c.B)),
+                    new ImmutableGradientStop(1, Color.FromArgb(5, c.R, c.G, c.B)),
+                ],
+                startPoint: new RelativePoint(0, 0, RelativeUnit.Relative),
+                endPoint: new RelativePoint(0, 1, RelativeUnit.Relative));
+            return;
+        }
+
+        _lapizLineaActivo = LapizLineaPrincipalDefecto;
+        _lapizPuntoActivo = LapizBordePuntoDefecto;
+        _pincelPillActivo = PincelMarino;
+        _degradadoLineaActivo = DegradadoLineaDefecto;
+    }
+
+    private PaletaTemaGrafico PaletaActual =>
+        ActualThemeVariant == ThemeVariant.Dark ? PaletaOscuro : PaletaClaro;
+
+    internal IReadOnlyList<PuntoTableroDatos> ObtenerPuntosCache()
+    {
+        if (Serie is not { } serie)
+        {
+            _serieCache = null;
+            _puntosCache = [];
+            return _puntosCache;
+        }
+
+        if (!ReferenceEquals(_serieCache, serie) || _modoCache != Modo)
+        {
+            _serieCache = serie;
+            _modoCache = Modo;
+            _puntosCache = ObtenerPuntosEfectivos(serie, Modo);
+        }
+
+        return _puntosCache;
+    }
+
+    internal static IReadOnlyList<PuntoTableroDatos> ObtenerPuntosEfectivos(SerieTableroDatos serie, ModoGraficoNativo modo) =>
+        modo is ModoGraficoNativo.Barras or ModoGraficoNativo.Dona
+            ? AgruparCategorias(serie.Puntos)
+            : serie.Puntos;
+
+    internal static bool EstaVacia(SerieTableroDatos? serie, ModoGraficoNativo modo)
+    {
+        if (serie is null || serie.Puntos.Count == 0)
+        {
+            return true;
+        }
+
+        return modo == ModoGraficoNativo.Dona
+            ? serie.Puntos.All(static x => x.Valor <= 0)
+            : serie.Puntos.All(static x => x.Valor == 0 && x.ValorSecundario == 0 && x.ValorTerciario == 0);
+    }
+
+    internal static Rect ObtenerAreaPlot(Rect rect, ModoGraficoNativo modo) => modo switch
+    {
+        ModoGraficoNativo.Linea => new(62, 34, Math.Max(10, rect.Width - 80), Math.Max(10, rect.Height - 62)),
+        ModoGraficoNativo.Comparativo => new(62, 18, Math.Max(10, rect.Width - 76), Math.Max(10, rect.Height - 46)),
+        _ => new(60, 28, Math.Max(10, rect.Width - 74), Math.Max(10, rect.Height - 58)),
+    };
+
+    internal static (long Min, long Max) ObtenerDominio(IReadOnlyList<PuntoTableroDatos> puntos, ModoGraficoNativo modo)
+    {
+        if (puntos.Count == 0)
+        {
+            return (0L, 4L);
+        }
+
+        if (modo == ModoGraficoNativo.Linea)
+        {
+            var minRaw = puntos.Min(static x => x.Valor);
+            var maxRaw = puntos.Max(static x => x.Valor);
+            return CalcularDominioConSigno(minRaw, maxRaw);
+        }
+
+        if (modo == ModoGraficoNativo.Comparativo)
+        {
+            var minRaw = Math.Min(0L, puntos.Min(static x => Math.Min(x.Valor, Math.Min(x.ValorSecundario, x.ValorTerciario))));
+            var maxRaw = Math.Max(0L, puntos.Max(static x => Math.Max(x.Valor, Math.Max(x.ValorSecundario, x.ValorTerciario))));
+            return CalcularDominioConSigno(minRaw, maxRaw);
+        }
+
+        var minBarras = Math.Min(0L, puntos.Min(static x => x.Valor));
+        var maxBarras = Math.Max(0L, puntos.Max(static x => x.Valor));
+        return CalcularDominioConSigno(minBarras, maxBarras);
+    }
+
+    internal static (long Min, long Max) CalcularDominioConSigno(long minRaw, long maxRaw)
+    {
+        if (minRaw >= 0)
+        {
+            return (0L, CalcularTopeRedondeado(Math.Max(1L, maxRaw)));
+        }
+
+        if (maxRaw <= 0)
+        {
+            var absMin = NegativoSeguro(minRaw);
+            return (-CalcularTopeRedondeado(Math.Max(1L, absMin)), 0L);
+        }
+
+        var topePos = CalcularTopeRedondeado(Math.Max(1L, maxRaw));
+        var topeNeg = CalcularTopeRedondeado(Math.Max(1L, NegativoSeguro(minRaw)));
+        return (-topeNeg, topePos);
+    }
+
+    internal static double PosicionY(Rect area, long valor, long min, long max)
+    {
+        var rango = (double)max - min;
+        if (rango <= 0 || double.IsNaN(rango) || double.IsInfinity(rango))
+        {
+            return area.Bottom;
+        }
+
+        var fraccion = Math.Clamp(((double)valor - min) / rango, 0.0, 1.0);
+        return area.Bottom - area.Height * fraccion;
+    }
+
+    private static long NegativoSeguro(long valor) => valor == long.MinValue ? long.MaxValue : Math.Abs(valor);
+
+    internal static long SumarSaturado(IEnumerable<long> valores)
+    {
+        long total = 0;
+        foreach (var v in valores)
+        {
+            if (v > 0 && total > long.MaxValue - v)
+            {
+                return long.MaxValue;
+            }
+            if (v < 0 && total < long.MinValue - v)
+            {
+                return long.MinValue;
+            }
+            total += v;
+        }
+        return total;
+    }
+
     public override void Render(DrawingContext context)
     {
         base.Render(context);
         var rect = new Rect(Bounds.Size);
-        if (rect.Width < 16 || rect.Height < 16 || Serie is null || Serie.Puntos.Count == 0
-            || Serie.Puntos.All(static x => x.Valor == 0 && x.ValorSecundario == 0 && x.ValorTerciario == 0))
+        var paleta = PaletaActual;
+        if (rect.Width < 16 || rect.Height < 16 || EstaVacia(Serie, Modo))
         {
-            DibujarVacio(context, rect);
+            DibujarVacio(context, rect, paleta);
             return;
         }
 
         switch (Modo)
         {
-            case ModoGraficoNativo.Dona: DibujarDona(context, rect); break;
-            case ModoGraficoNativo.Linea: DibujarLinea(context, rect); break;
-            case ModoGraficoNativo.Comparativo: DibujarComparativo(context, rect); break;
-            default: DibujarBarras(context, rect); break;
+            case ModoGraficoNativo.Dona: DibujarDona(context, rect, paleta); break;
+            case ModoGraficoNativo.Linea: DibujarLinea(context, rect, paleta); break;
+            case ModoGraficoNativo.Comparativo: DibujarComparativo(context, rect, paleta); break;
+            default: DibujarBarras(context, rect, paleta); break;
         }
     }
 
@@ -154,37 +364,53 @@ public sealed class VisualGraficoNativo : Control
         return raw.Length > 12 ? raw[..11] + "…" : raw;
     }
 
-    private static FormattedText Texto(string contenido, double tamano, IBrush brush, bool negrita = false) =>
-        new(contenido, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            negrita ? FuenteSemiBold : FuenteBase, tamano, brush);
+    private static TextLayout CrearTexto(string contenido, double tamano, IBrush brush, bool negrita = false) =>
+        new(contenido,
+            negrita ? FuenteSemiBold : FuenteBase,
+            tamano,
+            brush,
+            TextAlignment.Left,
+            TextWrapping.NoWrap,
+            fontFeatures: CaracteristicasTabulares);
 
-    private static void DibujarVacio(DrawingContext context, Rect rect)
+    private static void DibujarVacio(DrawingContext context, Rect rect, PaletaTemaGrafico paleta)
     {
         var radio = Math.Min(34, Math.Min(rect.Width, rect.Height) / 3.4);
         var centro = new Point(rect.Width / 2, rect.Height / 2 - 8);
-        context.DrawEllipse(null, LapizAnilloVacio, centro, radio, radio);
-        var guion = Texto("—", 18, PincelEtiqueta, negrita: true);
-        context.DrawText(guion, new Point(centro.X - guion.Width / 2, centro.Y - guion.Height / 2));
+        context.DrawEllipse(null, paleta.LapizAnilloVacio, centro, radio, radio);
+        using var guion = CrearTexto("—", 18, paleta.Etiqueta, negrita: true);
+        guion.Draw(context, new Point(centro.X - guion.Width / 2, centro.Y - guion.Height / 2));
     }
 
-    private static Rect AreaPlot(Rect rect, double izq = 58, double der = 18, double arr = 30, double aba = 28) =>
-        new(izq, arr, Math.Max(10, rect.Width - izq - der), Math.Max(10, rect.Height - arr - aba));
-
-    private static void DibujarRejillaY(DrawingContext context, Rect area, long maximo, string unidad)
+    private static void DibujarRejillaY(
+        DrawingContext context, Rect area, long min, long max, string unidad, PaletaTemaGrafico paleta)
     {
         const int lineas = 4;
+        var rango = (double)max - min;
         for (var i = 0; i <= lineas; i++)
         {
             var fraccion = (double)i / lineas;
             var y = area.Bottom - area.Height * fraccion;
-            context.DrawLine(i == 0 ? LapizEje : LapizRejilla, new Point(area.Left, y), new Point(area.Right, y));
-            var valorNivel = (long)Math.Round(maximo * fraccion);
-            var ft = Texto(AbreviarEje(valorNivel, unidad), 10.5, PincelEtiqueta);
-            context.DrawText(ft, new Point(Math.Max(0, area.Left - ft.Width - 8), y - ft.Height / 2));
+            context.DrawLine(i == 0 ? paleta.LapizEje : paleta.LapizRejilla, new Point(area.Left, y), new Point(area.Right, y));
+            var valorDouble = min + rango * fraccion;
+            var valorNivel = valorDouble >= long.MaxValue
+                ? long.MaxValue
+                : valorDouble <= long.MinValue
+                    ? long.MinValue
+                    : (long)Math.Round(valorDouble, MidpointRounding.AwayFromZero);
+            using var ft = CrearTexto(AbreviarEje(valorNivel, unidad), 10.5, paleta.Etiqueta);
+            ft.Draw(context, new Point(Math.Max(0, area.Left - ft.Width - 8), y - ft.Height / 2));
+        }
+
+        if (min < 0 && max > 0)
+        {
+            var yCero = PosicionY(area, 0L, min, max);
+            context.DrawLine(paleta.LapizCero, new Point(area.Left, yCero), new Point(area.Right, yCero));
         }
     }
 
-    private static void DibujarEtiquetasX(DrawingContext context, Rect area, IReadOnlyList<PuntoTableroDatos> puntos, bool centrarEnBanda)
+    private static void DibujarEtiquetasX(
+        DrawingContext context, Rect area, IReadOnlyList<PuntoTableroDatos> puntos, bool centrarEnBanda, PaletaTemaGrafico paleta)
     {
         var maxVisibles = Math.Max(2, (int)(area.Width / 64));
         var paso = Math.Max(1, (int)Math.Ceiling((double)puntos.Count / maxVisibles));
@@ -194,35 +420,35 @@ public sealed class VisualGraficoNativo : Control
             {
                 continue;
             }
-            var ft = Texto(FormatearEtiquetaEjeX(puntos[i].Etiqueta), 10.5, PincelEtiqueta);
+            using var ft = CrearTexto(FormatearEtiquetaEjeX(puntos[i].Etiqueta), 10.5, paleta.Etiqueta);
             var x = centrarEnBanda
                 ? area.Left + (i + 0.5) * area.Width / Math.Max(1, puntos.Count)
                 : puntos.Count < 2
                     ? area.Center.X
                     : area.Left + area.Width * i / (puntos.Count - 1d);
-            context.DrawText(ft, new Point(Math.Clamp(x - ft.Width / 2, 0, Math.Max(0, area.Right - ft.Width)), area.Bottom + 7));
+            ft.Draw(context, new Point(Math.Clamp(x - ft.Width / 2, 0, Math.Max(0, area.Right - ft.Width)), area.Bottom + 7));
         }
     }
 
-    private void DibujarLinea(DrawingContext context, Rect rect)
+    private void DibujarLinea(DrawingContext context, Rect rect, PaletaTemaGrafico paleta)
     {
         var serie = Serie;
-        if (serie is null || serie.Puntos.Count == 0)
+        var puntos = ObtenerPuntosCache();
+        if (serie is null || puntos.Count == 0)
         {
             return;
         }
-        var puntos = serie.Puntos;
-        var area = AreaPlot(rect, izq: 62, der: 18, arr: 34, aba: 28);
-        var maxRaw = Math.Max(1L, puntos.Max(static x => Math.Max(0L, x.Valor)));
-        var maximo = CalcularTopeRedondeado(maxRaw);
-        DibujarRejillaY(context, area, maximo, serie.Unidad);
-        DibujarEtiquetasX(context, area, puntos, centrarEnBanda: false);
+        var area = ObtenerAreaPlot(rect, ModoGraficoNativo.Linea);
+        var (min, max) = ObtenerDominio(puntos, ModoGraficoNativo.Linea);
+        DibujarRejillaY(context, area, min, max, serie.Unidad, paleta);
+        DibujarEtiquetasX(context, area, puntos, centrarEnBanda: false, paleta);
 
+        var yBase = min >= 0 ? area.Bottom : max <= 0 ? area.Top : PosicionY(area, 0L, min, max);
         var coords = new Point[puntos.Count];
         for (var i = 0; i < puntos.Count; i++)
         {
             var x = puntos.Count < 2 ? area.Center.X : area.Left + area.Width * i / (puntos.Count - 1d);
-            var y = area.Bottom - area.Height * Math.Clamp((double)Math.Max(0L, puntos[i].Valor) / maximo, 0, 1);
+            var y = PosicionY(area, puntos[i].Valor, min, max);
             coords[i] = new Point(x, y);
         }
 
@@ -233,7 +459,7 @@ public sealed class VisualGraficoNativo : Control
             using (var gArea = areaGeom.Open())
             using (var gLin = lineaGeom.Open())
             {
-                gArea.BeginFigure(new Point(coords[0].X, area.Bottom), true);
+                gArea.BeginFigure(new Point(coords[0].X, yBase), true);
                 gArea.LineTo(coords[0]);
                 gLin.BeginFigure(coords[0], false);
                 for (var i = 1; i < coords.Length; i++)
@@ -241,80 +467,81 @@ public sealed class VisualGraficoNativo : Control
                     gArea.LineTo(coords[i]);
                     gLin.LineTo(coords[i]);
                 }
-                gArea.LineTo(new Point(coords[^1].X, area.Bottom));
+                gArea.LineTo(new Point(coords[^1].X, yBase));
                 gArea.EndFigure(true);
                 gLin.EndFigure(false);
             }
-            context.DrawGeometry(DegradadoLinea, null, areaGeom);
-            context.DrawGeometry(null, LapizLineaPrincipal, lineaGeom);
+            context.DrawGeometry(_degradadoLineaActivo, null, areaGeom);
+            context.DrawGeometry(null, _lapizLineaActivo, lineaGeom);
         }
         else
         {
-            context.DrawLine(LapizLineaPrincipal, new Point(area.Left, coords[0].Y), coords[0]);
+            context.DrawLine(_lapizLineaActivo, new Point(area.Left, coords[0].Y), coords[0]);
         }
 
         var idxDestacado = coords.Length - 1;
         for (var i = 0; i < coords.Length; i++)
         {
             var radio = i == idxDestacado ? 5.0 : 3.6;
-            context.DrawEllipse(PincelBlanco, LapizBordePunto, coords[i], radio, radio);
+            context.DrawEllipse(paleta.FondoPunto, _lapizPuntoActivo, coords[i], radio, radio);
         }
 
-        // Etiqueta tipo pill sobre el último valor registrado.
         var destacado = puntos[idxDestacado];
-        var pillTexto = Texto(FormatearValor(destacado.Valor, serie.Unidad), 11, PincelBlanco, negrita: true);
+        using var pillTexto = CrearTexto(FormatearValor(destacado.Valor, serie.Unidad), 11, PincelBlanco, negrita: true);
         var pillW = pillTexto.Width + 16;
         var pillH = pillTexto.Height + 6;
         var pillX = Math.Clamp(coords[idxDestacado].X - pillW / 2, area.Left, Math.Max(area.Left, area.Right - pillW));
         var pillY = Math.Max(2, coords[idxDestacado].Y - pillH - 10);
-        context.DrawRectangle(PincelMarino, null, new Rect(pillX, pillY, pillW, pillH), 6, 6);
-        context.DrawText(pillTexto, new Point(pillX + 8, pillY + 3));
+        context.DrawRectangle(_pincelPillActivo, null, new Rect(pillX, pillY, pillW, pillH), 6, 6);
+        pillTexto.Draw(context, new Point(pillX + 8, pillY + 3));
     }
 
-    private void DibujarBarras(DrawingContext context, Rect rect)
+    private void DibujarBarras(DrawingContext context, Rect rect, PaletaTemaGrafico paleta)
     {
         var serie = Serie;
-        if (serie is null || serie.Puntos.Count == 0)
+        var puntos = ObtenerPuntosCache();
+        if (serie is null || puntos.Count == 0)
         {
             return;
         }
-        var puntos = AgruparCategorias(serie.Puntos);
-        var area = AreaPlot(rect, izq: 60, der: 14, arr: 28, aba: 30);
-        var maxRaw = Math.Max(1L, puntos.Max(static x => Math.Max(0L, x.Valor)));
-        var maximo = CalcularTopeRedondeado(maxRaw);
-        DibujarRejillaY(context, area, maximo, serie.Unidad);
-        DibujarEtiquetasX(context, area, puntos, centrarEnBanda: true);
+        var area = ObtenerAreaPlot(rect, ModoGraficoNativo.Barras);
+        var (min, max) = ObtenerDominio(puntos, ModoGraficoNativo.Barras);
+        DibujarRejillaY(context, area, min, max, serie.Unidad, paleta);
+        DibujarEtiquetasX(context, area, puntos, centrarEnBanda: true, paleta);
 
+        var yCero = PosicionY(area, 0L, min, max);
         var banda = area.Width / Math.Max(1, puntos.Count);
         var anchoBarra = Math.Clamp(banda * 0.56, 12, 64);
         for (var i = 0; i < puntos.Count; i++)
         {
-            var valor = Math.Max(0L, puntos[i].Valor);
-            var h = area.Height * Math.Clamp((double)valor / maximo, 0, 1);
+            var valor = puntos[i].Valor;
+            var yValor = PosicionY(area, valor, min, max);
+            var yTop = Math.Min(yCero, yValor);
+            var h = Math.Max(3, Math.Abs(yCero - yValor));
             var x = area.Left + (i + 0.5) * banda - anchoBarra / 2;
-            var y = area.Bottom - h;
             var pincel = DegradadosBarras[i % DegradadosBarras.Length];
-            context.DrawRectangle(pincel, null, new Rect(x, y, anchoBarra, Math.Max(3, h)), 6, 6);
+            context.DrawRectangle(pincel, null, new Rect(x, yTop, anchoBarra, h), 6, 6);
 
-            var ft = Texto(AbreviarEje(valor, serie.Unidad), 10.5, PincelTextoFuerte, negrita: true);
-            context.DrawText(ft, new Point(Math.Clamp(x + anchoBarra / 2 - ft.Width / 2, 0, Math.Max(0, rect.Width - ft.Width)), Math.Max(2, y - ft.Height - 4)));
+            using var ft = CrearTexto(AbreviarEje(valor, serie.Unidad), 10.5, paleta.TextoFuerte, negrita: true);
+            var yTexto = valor >= 0 ? Math.Max(2, yTop - ft.Height - 4) : Math.Min(area.Bottom - ft.Height, yTop + h + 4);
+            ft.Draw(context, new Point(Math.Clamp(x + anchoBarra / 2 - ft.Width / 2, 0, Math.Max(0, rect.Width - ft.Width)), yTexto));
         }
     }
 
-    private void DibujarComparativo(DrawingContext context, Rect rect)
+    private void DibujarComparativo(DrawingContext context, Rect rect, PaletaTemaGrafico paleta)
     {
         var serie = Serie;
-        if (serie is null || serie.Puntos.Count == 0)
+        var puntos = ObtenerPuntosCache();
+        if (serie is null || puntos.Count == 0)
         {
             return;
         }
-        var puntos = serie.Puntos;
-        var area = AreaPlot(rect, izq: 62, der: 14, arr: 18, aba: 28);
-        var maxRaw = Math.Max(1L, puntos.Max(static x => Math.Max(Math.Max(0L, x.Valor), Math.Max(Math.Max(0L, x.ValorSecundario), Math.Max(0L, x.ValorTerciario)))));
-        var maximo = CalcularTopeRedondeado(maxRaw);
-        DibujarRejillaY(context, area, maximo, serie.Unidad);
-        DibujarEtiquetasX(context, area, puntos, centrarEnBanda: true);
+        var area = ObtenerAreaPlot(rect, ModoGraficoNativo.Comparativo);
+        var (min, max) = ObtenerDominio(puntos, ModoGraficoNativo.Comparativo);
+        DibujarRejillaY(context, area, min, max, serie.Unidad, paleta);
+        DibujarEtiquetasX(context, area, puntos, centrarEnBanda: true, paleta);
 
+        var yCero = PosicionY(area, 0L, min, max);
         var banda = area.Width / Math.Max(1, puntos.Count);
         var anchoBarra = Math.Clamp(banda * 0.30, 6, 26);
         var puntosNeto = new Point[puntos.Count];
@@ -322,12 +549,13 @@ public sealed class VisualGraficoNativo : Control
         {
             var p = puntos[i];
             var centro = area.Left + (i + 0.5) * banda;
-            var h1 = area.Height * Math.Clamp((double)Math.Max(0L, p.Valor) / maximo, 0, 1);
-            var h2 = area.Height * Math.Clamp((double)Math.Max(0L, p.ValorSecundario) / maximo, 0, 1);
-            context.DrawRectangle(PincelMarino, null, new Rect(centro - anchoBarra - 2, area.Bottom - h1, anchoBarra, Math.Max(2, h1)), 4, 4);
-            context.DrawRectangle(PincelTurquesa, null, new Rect(centro + 2, area.Bottom - h2, anchoBarra, Math.Max(2, h2)), 4, 4);
-            var yNeto = area.Bottom - area.Height * Math.Clamp((double)Math.Max(0L, p.ValorTerciario) / maximo, 0, 1);
-            puntosNeto[i] = new Point(centro, yNeto);
+            var y1 = PosicionY(area, p.Valor, min, max);
+            var y2 = PosicionY(area, p.ValorSecundario, min, max);
+            context.DrawRectangle(PincelMarino, null,
+                new Rect(centro - anchoBarra - 2, Math.Min(yCero, y1), anchoBarra, Math.Max(2, Math.Abs(yCero - y1))), 4, 4);
+            context.DrawRectangle(PincelTurquesa, null,
+                new Rect(centro + 2, Math.Min(yCero, y2), anchoBarra, Math.Max(2, Math.Abs(yCero - y2))), 4, 4);
+            puntosNeto[i] = new Point(centro, PosicionY(area, p.ValorTerciario, min, max));
         }
 
         if (puntos.Any(static p => p.ValorTerciario != 0))
@@ -348,30 +576,30 @@ public sealed class VisualGraficoNativo : Control
             }
             foreach (var p in puntosNeto)
             {
-                context.DrawEllipse(PincelBlanco, LapizBordeNeto, p, 3.6, 3.6);
+                context.DrawEllipse(paleta.FondoPunto, LapizBordeNeto, p, 3.6, 3.6);
             }
         }
     }
 
-    private void DibujarDona(DrawingContext context, Rect rect)
+    private void DibujarDona(DrawingContext context, Rect rect, PaletaTemaGrafico paleta)
     {
-        var serie = Serie;
-        if (serie is null)
+        var items = ObtenerPuntosCache();
+        if (items.Count == 0)
         {
             return;
         }
-        var items = AgruparCategorias(serie.Puntos);
         var vals = items.Select(static x => Math.Max(0L, x.Valor)).ToArray();
         var total = vals.Sum(static x => (double)x);
         var grosor = Math.Clamp(Math.Min(rect.Width, rect.Height) * 0.14, 16, 26);
         var radio = Math.Max(24, Math.Min(rect.Width, rect.Height) * 0.42 - grosor / 2);
         var centro = new Point(rect.Width / 2, rect.Height / 2);
-        context.DrawEllipse(null, new ImmutablePen((IImmutableBrush?)PincelFondoPista, grosor), centro, radio, radio);
+        context.DrawEllipse(null, new ImmutablePen((IImmutableBrush?)paleta.FondoPista, grosor), centro, radio, radio);
         if (total <= 0)
         {
             return;
         }
 
+        var lapices = ObtenerLapicesDona(grosor);
         var inicio = -90d;
         for (var i = 0; i < vals.Length; i++)
         {
@@ -388,18 +616,38 @@ public sealed class VisualGraficoNativo : Control
                     g.ArcTo(pFin, new Size(radio, radio), 0, recorte > 180, SweepDirection.Clockwise);
                     g.EndFigure(false);
                 }
-                var pincel = PaletaPinceles[i % PaletaPinceles.Length];
-                context.DrawGeometry(null, new Pen(pincel, grosor, lineCap: PenLineCap.Flat), geometria);
+                context.DrawGeometry(null, lapices[i % lapices.Length], geometria);
             }
             inicio += barrido;
         }
     }
 
-    private static long CalcularTopeRedondeado(long maxRaw)
+    private static IPen[] ObtenerLapicesDona(double grosor)
+    {
+        var clave = (long)Math.Round(grosor * 10);
+        if (!CacheLapicesDona.TryGetValue(clave, out var lapices))
+        {
+            lapices = PaletaPinceles
+                .Select(p => (IPen)new ImmutablePen((IImmutableBrush?)p, grosor, lineCap: PenLineCap.Flat))
+                .ToArray();
+            if (CacheLapicesDona.Count > 16)
+            {
+                CacheLapicesDona.Clear();
+            }
+            CacheLapicesDona[clave] = lapices;
+        }
+        return lapices;
+    }
+
+    internal static long CalcularTopeRedondeado(long maxRaw)
     {
         if (maxRaw <= 10)
         {
             return Math.Max(4, maxRaw);
+        }
+        if (maxRaw >= 9_000_000_000_000_000_000L)
+        {
+            return long.MaxValue;
         }
         var potencia = Math.Pow(10, Math.Floor(Math.Log10(maxRaw)));
         var normalizado = maxRaw / potencia;
@@ -414,7 +662,12 @@ public sealed class VisualGraficoNativo : Control
             <= 8.0 => 8.0,
             _ => 10.0,
         };
-        return Math.Max(maxRaw, (long)Math.Ceiling(multiplo * potencia));
+        var resultado = Math.Ceiling(multiplo * potencia);
+        if (resultado >= long.MaxValue || double.IsInfinity(resultado) || double.IsNaN(resultado))
+        {
+            return long.MaxValue;
+        }
+        return Math.Max(maxRaw, (long)resultado);
     }
 
     private static Point Polar(Point c, double r, double degrees)
@@ -432,14 +685,19 @@ public sealed class VisualGraficoNativo : Control
         }
         var visibles = ordenados.Take(5).ToList();
         var otros = ordenados.Skip(5).ToArray();
+        var cantidadOtros = 0L;
+        foreach (var item in otros)
+        {
+            cantidadOtros += Math.Max(0, item.Cantidad);
+        }
         visibles.Add(new PuntoTableroDatos
         {
             Etiqueta = "Otros",
             Categoria = "Otros",
-            Valor = otros.Sum(static x => Math.Max(0L, x.Valor)),
-            ValorSecundario = otros.Sum(static x => Math.Max(0L, x.ValorSecundario)),
-            ValorTerciario = otros.Sum(static x => Math.Max(0L, x.ValorTerciario)),
-            Cantidad = otros.Sum(static x => Math.Max(0, x.Cantidad)),
+            Valor = SumarSaturado(otros.Select(static x => Math.Max(0L, x.Valor))),
+            ValorSecundario = SumarSaturado(otros.Select(static x => Math.Max(0L, x.ValorSecundario))),
+            ValorTerciario = SumarSaturado(otros.Select(static x => x.ValorTerciario)),
+            Cantidad = (int)Math.Min(int.MaxValue, cantidadOtros),
         });
         return visibles;
     }
@@ -452,6 +710,55 @@ public sealed record FilaDatosGrafico(string Etiqueta, string Categoria, string 
 
 /// <summary>Elemento visual para la leyenda vertical de la dona.</summary>
 public sealed record ItemLeyendaDona(string Etiqueta, string Porcentaje, string Valor, IBrush Color);
+
+/// <summary>Host ligero que instancia únicamente el tipo de gráfico requerido por la serie.</summary>
+public sealed class GraficoSerieHost : ContentControl
+{
+    public static readonly StyledProperty<SerieTableroDatos?> SerieProperty =
+        AvaloniaProperty.Register<GraficoSerieHost, SerieTableroDatos?>(nameof(Serie));
+
+    private string? _tipoActual;
+
+    public SerieTableroDatos? Serie
+    {
+        get => GetValue(SerieProperty);
+        set => SetValue(SerieProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SerieProperty)
+        {
+            ActualizarGrafico();
+        }
+    }
+
+    private void ActualizarGrafico()
+    {
+        if (Serie is not { } serie)
+        {
+            Content = null;
+            _tipoActual = null;
+            return;
+        }
+
+        if (Content is not GraficoNativoBase control || !string.Equals(_tipoActual, serie.Tipo, StringComparison.Ordinal))
+        {
+            _tipoActual = serie.Tipo;
+            control = serie.Tipo switch
+            {
+                "DONA" => new GraficoDona(),
+                "LINEA" => new GraficoLinea(),
+                "COMPARATIVA" => new GraficoComparativo(),
+                _ => new GraficoBarras(),
+            };
+            Content = control;
+        }
+
+        control.Serie = serie;
+    }
+}
 
 public abstract partial class GraficoNativoBase : UserControl
 {
@@ -488,18 +795,23 @@ public abstract partial class GraficoNativoBase : UserControl
     {
         if (PlotControl is { } plot)
         {
-            plot.Opacity = 0.25;
+            plot.SetCurrentValue(OpacityProperty, 0.25);
             plot.Serie = Serie;
-            ToolTip.SetTip(plot, Serie is { } serie
-                ? string.Join(Environment.NewLine, serie.Puntos.Select(p => $"{p.Etiqueta}: {VisualGraficoNativo.FormatearValor(p.Valor, serie.Unidad)}"))
+            var puntos = VisualGraficoNativo.ObtenerPuntosEfectivos(Serie ?? new SerieTableroDatos(), Modo);
+            ToolTip.SetTip(plot, Serie is { } serie && puntos.Count > 0
+                ? string.Join(Environment.NewLine, puntos.Select(p => $"{p.Etiqueta}: {VisualGraficoNativo.FormatearValor(p.Valor, serie.Unidad)}"))
                 : null);
+            var descripcion = Serie is { Puntos.Count: > 0 } s
+                ? $"{s.Titulo}: {puntos.Count} categorías. Use el botón de tabla para consultar valores exactos."
+                : "Gráfico sin datos registrados en el período.";
+            AutomationProperties.SetName(plot, descripcion);
             ActualizarEscalaYVacio();
             ActualizarTooltipsPorPunto();
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
-                if (PlotControl is { } actual)
+                if (this.IsAttachedToVisualTree() && PlotControl is { } actual && actual.IsAttachedToVisualTree())
                 {
-                    actual.Opacity = 1;
+                    actual.SetCurrentValue(OpacityProperty, 1.0);
                 }
             });
         }
@@ -507,8 +819,13 @@ public abstract partial class GraficoNativoBase : UserControl
 
     private async void AlPulsarVerDatos(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (VisualRoot is Window owner && Serie is { } serie)
+        try
         {
+            if (VisualRoot is not Window owner || Serie is not { } serie)
+            {
+                return;
+            }
+
             var dialogo = new DialogoDatosGrafico(serie);
             if (owner.DataContext is not MainWindowViewModel modelo)
             {
@@ -549,6 +866,10 @@ public abstract partial class GraficoNativoBase : UserControl
                 dialogo.RemoveHandler(PointerWheelChangedEvent, AlInteractuar);
             }
         }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning("Error al abrir la vista tabular del gráfico: {0}", ex.GetType().Name);
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -582,8 +903,7 @@ public abstract partial class GraficoNativoBase : UserControl
 
     private void ActualizarEscalaYVacio()
     {
-        var vacio = Serie is null || Serie.Puntos.Count == 0
-            || Serie.Puntos.All(static p => p.Valor == 0 && p.ValorSecundario == 0 && p.ValorTerciario == 0);
+        var vacio = VisualGraficoNativo.EstaVacia(Serie, Modo);
         if (this.FindControl<TextBlock>("EstadoVacio") is { } textoVacio)
         {
             textoVacio.IsVisible = vacio;
@@ -603,9 +923,10 @@ public abstract partial class GraficoNativoBase : UserControl
             return;
         }
 
-        var puntos = serie.Puntos;
-        var area = new Rect(60, 28, Math.Max(10, plot.Bounds.Width - 76), Math.Max(10, plot.Bounds.Height - 56));
-        var maximo = Math.Max(1d, puntos.Max(static p => Math.Max(Math.Max(0L, p.Valor), Math.Max(0L, p.ValorSecundario))));
+        var rect = new Rect(plot.Bounds.Size);
+        var puntos = VisualGraficoNativo.ObtenerPuntosEfectivos(serie, Modo);
+        var area = VisualGraficoNativo.ObtenerAreaPlot(rect, Modo);
+        var (min, max) = VisualGraficoNativo.ObtenerDominio(puntos, Modo);
         var totalDona = puntos.Sum(static p => (double)Math.Max(0L, p.Valor));
         var recorridoDona = 0d;
         for (var indice = 0; indice < puntos.Count; indice++)
@@ -617,20 +938,26 @@ public abstract partial class GraficoNativoBase : UserControl
             {
                 var sweep = 360d * Math.Max(0L, punto.Valor) / totalDona;
                 var angle = (recorridoDona + sweep / 2 - 90) * Math.PI / 180;
-                var radio = Math.Max(20, Math.Min(plot.Bounds.Width, plot.Bounds.Height) * 0.34);
-                x = plot.Bounds.Width / 2 + Math.Cos(angle) * radio;
-                y = plot.Bounds.Height / 2 + Math.Sin(angle) * radio;
+                var grosor = Math.Clamp(Math.Min(rect.Width, rect.Height) * 0.14, 16, 26);
+                var radio = Math.Max(24, Math.Min(rect.Width, rect.Height) * 0.42 - grosor / 2);
+                x = rect.Width / 2 + Math.Cos(angle) * radio;
+                y = rect.Height / 2 + Math.Sin(angle) * radio;
                 recorridoDona += sweep;
             }
             else if (Modo == ModoGraficoNativo.Linea)
             {
                 x = puntos.Count < 2 ? area.Center.X : area.Left + area.Width * indice / (puntos.Count - 1d);
-                y = area.Bottom - area.Height * Math.Clamp(Math.Max(0L, punto.Valor) / maximo, 0, 1);
+                y = VisualGraficoNativo.PosicionY(area, punto.Valor, min, max);
+            }
+            else if (Modo == ModoGraficoNativo.Comparativo)
+            {
+                x = area.Left + (indice + 0.5) * area.Width / puntos.Count;
+                y = VisualGraficoNativo.PosicionY(area, punto.ValorTerciario, min, max);
             }
             else
             {
                 x = area.Left + (indice + 0.5) * area.Width / puntos.Count;
-                y = area.Bottom - area.Height * Math.Clamp(Math.Max(0L, Math.Max(punto.Valor, punto.ValorSecundario)) / maximo, 0, 1);
+                y = VisualGraficoNativo.PosicionY(area, punto.Valor, min, max);
             }
 
             var objetivo = new Border { Width = 26, Height = 26, Background = Brushes.Transparent };
@@ -638,8 +965,8 @@ public abstract partial class GraficoNativoBase : UserControl
                 ? $"{punto.Etiqueta}\nEntradas: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}\nSalidas: {VisualGraficoNativo.FormatearValor(punto.ValorSecundario, serie.Unidad)}\nNeto: {VisualGraficoNativo.FormatearValor(punto.ValorTerciario, serie.Unidad)}"
                 : $"{punto.Etiqueta}: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}";
             ToolTip.SetTip(objetivo, textoTip);
-            Canvas.SetLeft(objetivo, Math.Clamp(x - 13, 0, Math.Max(0, plot.Bounds.Width - 26)));
-            Canvas.SetTop(objetivo, Math.Clamp(y - 13, 0, Math.Max(0, plot.Bounds.Height - 26)));
+            Canvas.SetLeft(objetivo, Math.Clamp(x - 13, 0, Math.Max(0, rect.Width - 26)));
+            Canvas.SetTop(objetivo, Math.Clamp(y - 13, 0, Math.Max(0, rect.Height - 26)));
             lienzo.Children.Add(objetivo);
         }
     }

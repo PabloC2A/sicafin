@@ -15,11 +15,12 @@ namespace SICAFIN.Servicio.Modulos.AuditoriaInterna;
 /// sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class AuditoriaInternaGrpc(
+public sealed partial class AuditoriaInternaGrpc(
     ServicioPlanificarYEjecutarAuditoria servicio,
     ServicioSeguirPlanDeAccion? servicioSeguimiento = null,
     ServicioVerificarBitacoraYDocumentos? servicioVerificacion = null,
-    ServicioRevisarCartera? servicioRevisionCartera = null)
+    ServicioRevisarCartera? servicioRevisionCartera = null,
+    ServicioListarAuditoria? servicioListado = null)
     : ServicioAuditoriaInterna.ServicioAuditoriaInternaBase
 {
     private readonly ServicioPlanificarYEjecutarAuditoria _servicio =

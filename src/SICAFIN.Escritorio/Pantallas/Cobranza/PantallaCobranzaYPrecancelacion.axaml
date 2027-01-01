@@ -50,6 +50,19 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cartera en mora" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsEnabled="{Binding PuedeConsultarMora}">
+                  <TextBox Text="{Binding BusquedaMora, Mode=TwoWay}" PlaceholderText="Operación, nombre o número de socio"
+                           AutomationProperties.Name="Buscar créditos en mora por operación o socio">
+                    <TextBox.KeyBindings>
+                      <KeyBinding Gesture="Enter" Command="{Binding ConsultarMoraCommand}" />
+                    </TextBox.KeyBindings>
+                  </TextBox>
+                  <Button Grid.Column="1" Content="Buscar" Command="{Binding ConsultarMoraCommand}" />
+                  <Button Grid.Column="2" Content="Limpiar" Command="{Binding LimpiarMoraCommand}" />
+                </Grid>
+                <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                                   IsActive="{Binding CargandoMora}" IsVisible="{Binding CargandoMora}"
+                                   AutomationProperties.Name="Buscando créditos en mora" AutomationProperties.LiveSetting="Polite" />
                 <SelectableTextBlock Text="{Binding ResumenCorteMora}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCorteMora, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <ui:FAInfoBar IsOpen="{Binding ErrorCargaMora, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -107,6 +120,13 @@
                                         CommandParameter="{Binding}">
                                   <TextBlock Text="⋯" />
                                 </Button>
+                                <Button Classes="boton-accion-fila" ToolTip.Tip="Simular precancelación"
+                                        AutomationProperties.Name="Simular precancelación del crédito de esta fila"
+                                        IsVisible="{Binding $parent[pan:PantallaCobranzaYPrecancelacion].((pan:PantallaCobranzaYPrecancelacionViewModel)DataContext).PuedeVerPrecancelacion}"
+                                        Command="{Binding $parent[pan:PantallaCobranzaYPrecancelacion].((pan:PantallaCobranzaYPrecancelacionViewModel)DataContext).AbrirPrecancelacionDeFilaCommand}"
+                                        CommandParameter="{Binding}">
+                                  <TextBlock Text="↗" />
+                                </Button>
                               </StackPanel>
                             </Grid>
                           </Border>
@@ -118,9 +138,9 @@
                     <tablas:PaginacionControl DataContext="{Binding PaginadorMora}" />
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
-                <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
+                <Border IsVisible="{Binding MostrarMoraVacia}">
                   <prim:EstadoVacio Icono="Creditos" Titulo="Sin créditos en mora"
-                                    Mensaje="{Binding MensajeSinFilasConsulta}"
+                                    Mensaje="No se encontraron créditos en mora para esta búsqueda."
                                     MostrarAccion="False" IsVisible="{Binding PaginadorMora.Vacio}" />
                 </Border>
               </StackPanel>

@@ -44,6 +44,18 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RevisarCartera];
 
 
+    private ListadoAuditoriaViewModel? _listado;
+    public ListadoAuditoriaViewModel Listado => _listado ??= new(
+        [new(string.Empty, "Todos"), new("MENSUAL", "Mensual"), new("TRIMESTRAL", "Trimestral")],
+        (solicitud, ct) => Cliente.ListarRevisionesCarteraAsync(solicitud, deadline: Plazo(), cancellationToken: ct),
+        async id =>
+        {
+            ConsultaRevisionId = id;
+            await ConsultarRevisionCommand.ExecuteAsync(null);
+        },
+        () => ConsultaRevisionId = string.Empty,
+        () => VersionSesion, EsSesionVigente, NotificarErrorSesion);
+
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();
 
@@ -367,12 +379,14 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
 
     protected override void AlCambiarUsuario()
     {
+        _listado?.Limpiar();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(SeleccionarMuestraCommand, ConsultarRevisionCommand);
     }
 
     protected override void AlLiberar()
     {
+        _listado?.Limpiar();
         CancelarConsultaActiva(SeleccionarMuestraCommand, ConsultarRevisionCommand);
         LimpiarEvaluaciones();
         base.AlLiberar();

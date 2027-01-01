@@ -35,10 +35,79 @@ public sealed class GraficosNativosPruebas
                         ventana.UpdateLayout();
                         Dispatcher.UIThread.RunJobs();
                         Assert.NotNull(control.GetVisualDescendants().OfType<VisualGraficoNativo>().Single());
+                        Assert.NotNull(control.FindControl<Button>("VerDatos"));
                         var vacio = serie.Puntos.Count == 0 || serie.Puntos.All(p => p.Valor == 0 && p.ValorSecundario == 0 && p.ValorTerciario == 0);
                         Assert.Equal(vacio, control.FindControl<TextBlock>("EstadoVacio")?.IsVisible);
                         Assert.Equal(serie.Puntos.Count, control.FindControl<Canvas>("PuntosTooltips")?.Children.Count);
                     }
+                }
+                finally
+                {
+                    ventana.Close();
+                }
+            }
+            return true;
+        });
+
+    [Fact]
+    public Task ComparativoYLineaSoportanValoresNegativosYSinOverflow()
+        => SesionAvalonia.Ejecutar(() =>
+        {
+            var serieNegativa = CrearSerie(("Ene", -500L, 0L, 0L), ("Feb", -100L, 0L, 0L));
+            var linea = new GraficoLinea { Serie = serieNegativa };
+            var ventanaLinea = new Window { Content = linea, Width = 480, Height = 260 };
+            try
+            {
+                ventanaLinea.Show();
+                ventanaLinea.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(linea.FindControl<TextBlock>("EstadoVacio")?.IsVisible);
+                var (minL, maxL) = VisualGraficoNativo.ObtenerDominio(serieNegativa.Puntos, ModoGraficoNativo.Linea);
+                Assert.True(minL < 0);
+                Assert.Equal(0L, maxL);
+            }
+            finally
+            {
+                ventanaLinea.Close();
+            }
+
+            var serieMixta = CrearSerie(("Ene", 10_000L, 35_000L, -25_000L), ("Feb", 40_000L, 10_000L, 30_000L));
+            var (minC, maxC) = VisualGraficoNativo.ObtenerDominio(serieMixta.Puntos, ModoGraficoNativo.Comparativo);
+            Assert.True(minC < 0);
+            Assert.True(maxC > 0);
+            var area = new Avalonia.Rect(0, 0, 200, 100);
+            var yCero = VisualGraficoNativo.PosicionY(area, 0L, minC, maxC);
+            var yNeg = VisualGraficoNativo.PosicionY(area, -25_000L, minC, maxC);
+            Assert.True(yNeg > yCero);
+
+            Assert.Equal(long.MaxValue, VisualGraficoNativo.CalcularTopeRedondeado(long.MaxValue - 10));
+            var extremos = CrearSerie(Enumerable.Range(1, 8).Select(i => ($"C{i}", long.MaxValue - i, 0L, 0L)).ToArray());
+            var agrupados = VisualGraficoNativo.AgruparCategorias(extremos.Puntos);
+            Assert.Equal(6, agrupados.Count);
+            Assert.Equal(long.MaxValue, agrupados[^1].Valor);
+            return true;
+        });
+
+    [Fact]
+    public Task TooltipsDeBarrasYDonaUsanCategoriasAgrupadas()
+        => SesionAvalonia.Ejecutar(() =>
+        {
+            var serie = CrearSerie(Enumerable.Range(1, 8).Select(i => ($"Categoría {i}", (long)(i * 100), 0L, 0L)).ToArray());
+            foreach (var control in new GraficoNativoBase[] { new GraficoBarras(), new GraficoDona() })
+            {
+                control.Serie = serie;
+                var ventana = new Window { Content = control, Width = 480, Height = 260 };
+                try
+                {
+                    ventana.Show();
+                    ventana.UpdateLayout();
+                    Dispatcher.UIThread.RunJobs();
+                    var tooltips = control.FindControl<Canvas>("PuntosTooltips");
+                    Assert.NotNull(tooltips);
+                    Assert.Equal(6, tooltips.Children.Count);
+                    var ultimoTip = ToolTip.GetTip(tooltips.Children[^1]) as string;
+                    Assert.NotNull(ultimoTip);
+                    Assert.Contains("Otros", ultimoTip, StringComparison.Ordinal);
                 }
                 finally
                 {

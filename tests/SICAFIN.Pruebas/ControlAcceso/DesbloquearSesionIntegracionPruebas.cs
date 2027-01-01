@@ -70,7 +70,7 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
     }
 
     [Fact]
-    public async Task ClaveCorrecta_RenuevaActividadSinCrearOCerrarSesion()
+    public async Task ClaveCorrecta_RotaTokenYRenuevaActividadSinCrearOCerrarSesion()
     {
         var ct = TestContext.Current.CancellationToken;
         var (usuarioId, inicio, desbloqueo, validador) = Preparar();
@@ -80,26 +80,35 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
         var sesion = abierta.Valor;
         validador.RegistrarActividad(sesion.SesionUsuarioId);
         _reloj.Advance(TimeSpan.FromMinutes(20));
+        string? nuevoToken;
         using (SesionActual.Establecer(usuarioId, Nombre, sesion.SesionUsuarioId, []))
         {
-            Assert.True((await desbloqueo.Desbloquear(Clave, ct)).Exito);
+            Assert.True(desbloqueo.Bloquear().Exito);
+            var resultado = await desbloqueo.Desbloquear(Clave, ct);
+            Assert.True(resultado.Exito);
+            Assert.Equal(0, resultado.IntentosRestantes);
+            nuevoToken = resultado.NuevoToken;
         }
 
+        Assert.False(string.IsNullOrWhiteSpace(nuevoToken));
+        Assert.NotEqual(sesion.TokenSesion, nuevoToken);
+        Assert.False((await validador.ValidarToken(sesion.TokenSesion, ct)).EsValida);
         _reloj.Advance(TimeSpan.FromMinutes(20));
-        Assert.True((await validador.ValidarToken(sesion.TokenSesion, ct)).EsValida);
+        Assert.True((await validador.ValidarToken(nuevoToken, ct)).EsValida);
         using var cn = AbrirConexion();
-        var fila = await cn.QuerySingleAsync<(string Id, string Inicio, string? Fin)>(
-            "SELECT sesion_usuario_id, inicio, fin FROM aud_sesion_usuario WHERE usuario_id = @id AND resultado = 'EXITO';",
-            new { id = usuarioId.ToString("D") });
-        Assert.Equal(sesion.SesionUsuarioId.ToString("D"), fila.Id);
-        Assert.Equal(sesion.InicioUtc, DateTimeOffset.Parse(fila.Inicio, System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Null(fila.Fin);
-        Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
-            "SELECT count(*) FROM aud_sesion_usuario WHERE usuario_id = @id;", new { id = usuarioId.ToString("D") }));
+        var filas = (await cn.QueryAsync<(string Id, string Inicio, string? Fin)>(
+            "SELECT sesion_usuario_id, inicio, fin FROM aud_sesion_usuario WHERE usuario_id = @id AND resultado = 'EXITO' ORDER BY inicio, fin IS NULL;",
+            new { id = usuarioId.ToString("D") })).ToList();
+        Assert.Equal(2, filas.Count);
+        Assert.Equal(sesion.SesionUsuarioId.ToString("D"), filas[0].Id);
+        Assert.NotNull(filas[0].Fin);
+        Assert.NotEqual(sesion.SesionUsuarioId.ToString("D"), filas[1].Id);
+        Assert.Equal(sesion.InicioUtc, DateTimeOffset.Parse(filas[1].Inicio, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Null(filas[1].Fin);
     }
 
     [Fact]
-    public async Task ClaveIncorrecta_ContabilizaBloqueaYNoRenuevaActividad()
+    public async Task ClaveIncorrecta_ContabilizaBloqueaYCierraSesionesAbiertas()
     {
         var ct = TestContext.Current.CancellationToken;
         var (usuarioId, inicio, desbloqueo, validador) = Preparar();
@@ -113,18 +122,23 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
         {
             var primero = await desbloqueo.Desbloquear("Incorrecta", ct);
             Assert.False(primero.Exito);
-            Assert.Equal(1, primero.IntentosRestantes);
+            Assert.Equal(0, primero.IntentosRestantes);
             var segundo = await desbloqueo.Desbloquear("Incorrecta", ct);
             Assert.False(segundo.Exito);
             Assert.Equal(0, segundo.IntentosRestantes);
-            Assert.False((await desbloqueo.Desbloquear(Clave, ct)).Exito);
+            Assert.Equal("E-SEG-SESION", segundo.Error?.Codigo);
+            var tercero = await desbloqueo.Desbloquear(Clave, ct);
+            Assert.False(tercero.Exito);
+            Assert.Equal("E-SEG-SESION", tercero.Error?.Codigo);
         }
 
-        _reloj.Advance(TimeSpan.FromMinutes(11));
+        Assert.False(validador.EsActividadVigente(sesion.SesionUsuarioId));
         Assert.False((await validador.ValidarToken(sesion.TokenSesion, ct)).EsValida);
         using var cn = AbrirConexion();
         Assert.Equal("BLOQUEADO", await cn.ExecuteScalarAsync<string>(
             "SELECT estado FROM aud_usuario WHERE usuario_id = @id;", new { id = usuarioId.ToString("D") }));
+        Assert.NotNull(await cn.ExecuteScalarAsync<string?>(
+            "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @id;", new { id = sesion.SesionUsuarioId.ToString("D") }));
         Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
             "SELECT count(*) FROM aud_sesion_usuario WHERE usuario_id = @id AND resultado = 'FALLO';", new { id = usuarioId.ToString("D") }));
         Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
@@ -132,7 +146,7 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
     }
 
     [Fact]
-    public async Task ClaveCorrecta_InformacionDeIntentosConservaFallosPrevios()
+    public async Task ClaveCorrecta_NoFiltraIntentosRestantesYRotaToken()
     {
         var ct = TestContext.Current.CancellationToken;
         var (usuarioId, inicio, desbloqueo, validador) = Preparar();
@@ -145,7 +159,9 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
             Assert.False((await desbloqueo.Desbloquear("Incorrecta", ct)).Exito);
             var resultado = await desbloqueo.Desbloquear(Clave, ct);
             Assert.True(resultado.Exito);
-            Assert.Equal(1, resultado.IntentosRestantes);
+            Assert.Equal(0, resultado.IntentosRestantes);
+            Assert.False(string.IsNullOrWhiteSpace(resultado.NuevoToken));
+            Assert.NotEqual(abierta.Valor.TokenSesion, resultado.NuevoToken);
         }
     }
 
@@ -166,7 +182,7 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
             Assert.True((await validador.ValidarToken(sesion.TokenSesion, ct)).EsValida);
         }
 
-        _reloj.Advance(TimeSpan.FromMinutes(20));
+        _reloj.Advance(TimeSpan.FromMinutes(21));
         Assert.True(validador.EsActividadVigente(sesion.SesionUsuarioId));
         using (SesionActual.Establecer(usuarioId, Nombre, sesion.SesionUsuarioId, []))
         {
@@ -176,11 +192,12 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
         }
 
         using var cn = AbrirConexion();
-        var inicioPersistido = await cn.QuerySingleAsync<string>(
-            "SELECT inicio FROM aud_sesion_usuario WHERE sesion_usuario_id = @id;",
+        var fila = await cn.QuerySingleAsync<(string Inicio, string? Fin)>(
+            "SELECT inicio, fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @id;",
             new { id = sesion.SesionUsuarioId.ToString("D") });
         Assert.Equal(sesion.InicioUtc,
-            DateTimeOffset.Parse(inicioPersistido, System.Globalization.CultureInfo.InvariantCulture));
+            DateTimeOffset.Parse(fila.Inicio, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.NotNull(fila.Fin);
     }
 
     [Theory]

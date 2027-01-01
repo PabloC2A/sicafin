@@ -20,6 +20,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
+using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Servicio.Host;
 
@@ -41,6 +42,9 @@ public sealed class ModuloCobranzaYGarantias : IModuloServicio
         servicios.TryAddScoped<UsuarioRepositorio>();
         servicios.TryAddScoped<IUsuarioAccesoRepositorio>(sp => sp.GetRequiredService<UsuarioRepositorio>());
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<EjecutorConsultaAutorizada>();
+        servicios.TryAddScoped<ICapacidadInstitucionalRepositorio, CapacidadInstitucionalRepositorio>();
+        servicios.TryAddScoped<EvaluadorCapacidadInstitucional>();
         servicios.TryAddScoped<ICreditoRepositorio, CreditoRepositorio>();
         servicios.TryAddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
         servicios.TryAddScoped<IBloqueoAhorroRepositorio, BloqueoAhorroRepositorio>();
@@ -60,6 +64,8 @@ public sealed class ModuloCobranzaYGarantias : IModuloServicio
         servicios.AddScoped<ICobranzaRepositorio, CobranzaRepositorio>();
         servicios.AddScoped<ServicioRegistrarGarantia>();
         servicios.AddScoped<ServicioGestionarCobranza>();
+        servicios.AddScoped<IListarCreditosEnMoraRepositorio, ListarCreditosEnMoraRepositorio>();
+        servicios.AddScoped<ServicioListarCreditosEnMora>();
         servicios.AddScoped<ServicioPrecancelarCredito>();
     }
 

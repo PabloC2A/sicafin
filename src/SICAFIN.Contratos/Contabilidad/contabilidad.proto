@@ -524,11 +524,48 @@ message EjecucionPresupuestoRespuesta {
   sicafin.comun.v1.Error error = 10;
 }
 
+// Filtros optativos; período AAAA-MM y fechas inclusivas AAAA-MM-DD.
+message ListarAsientosContablesSolicitud {
+  string busqueda = 1;
+  string periodo = 2;
+  string estado = 3;
+  string fecha_desde = 4;
+  string fecha_hasta = 5;
+  int32 pagina = 6;
+  int32 tamano_pagina = 7;
+}
+
+message AsientoContableResumen {
+  string asiento_id = 1;
+  string numero = 2;
+  string fecha = 3;
+  string periodo = 4;
+  string tipo = 5;
+  string estado = 6;
+  string glosa = 7;
+  string origen = 8;
+  int64 total_debe_centavos = 9;
+  int64 total_haber_centavos = 10;
+  bool puede_aprobar = 11;
+  bool puede_rechazar = 12;
+  bool puede_revertir = 13;
+  bool puede_aprobar_reverso = 14;
+}
+
+message ListarAsientosContablesRespuesta {
+  bool exito = 1;
+  int64 total_registros = 2;
+  int32 pagina = 3;
+  repeated AsientoContableResumen filas = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
 service ServicioContabilidadYCierre {
   rpc Mantener (MantenerContabilidadSolicitud) returns (ContabilidadRespuesta);
   rpc CargarPlanCuentas (CargarPlanCuentasSolicitud) returns (ContabilidadRespuesta);
   rpc ConsultarPlanCuentas (ConsultarPlanCuentasSolicitud) returns (ConsultarPlanCuentasRespuesta);
   rpc ConsultarMatrizContable (ConsultarMatrizContableSolicitud) returns (ConsultarMatrizContableRespuesta);
+  rpc ListarAsientosContables (ListarAsientosContablesSolicitud) returns (ListarAsientosContablesRespuesta);
   rpc RegistrarAsientoManual (RegistrarAsientoManualSolicitud) returns (AsientoManualRespuesta);
   rpc AprobarAsientoManual (AprobarAsientoManualSolicitud) returns (AsientoManualRespuesta);
   rpc RechazarAsientoManual (RechazarAsientoManualSolicitud) returns (AsientoManualRespuesta);

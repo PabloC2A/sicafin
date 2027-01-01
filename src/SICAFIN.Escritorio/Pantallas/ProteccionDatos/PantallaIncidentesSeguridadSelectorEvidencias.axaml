@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaIncidentesSeguridadSelectorEvidencias"
+             x:DataType="pan:PantallaIncidentesSeguridadViewModel">
+  <StackPanel Spacing="8">
+    <TextBlock Text="Evidencias propias (opcional)" Classes="etiqueta-campo" />
+    <form:CampoBusqueda TextoBusqueda="{Binding BusquedaEvidencias, Mode=TwoWay}" LongitudMaxima="200"
+                        MarcadorPosicion="Buscar por referencia o fecha" ComandoBuscar="{Binding BuscarEvidenciasCommand}" />
+    <TextBlock Text="{Binding MensajeEvidencias}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <ListBox ItemsSource="{Binding EvidenciasDisponibles}" SelectedItem="{Binding EvidenciaSeleccionada}" MaxHeight="160"
+             AutomationProperties.Name="Evidencias disponibles">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="pan:EvidenciaIncidenteOpcion">
+          <TextBlock Text="{Binding Etiqueta}" TextWrapping="Wrap" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <WrapPanel ItemSpacing="8" LineSpacing="6">
+      <Button Content="Anterior" Command="{Binding RetrocederEvidenciasCommand}" IsEnabled="{Binding PuedeRetrocederEvidencias}" />
+      <Button Content="Siguiente" Command="{Binding AvanzarEvidenciasCommand}" IsEnabled="{Binding PuedeAvanzarEvidencias}" />
+      <Button Content="Agregar evidencia" Command="{Binding AgregarEvidenciaCommand}"
+              IsEnabled="{Binding EvidenciaSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </WrapPanel>
+    <ItemsControl ItemsSource="{Binding EvidenciasAgregadas}" AutomationProperties.Name="Evidencias agregadas">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="pan:EvidenciaIncidenteOpcion">
+          <DockPanel LastChildFill="True" Margin="0,2">
+            <Button DockPanel.Dock="Right" Content="Quitar" CommandParameter="{Binding}"
+                    Command="{Binding $parent[UserControl].((pan:PantallaIncidentesSeguridadViewModel)DataContext).QuitarEvidenciaCommand}"
+                    AutomationProperties.Name="{Binding Etiqueta, StringFormat='Quitar evidencia {0}'}" />
+            <TextBlock Text="{Binding Etiqueta}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

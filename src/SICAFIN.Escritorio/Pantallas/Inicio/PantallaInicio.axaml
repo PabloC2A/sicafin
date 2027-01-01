@@ -300,10 +300,7 @@
                                Foreground="{DynamicResource ColorTextoSecundario}"
                                IsVisible="{Binding Subtitulo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
-                  <graficos:GraficoBarras Serie="{Binding}" IsVisible="{Binding Tipo, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=BARRAS}" />
-                  <graficos:GraficoDona Serie="{Binding}" IsVisible="{Binding Tipo, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=DONA}" />
-                  <graficos:GraficoLinea Serie="{Binding}" IsVisible="{Binding Tipo, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=LINEA}" />
-                  <graficos:GraficoComparativo Serie="{Binding}" IsVisible="{Binding Tipo, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=COMPARATIVA}" />
+                  <graficos:GraficoSerieHost Serie="{Binding}" />
                 </StackPanel>
               </Border>
             </DataTemplate>

@@ -13,7 +13,7 @@
              x:DataType="pan:PantallaEntidadesYCuentasViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,12,24,32" Spacing="12">
-      <diseno:EncabezadoPagina Titulo="Entidades financieras y cuentas institucionales"
+      <diseno:EncabezadoPagina ComandoRecargar="{Binding RecargarListadosCommand}" Titulo="Entidades financieras y cuentas institucionales"
           RutaNavegacion="Inicio › Contabilidad › Tesorería › Entidades financieras y cuentas institucionales"
           Subtitulo="Registre entidades del SFN y cuentas bancarias institucionales asociadas al plan de cuentas.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
@@ -23,110 +23,112 @@
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando operación" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Entidades del SFN">
-          <StackPanel Margin="0,12,0,0" Spacing="16">
+          <StackPanel Margin="0,12,0,0" Spacing="12">
+            <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Registrar entidad SFN"
+                    Command="{Binding AbrirFormularioEntidadSfnCommand}" IsEnabled="{Binding PuedeEditar}" />
             <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Entidades registradas o actualizadas en esta sesión" TextWrapping="Wrap" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Registrar entidad SFN" Command="{Binding AbrirFormularioEntidadSfnCommand}" IsEnabled="{Binding PuedeEditar}" />
-                <Border Classes="superficie-tabla" Padding="16,12">
-                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                    <TextBox Grid.Column="0" Text="{Binding FiltroEntidades}" PlaceholderText="Buscar por código, tipo u operación" AutomationProperties.Name="Buscar entidades del SFN">
-                      <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding FiltrarEntidadesCommand}" /></TextBox.KeyBindings>
-                    </TextBox>
-                    <Button Grid.Column="1" Classes="boton-secundario" Command="{Binding FiltrarEntidadesCommand}" ToolTip.Tip="Buscar entidades" AutomationProperties.Name="Buscar entidades">
-                      <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
-                    </Button>
-                    <Button Grid.Column="2" Classes="boton-secundario" Content="Limpiar" Command="{Binding LimpiarFiltroEntidadesCommand}" />
-                  </Grid>
-                </Border>
-                <TextBlock Text="Seleccione una entidad para actualizarla o vincularla a una cuenta." TextWrapping="Wrap" IsVisible="{Binding HayEntidades}" />
-                  <tablas:TablaEstandar AnchoMinimoContenido="620" IsVisible="{Binding !PaginadorEntidades.Vacio}">
-                  <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="*,140,130,52" ColumnSpacing="8">
-                      <TextBlock Text="CÓDIGO DE ENTIDAD" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="OPERACIÓN" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="ACCIONES" Classes="encabezado-lista-entidad" />
-                    </Grid>
-                  </tablas:TablaEstandar.Encabezado>
-                  <tablas:TablaEstandar.Filas>
-                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorEntidades.Elementos}"
-                             SelectedItem="{Binding EntidadSeleccionada, Mode=TwoWay}" AutomationProperties.Name="Entidades del SFN de la sesión">
-                      <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="pan:FilaEntidadSfnTabla">
-                          <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="*,140,130,52" ColumnSpacing="8">
-                              <prim:TextoResumenLinea Text="{Binding CodigoEntidad}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="2" Text="{Binding Operacion}" VerticalAlignment="Center" />
-                              <Button Grid.Column="3" Classes="boton-accion-fila" Command="{Binding #Vista.((pan:PantallaEntidadesYCuentasViewModel)DataContext).ActualizarEntidadCommand}" CommandParameter="{Binding}" IsEnabled="{Binding #Vista.((pan:PantallaEntidadesYCuentasViewModel)DataContext).PuedeEditar}" ToolTip.Tip="Actualizar entidad" AutomationProperties.Name="Actualizar entidad">
-                                <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
-                              </Button>
-                            </Grid>
-                          </Border>
-                        </DataTemplate>
-                      </ListBox.ItemTemplate>
-                    </ListBox>
-                  </tablas:TablaEstandar.Filas>
-                  <tablas:TablaEstandar.Pie>
-                    <tablas:PaginacionControl DataContext="{Binding PaginadorEntidades}" />
-                  </tablas:TablaEstandar.Pie>
-                </tablas:TablaEstandar>
-                <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin entidades en esta sesión"
-                    Mensaje="Registre una entidad financiera para vincularla a una cuenta institucional." MostrarAccion="False" IsVisible="{Binding !HayEntidades}" />
-              </StackPanel>
+          <StackPanel Spacing="12">
+            <TextBlock Text="Entidades del SFN" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="superficie-tabla" Padding="16,12">
+              <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                <TextBox Text="{Binding ListadoEntidades.Busqueda, Mode=TwoWay}" PlaceholderText="Código, nombre o identificación exacta" AutomationProperties.Name="Código, nombre o identificación exacta" />
+                <ComboBox ItemsSource="{Binding ListadoEntidades.Estados}" SelectedItem="{Binding ListadoEntidades.EstadoSeleccionado, Mode=TwoWay}"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionListadoTesoreria}" MinWidth="140" AutomationProperties.Name="Estado del listado" />
+
+              </diseno:GrillaCamposAdaptativa>
             </Border>
+            <ui:FAProgressRing IsVisible="{Binding ListadoEntidades.Cargando}" IsActive="{Binding ListadoEntidades.Cargando}"
+                               AutomationProperties.Name="Consultando entidades del sfn" />
+            <ui:FAInfoBar IsOpen="{Binding ListadoEntidades.HayError}" Severity="Error" IsClosable="False" Message="{Binding ListadoEntidades.Error}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="645" IsVisible="{Binding ListadoEntidades.HayFilas}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="130,*,120,110,52" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="ACCIONES" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoEntidades.Filas}" AutomationProperties.Name="Entidades del SFN">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTesoreriaLista">
+                      <Grid Classes="fila-datos" ColumnDefinitions="130,*,120,110,52" ColumnSpacing="8">
+                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                        <Button Grid.Column="4" Classes="boton-accion-fila"
+                                Command="{Binding #Vista.((pan:PantallaEntidadesYCuentasViewModel)DataContext).EditarEntidadListadaCommand}" CommandParameter="{Binding}"
+                                IsEnabled="{Binding !#Vista.((pan:PantallaEntidadesYCuentasViewModel)DataContext).Ocupado}" ToolTip.Tip="Actualizar entidad" AutomationProperties.Name="Actualizar entidad">
+                          <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                        </Button>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding ListadoEntidades}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="BandejaVacia" Titulo="No hay coincidencias"
+                              Mensaje="Cambie los filtros o recargue el listado." MostrarAccion="False" IsVisible="{Binding ListadoEntidades.SinFilas}" />
+          </StackPanel>
+        </Border>
           </StackPanel>
         </TabItem>
         <TabItem Header="Cuentas institucionales">
-          <StackPanel Margin="0,12,0,0" Spacing="16">
+          <StackPanel Margin="0,12,0,0" Spacing="12">
+            <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Registrar cuenta institucional"
+                    Command="{Binding AbrirFormularioCuentaInstitucionalCommand}" IsEnabled="{Binding PuedeEditar}" />
             <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Cuentas registradas en esta sesión" TextWrapping="Wrap" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Registrar cuenta institucional"
-                        Command="{Binding AbrirFormularioCuentaInstitucionalCommand}" IsEnabled="{Binding PuedeEditar}" />
-                <Border Classes="superficie-tabla" Padding="16,12">
-                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                    <TextBox Grid.Column="0" Text="{Binding FiltroCuentas}" PlaceholderText="Buscar por número, tipo o firmas" AutomationProperties.Name="Buscar cuentas institucionales">
-                      <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding FiltrarCuentasCommand}" /></TextBox.KeyBindings>
-                    </TextBox>
-                    <Button Grid.Column="1" Classes="boton-secundario" Command="{Binding FiltrarCuentasCommand}" ToolTip.Tip="Buscar cuentas" AutomationProperties.Name="Buscar cuentas">
-                      <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
-                    </Button>
-                    <Button Grid.Column="2" Classes="boton-secundario" Content="Limpiar" Command="{Binding LimpiarFiltroCuentasCommand}" />
-                  </Grid>
-                </Border>
-                <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorCuentas.Vacio}">
-                  <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="190,130,*" ColumnSpacing="8">
-                      <TextBlock Text="NÚMERO DE CUENTA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="FIRMAS AUTORIZADAS" Classes="encabezado-lista-entidad" />
-                    </Grid>
-                  </tablas:TablaEstandar.Encabezado>
-                  <tablas:TablaEstandar.Filas>
-                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorCuentas.Elementos}" AutomationProperties.Name="Cuentas institucionales de la sesión">
-                      <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="pan:FilaCuentaInstitucionalTabla">
-                          <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="190,130,*" ColumnSpacing="8">
-                              <TextBlock Text="{Binding Numero}" Classes="entidad-mono" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
-                              <prim:TextoResumenLinea Grid.Column="2" Text="{Binding FirmasAutorizadas}" />
-                            </Grid>
-                          </Border>
-                        </DataTemplate>
-                      </ListBox.ItemTemplate>
-                    </ListBox>
-                  </tablas:TablaEstandar.Filas>
-                  <tablas:TablaEstandar.Pie>
-                    <tablas:PaginacionControl DataContext="{Binding PaginadorCuentas}" />
-                  </tablas:TablaEstandar.Pie>
-                </tablas:TablaEstandar>
-                <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin cuentas en esta sesión"
-                    Mensaje="Registre una cuenta institucional para usarla en movimientos y conciliación bancaria." MostrarAccion="False" IsVisible="{Binding !HayCuentas}" />
-              </StackPanel>
+          <StackPanel Spacing="12">
+            <TextBlock Text="Cuentas institucionales" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="superficie-tabla" Padding="16,12">
+              <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                <TextBox Text="{Binding ListadoCuentas.Busqueda, Mode=TwoWay}" PlaceholderText="Entidad o número de cuenta completo" AutomationProperties.Name="Entidad o número de cuenta completo" />
+                <ComboBox ItemsSource="{Binding ListadoCuentas.Estados}" SelectedItem="{Binding ListadoCuentas.EstadoSeleccionado, Mode=TwoWay}"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionListadoTesoreria}" MinWidth="140" AutomationProperties.Name="Estado del listado" />
+                <form:SelectorBuscable Elementos="{Binding ListadoEntidades.Filas}" ElementoSeleccionado="{Binding EntidadFiltro, Mode=TwoWay}"
+                                       MarcadorPosicion="Filtrar por entidad SFN" AutomationProperties.Name="Filtrar por entidad SFN" />
+              </diseno:GrillaCamposAdaptativa>
             </Border>
+            <ui:FAProgressRing IsVisible="{Binding ListadoCuentas.Cargando}" IsActive="{Binding ListadoCuentas.Cargando}"
+                               AutomationProperties.Name="Consultando cuentas institucionales" />
+            <ui:FAInfoBar IsOpen="{Binding ListadoCuentas.HayError}" Severity="Error" IsClosable="False" Message="{Binding ListadoCuentas.Error}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="650" IsVisible="{Binding ListadoCuentas.HayFilas}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="165,*,120,110" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="CUENTA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="ENTIDAD" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoCuentas.Filas}" AutomationProperties.Name="Cuentas institucionales">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTesoreriaLista">
+                      <Grid Classes="fila-datos" ColumnDefinitions="165,*,120,110" ColumnSpacing="8">
+                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding ListadoCuentas}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="BandejaVacia" Titulo="No hay coincidencias"
+                              Mensaje="Cambie los filtros o recargue el listado." MostrarAccion="False" IsVisible="{Binding ListadoCuentas.SinFilas}" />
+          </StackPanel>
+        </Border>
           </StackPanel>
         </TabItem>
       </TabControl>

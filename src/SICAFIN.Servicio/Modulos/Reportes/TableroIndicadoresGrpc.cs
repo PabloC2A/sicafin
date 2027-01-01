@@ -16,19 +16,19 @@ public sealed class TableroIndicadoresGrpc(ServicioObtenerResumenTableroPorRol? 
         ArgumentNullException.ThrowIfNull(context);
         if (servicio is null)
         {
-            return Fallo("E-REP-TABLERO-SERVICIO", "El servicio del tablero no está disponible.");
+            return Fallo("E-REP-TABLERO-SERVICIO", "El servicio del tablero no está disponible.", esTecnico: true);
         }
 
         var resultado = await servicio.Consultar(request.FechaDesde, request.FechaHasta, request.Preset,
             request.BloquesSolicitados, context.CancellationToken).ConfigureAwait(false);
         if (resultado.EsFallo)
         {
-            return Fallo(resultado.Error.Codigo, resultado.Error.Mensaje);
+            return Fallo(resultado.Error.Codigo, resultado.Error.Mensaje, resultado.Error.EsTecnico);
         }
 
         if (resultado.Datos is not { } datos)
         {
-            return Fallo("E-REP-TABLERO-SERVICIO", "El servicio del tablero no devolvió datos.");
+            return Fallo("E-REP-TABLERO-SERVICIO", "El servicio del tablero no devolvió datos.", esTecnico: true);
         }
 
         var respuesta = new ResumenTableroRespuesta
@@ -46,8 +46,8 @@ public sealed class TableroIndicadoresGrpc(ServicioObtenerResumenTableroPorRol? 
         return respuesta;
     }
 
-    private static ResumenTableroRespuesta Fallo(string codigo, string mensaje) =>
-        new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = TipoError.Funcional } };
+    private static ResumenTableroRespuesta Fallo(string codigo, string mensaje, bool esTecnico) =>
+        new() { Error = new Error { Codigo = codigo, Mensaje = mensaje, Tipo = esTecnico ? TipoError.Tecnico : TipoError.Funcional } };
 
     private static BloqueTableroDatos Mapear(BloqueTableroPorRolDto dto)
     {
@@ -60,12 +60,15 @@ public sealed class TableroIndicadoresGrpc(ServicioObtenerResumenTableroPorRol? 
                 "TURNO_Y_PROYECCION" => "Mi caja",
                 "SUPERVISION_CAJA" => "Supervisión de caja",
                 "SOCIOS" => "Socios",
+                "RESUMEN_AHORROS" => "Ahorros",
                 "RESUMEN_CARTERA" => "Análisis de cartera",
                 "FLUJO_FINANCIERO" => "Movimiento financiero",
                 "MORA_Y_VENCIMIENTOS" => "Seguimiento y vencimientos",
                 "RANKING_AHORROS" => "Top 5 socios con mayor ahorro",
                 "CONTABILIDAD_Y_TESORERIA" => "Contabilidad y Tesorería",
-                "CUMPLIMIENTO_GOBIERNO_Y_SEGURIDAD" => "Cumplimiento, Gobierno y Seguridad",
+                "CUMPLIMIENTO_PLA" => "Prevención de lavado y cumplimiento",
+                "GOBIERNO_Y_DERECHOS" => "Gobierno y protección de datos",
+                "AUDITORIA_Y_SEGURIDAD" => "Auditoría y seguridad",
                 _ => dto.Clave,
             },
         };
@@ -91,12 +94,12 @@ public sealed class TableroIndicadoresGrpc(ServicioObtenerResumenTableroPorRol? 
             };
             serie.Puntos.AddRange(origen.Puntos.Select(p => new PuntoTableroDatos
             {
-                Etiqueta = origen.Tipo == "DONA" ? HumanizarEtiqueta(p.Etiqueta) : p.Etiqueta,
+                Etiqueta = origen.Tipo == "DONA" ? HumanizarEtiqueta(p.Etiqueta ?? string.Empty) : (p.Etiqueta ?? string.Empty),
                 Valor = p.Valor,
                 ValorSecundario = p.ValorSecundario,
                 ValorTerciario = p.ValorTerciario,
                 Cantidad = p.Cantidad,
-                Categoria = string.IsNullOrWhiteSpace(p.Categoria) ? HumanizarEtiqueta(p.Etiqueta) : HumanizarEtiqueta(p.Categoria),
+                Categoria = string.IsNullOrWhiteSpace(p.Categoria) ? HumanizarEtiqueta(p.Etiqueta ?? string.Empty) : HumanizarEtiqueta(p.Categoria),
             }));
             if (origen.Tipo == "DONA")
             {

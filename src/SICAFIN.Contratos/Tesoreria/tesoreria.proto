@@ -241,6 +241,42 @@ message ConsultarInversionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// Filtros comunes. Los identificadores técnicos solo provienen de una selección.
+message ListadoTesoreriaSolicitud {
+  string busqueda = 1;
+  string estado = 2;
+  int32 pagina = 3;
+  int32 tamano_pagina = 4;
+  string tipo = 5;
+  string entidad_sfn_id = 6;
+  string cuenta_inst_id = 7;
+  string periodo = 8;
+}
+
+// Proyección mínima. Los números de cuenta se devuelven enmascarados.
+// La identificación de personas solo se usa para coincidencia autorizada exacta.
+message FilaListadoTesoreriaContrato {
+  string id = 1;
+  string referencia = 2;
+  string nombre = 3;
+  string tipo = 4;
+  string estado = 5;
+  string periodo = 6;
+  string fecha = 7;
+  int64 monto_centavos = 8;
+  string entidad_sfn_id = 9;
+  string cuenta_inst_id = 10;
+  string persona_id = 11;
+}
+
+message ListadoTesoreriaRespuesta {
+  bool exito = 1;
+  sicafin.comun.v1.Error error = 2;
+  repeated FilaListadoTesoreriaContrato filas = 3;
+  int32 total_registros = 4;
+  int32 pagina = 5;
+}
+
 // Servicio gRPC del módulo Tesorería e inversiones.
 service ServicioTesoreriaEInversiones {
   rpc RegistrarOActualizarEntidadSfn (RegistrarOActualizarEntidadSfnSolicitud) returns (RegistrarOActualizarEntidadSfnRespuesta);
@@ -252,6 +288,11 @@ service ServicioTesoreriaEInversiones {
   rpc ConsultarInversion (ConsultarInversionSolicitud) returns (ConsultarInversionRespuesta);
   rpc RegistrarOrdenPago (RegistrarOrdenPagoSolicitud) returns (RegistrarOrdenPagoRespuesta);
   rpc RegistrarOrdenIngreso (RegistrarOrdenIngresoSolicitud) returns (RegistrarOrdenIngresoRespuesta);
+  rpc ListarEntidadesSfn (ListadoTesoreriaSolicitud) returns (ListadoTesoreriaRespuesta);
+  rpc ListarCuentasInstitucionales (ListadoTesoreriaSolicitud) returns (ListadoTesoreriaRespuesta);
+  rpc ListarOrdenesTesoreria (ListadoTesoreriaSolicitud) returns (ListadoTesoreriaRespuesta);
+  rpc ListarConciliacionesBancarias (ListadoTesoreriaSolicitud) returns (ListadoTesoreriaRespuesta);
+  rpc ListarInversiones (ListadoTesoreriaSolicitud) returns (ListadoTesoreriaRespuesta);
 }
 
 // Datos de formulario de licitud para órdenes de ingreso en efectivo.

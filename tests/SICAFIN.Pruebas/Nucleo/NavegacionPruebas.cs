@@ -32,7 +32,7 @@ public sealed class NavegacionPruebas
         {
             var ventana = new MainWindow { DataContext = modelo };
             ventana.Show();
-            var control = ventana.GetLogicalDescendants().OfType<ContentControl>().Last();
+            var control = Assert.IsType<ContentControl>(ventana.FindControl<ContentControl>("ContenidoPantalla"));
             var activa = control.Content;
             ventana.Close();
             return activa;

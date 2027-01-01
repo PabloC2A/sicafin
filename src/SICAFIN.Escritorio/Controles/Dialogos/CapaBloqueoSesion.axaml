@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Escritorio"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Controles.Dialogos.CapaBloqueoSesion"
              x:DataType="vm:MainWindowViewModel"
              KeyboardNavigation.TabNavigation="Cycle"
@@ -17,8 +18,11 @@
         <TextBlock Text="Por seguridad, su sesión se bloqueó por inactividad. Ingrese su contraseña para continuar."
                    Classes="texto-secundario" TextWrapping="Wrap" TextAlignment="Center" />
         <TextBlock Text="{Binding EtiquetaUsuario}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-        <TextBox x:Name="EntradaClave" PasswordChar="•" Text="{Binding ClaveDesbloqueo, Mode=TwoWay}"
-                 PlaceholderText="Contraseña" AutomationProperties.Name="Contraseña" />
+        <form:CampoContrasenia x:Name="EntradaClave"
+                               Texto="{Binding ClaveDesbloqueo, Mode=TwoWay}"
+                               Etiqueta="Contraseña"
+                               MarcaDeAgua="Contraseña"
+                               LongitudMaxima="256" />
         <Border Background="{DynamicResource ColorSuperficieError}"
                 BorderBrush="{DynamicResource ColorBordeError}" BorderThickness="1"
                 CornerRadius="6" Padding="10,8"

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:graficos="using:SICAFIN.Escritorio.Controles.Graficos"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Controles.Graficos.GraficoBarras"
              AutomationProperties.Name="Barras del período">
   <Grid MinHeight="225">
@@ -14,6 +15,15 @@
       </graficos:VisualGraficoNativo.Transitions>
     </graficos:VisualGraficoNativo>
     <Canvas x:Name="PuntosTooltips" IsHitTestVisible="True" />
+    <Button x:Name="VerDatos"
+            Classes="boton-accion-fila"
+            Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="0"
+            HorizontalAlignment="Right" VerticalAlignment="Top"
+            ToolTip.Tip="Ver datos en tabla"
+            AutomationProperties.Name="Ver datos del gráfico en tabla">
+      <material:MaterialIcon Kind="TableLarge" Width="16" Height="16"
+                             Foreground="{DynamicResource ColorTextoSecundario}" />
+    </Button>
     <TextBlock x:Name="EstadoVacio" Text="Sin datos registrados en el período."
                HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="8"
                Classes="texto-secundario" TextWrapping="Wrap" TextAlignment="Center" IsVisible="False" />

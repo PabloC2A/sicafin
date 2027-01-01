@@ -40,6 +40,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     internal void AlDesmontarVista()
     {
         CancelarConsultaActiva(ConsultarInformeCommand);
+        CancelarConsultaInformes();
     }
 
     private readonly List<FilaCategoriaCarteraTabla> _categorias = [];
@@ -146,8 +147,8 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         : "Dación en pago vinculada desde la sesión.";
 
     public string ResumenArchivoInforme => string.IsNullOrWhiteSpace(ArchivoInformeId)
-        ? "Sin archivo adjunto vinculado."
-        : "Archivo de informe vinculado desde el repositorio documental.";
+        ? "No hay adjuntos asociados al informe. La aprobación requiere un archivo ya vinculado."
+        : "Archivo asociado al informe de calificación.";
 
     public string ResumenAsientoInforme => !string.IsNullOrWhiteSpace(AsientoInformeId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoAsientoId)
         ? "Asiento contable de ajuste vinculado desde la sesión."
@@ -217,7 +218,21 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        var version = VersionSesion;
+        if (PuedeInforme)
+        {
+            await IniciarConsultaInformesAsync(1, ct);
+            if (!EsSesionVigente(version))
+            {
+                return;
+            }
+        }
+
         var (cuentas, _) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
         CuentasContablesDisponibles.Clear();
         CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable"));
         foreach (var cuenta in cuentas)
@@ -231,6 +246,10 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         }
 
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
         UsuariosDisponibles.Clear();
         UsuariosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Seleccione un representante"));
         foreach (var usuario in usuarios)
@@ -244,6 +263,10 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         }
 
         var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
         ResolucionesDisponibles.Clear();
         ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución"));
         foreach (var resolucion in resoluciones)
@@ -277,6 +300,10 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         PuedeCalificarCartera = puedeCalificarCartera;
         PuedeCalificarOtros = puedeCalificarOtros;
         PuedeInforme = puedeInforme;
+        if (!puedeInforme)
+        {
+            InvalidarListadoInformes();
+        }
         IndicePestana = puedeCalificarCartera ? 0 : puedeCalificarOtros ? 1 : 2;
     }
 
@@ -496,7 +523,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
             return;
         }
 
-        var infTexto = string.IsNullOrWhiteSpace(InformeId) ? Canal.Operativo.UltimoInformeCalificacionId : InformeId;
+        var infTexto = InformeId;
         if (!FormatosOperativos.TryParseUuid(infTexto, out var informeId)
             || !FormatosOperativos.TryParseUuid(FirmadoRepresentanteId, out var repId)
             || !FormatosOperativos.TryParseUuid(ResolucionDirectivoId, out var resDirId)
@@ -541,7 +568,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
             return;
         }
 
-        var infTexto = string.IsNullOrWhiteSpace(InformeId) ? Canal.Operativo.UltimoInformeCalificacionId : InformeId;
+        var infTexto = InformeId;
         if (!FormatosOperativos.TryParseUuid(infTexto, out var informeId)
             || !FormatosOperativos.TryParseFechaIso(FechaPresentacionInforme, out var fechaPresentacion))
         {
@@ -582,6 +609,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         {
             _actualizandoInformeConsultado = false;
         }
+        ActualizarArchivoAsociado(inf.ArchivoId);
         _renglones.Clear();
         foreach (var l in inf.Renglones)
         {
@@ -631,6 +659,12 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
 
     private void LimpiarInforme()
     {
+        ActualizarArchivoAsociado(string.Empty);
+        AsientoInformeId = RecomendacionesInforme = FechaPresentacionInforme = string.Empty;
+        FirmadoRepresentanteId = ResolucionDirectivoId = ResolucionControlId = string.Empty;
+        RepresentanteFirmanteSeleccionado = UsuariosDisponibles.FirstOrDefault();
+        ResolucionDirectivoSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        ResolucionControlSeleccionada = ResolucionesDisponibles.FirstOrDefault();
         _renglones.Clear();
         ResumenInforme = string.Empty;
         PaginadorRenglones.RefrescarFuente(_renglones);
@@ -640,11 +674,13 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     {
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarInformeCommand);
+        CancelarConsultaInformes();
     }
 
     protected override void AlLiberar()
     {
         CancelarConsultaActiva(ConsultarInformeCommand);
+        CancelarConsultaInformes();
         base.AlLiberar();
     }
 
@@ -666,5 +702,8 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         _categorias.Clear();
         PaginadorCategorias.RefrescarFuente(_categorias);
         LimpiarInforme();
+        BusquedaInformes = string.Empty;
+        EstadoInformeFiltro = EstadosInformes[0];
+        InvalidarListadoInformes();
     }
 }

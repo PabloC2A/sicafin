@@ -460,6 +460,7 @@ public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewMod
             return;
         }
 
+        var version = VersionSesion;
         try
         {
             using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
@@ -467,8 +468,8 @@ public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewMod
                     new ConsultarRolesSolicitud { FiltroTexto = string.Empty },
                     deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(10)),
                     cancellationToken: ct);
-            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
-            if (!respuesta.Exito)
+            var respuesta = await llamada.ResponseAsync;
+            if (ct.IsCancellationRequested || !EsSesionVigente(version) || !respuesta.Exito)
             {
                 return;
             }
@@ -497,7 +498,10 @@ public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewMod
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Trace.TraceWarning("No se pudo cargar el catálogo de roles: {0}", ex.GetType().Name);
-            PublicarAviso(TipoNotificacion.Advertencia, "No se pudo cargar el catálogo de roles. Reabra el panel para reintentar.");
+            if (EsSesionVigente(version))
+            {
+                PublicarAviso(TipoNotificacion.Advertencia, "No se pudo cargar el catálogo de roles. Reabra el panel para reintentar.");
+            }
         }
     }
 

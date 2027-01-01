@@ -25,10 +25,11 @@ public sealed partial class GraficoDona : GraficoNativoBase
         }
 
         var agrupados = VisualGraficoNativo.AgruparCategorias(serie.Puntos);
+        var totalEntero = VisualGraficoNativo.SumarSaturado(agrupados.Select(static x => Math.Max(0L, x.Valor)));
         var total = agrupados.Sum(static x => (double)Math.Max(0L, x.Valor));
         TextoCentroBloque.Text = !string.IsNullOrWhiteSpace(serie.TextoCentro)
             ? serie.TextoCentro
-            : VisualGraficoNativo.FormatearValor((long)Math.Round(total), serie.Unidad);
+            : VisualGraficoNativo.FormatearValor(totalEntero, serie.Unidad);
         SubCentroBloque.Text = !string.IsNullOrWhiteSpace(serie.SubCentro) ? serie.SubCentro : "Total";
 
         var items = new List<ItemLeyendaDona>(agrupados.Count);

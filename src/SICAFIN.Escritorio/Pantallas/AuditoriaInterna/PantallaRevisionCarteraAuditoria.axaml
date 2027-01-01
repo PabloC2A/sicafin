@@ -25,7 +25,7 @@
         <kpi:TarjetaKpi Etiqueta="Expedientes revisados" Valor="{Binding TotalRevisados}" Subtexto="Revisión actual" />
       </diseno:GrillaCamposAdaptativa>
       <Border Classes="banner-informativo">
-        <TextBlock Text="El servidor consulta revisiones previas por identificador y genera muestras sobre un rango de fechas."
+        <TextBlock Text="Consulte revisiones registradas o genere una muestra sobre un rango de fechas."
                    TextWrapping="Wrap" />
       </Border>
       <TabControl>
@@ -96,11 +96,8 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Consultar revisión por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <TextBox Text="{Binding ConsultaRevisionId, Mode=TwoWay}" MaxLength="36"
-                         PlaceholderText="Identificador de revisión de cartera"
-                         AutomationProperties.Name="Identificador de revisión de cartera" />
-                <Button Content="Consultar revisión" Command="{Binding ConsultarRevisionCommand}" />
+                <TextBlock Text="Revisiones de cartera registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <pan:PantallaAuditoriasYHallazgosListado DataContext="{Binding Listado}" />
               </StackPanel>
             </Border>
             <Border Classes="tarjeta">

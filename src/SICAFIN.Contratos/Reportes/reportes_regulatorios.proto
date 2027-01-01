@@ -145,6 +145,34 @@ message EmitirJuegoEstadosFinancierosRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
+// Consulta histórica de emisiones financieras (sin identificadores en los filtros).
+message ListarEmisionesFinancierasSolicitud {
+  string periodo = 1; // AAAA-MM, vacío para todos
+  optional int32 version = 2;
+  int32 pagina = 3;
+  int32 tamano_pagina = 4;
+}
+
+message EmisionFinancieraResumen {
+  string reporte_emitido_id = 1;
+  string periodo = 2;
+  string fecha_corte = 3;
+  string tipo_estado = 4;
+  int32 version = 5;
+  string estado = 6;
+  int32 cantidad_lineas = 7;
+}
+
+message ListarEmisionesFinancierasRespuesta {
+  bool exito = 1;
+  int32 pagina = 2;
+  int64 total_registros = 3;
+  repeated EmisionFinancieraResumen filas = 4;
+  sicafin.comun.v1.Error error = 5;
+  int64 total_firmados = 6;
+  int64 total_reemplazos = 7;
+}
+
 // --- · Configurar estructuras de reporte ---
 
 message CampoEstructuraSolicitud {
@@ -296,6 +324,7 @@ message EnvioEstructuraRespuesta {
 service ServicioReportesEIndicadores {
   rpc ConsultarOtroReporteContable (ConsultarOtroReporteContableSolicitud) returns (ConsultarOtroReporteContableRespuesta);
   rpc ConsultarReporteContableBasico (ConsultarReporteContableBasicoSolicitud) returns (ConsultarReporteContableBasicoRespuesta);
+  rpc ListarEmisionesFinancieras (ListarEmisionesFinancierasSolicitud) returns (ListarEmisionesFinancierasRespuesta);
   rpc EmitirEstadoFinanciero (EmitirEstadoFinancieroSolicitud) returns (EstadoFinancieroEmitidoRespuesta);
   rpc EmitirJuegoEstadosFinancieros (EmitirJuegoEstadosFinancierosSolicitud) returns (EmitirJuegoEstadosFinancierosRespuesta);
   rpc FirmarEstadoFinanciero (FirmarEstadoFinancieroSolicitud) returns (EstadoFinancieroEmitidoRespuesta);

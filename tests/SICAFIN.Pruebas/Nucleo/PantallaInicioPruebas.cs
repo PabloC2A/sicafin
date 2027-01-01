@@ -231,6 +231,84 @@ public sealed class PantallaInicioPruebas
             }
         });
 
+    [Fact]
+    public Task Inicio_ErrorDeSesionEnRespuestaLimpiaBloquesYNotifica() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var canal = new CanalServicio(new HttpClientHandler(), reloj: new FakeTimeProvider());
+            var llamada = 0;
+            string? codigoNotificado = null;
+            using var modelo = new PantallaInicioViewModel(canal, (_, _) =>
+            {
+                if (++llamada == 1)
+                {
+                    return Task.FromResult(new ResumenTableroRespuesta
+                    {
+                        Exito = true,
+                        Bloques = { new BloqueTableroDatos { Clave = "SOCIOS", Titulo = "Socios" } },
+                    });
+                }
+                return Task.FromResult(new ResumenTableroRespuesta
+                {
+                    Exito = false,
+                    Error = new SICAFIN.Contratos.Comun.Error { Codigo = "E-SEG-SESION", Mensaje = "Sesión expirada." },
+                });
+            });
+            modelo.ErrorSesion += codigo => codigoNotificado = codigo;
+            modelo.AplicarSesion(CrearContexto(["REPRESENTANTE_LEGAL"]));
+            await Assert.IsAssignableFrom<Task>(modelo.ActualizarCommand.ExecutionTask).WaitAsync(TestContext.Current.CancellationToken);
+            Assert.Single(modelo.Bloques);
+
+            await modelo.ActualizarCommand.ExecuteAsync(null);
+            Assert.Empty(modelo.Bloques);
+            Assert.Empty(modelo.ErroresBloques);
+            Assert.Equal("E-SEG-SESION", codigoNotificado);
+        });
+
+    [Fact]
+    public Task Inicio_CambiarUsuarioRestableceEstadoCompleto() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var canal = new CanalServicio(new HttpClientHandler(), reloj: new FakeTimeProvider());
+            using var modelo = new PantallaInicioViewModel(canal, static (_, _) =>
+                Task.FromResult(new ResumenTableroRespuesta { Exito = true }));
+            modelo.AplicarSesion(CrearContexto(["ADMINISTRADOR_SISTEMA"]));
+            await Assert.IsAssignableFrom<Task>(modelo.ActualizarCommand.ExecutionTask).WaitAsync(TestContext.Current.CancellationToken);
+            modelo.PeriodoSeleccionado = "Personalizado";
+            modelo.FechaDesde = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            modelo.FechaHasta = new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero);
+            modelo.MensajeValidacion = "Error previo";
+
+            modelo.CambiarUsuario(null);
+            Assert.Equal("Últimos 30 días", modelo.PeriodoSeleccionado);
+            Assert.Null(modelo.FechaDesde);
+            Assert.Null(modelo.FechaHasta);
+            Assert.Null(modelo.MensajeValidacion);
+            Assert.Equal("Sesión autenticada", modelo.RolVisible);
+        });
+
+    [Fact]
+    public Task Inicio_ReintentarBloqueValidaFechasPersonalizadas() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var canal = new CanalServicio(new HttpClientHandler(), reloj: new FakeTimeProvider());
+            var consultas = 0;
+            using var modelo = new PantallaInicioViewModel(canal, (_, _) =>
+            {
+                consultas++;
+                return Task.FromResult(new ResumenTableroRespuesta { Exito = true });
+            });
+            modelo.AplicarSesion(CrearContexto(["REPRESENTANTE_LEGAL"]));
+            await Assert.IsAssignableFrom<Task>(modelo.ActualizarCommand.ExecutionTask).WaitAsync(TestContext.Current.CancellationToken);
+            modelo.PeriodoSeleccionado = "Personalizado";
+            modelo.FechaDesde = null;
+            modelo.FechaHasta = null;
+
+            await modelo.ReintentarBloqueCommand.ExecuteAsync(new ErrorBloqueTablero { Clave = "SOCIOS", Mensaje = "Fallo" });
+            Assert.Equal(1, consultas);
+            Assert.NotNull(modelo.MensajeValidacion);
+        });
+
     private static ContextoSesionCliente CrearContexto(IReadOnlyList<string> roles) =>
         new(new ResultadoInicioSesionCliente(
             Guid.CreateVersion7(),

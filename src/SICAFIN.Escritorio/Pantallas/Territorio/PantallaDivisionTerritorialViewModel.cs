@@ -326,9 +326,9 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     }
 
     [RelayCommand]
-    private Task ListarCatalogosAsync(CancellationToken ct) => CargarCatalogosAsync(trasConfirmacion: false, ct);
+    private Task ListarCatalogosAsync(CancellationToken ct) => CargarCatalogosAsync(trasConfirmacion: false, mensajeConfirmacionPrevio: null, ct);
 
-    private Task CargarCatalogosAsync(bool trasConfirmacion, CancellationToken ct)
+    private Task CargarCatalogosAsync(bool trasConfirmacion, string? mensajeConfirmacionPrevio, CancellationToken ct)
     {
         ErrorConsultaTerritorial = null;
         return EjecutarConsultaAsync(
@@ -387,12 +387,16 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                 }
 
                 SincronizarSelectoresTerritorio();
-                AvisarExito($"Provincias: {r.Provincias.Count} · Cantones: {r.Cantones.Count} · Parroquias: {r.Parroquias.Count} · Relaciones: {r.TiposRelacion.Count}.");
+                if (string.IsNullOrWhiteSpace(mensajeConfirmacionPrevio))
+                {
+                    AvisarExito($"Provincias: {r.Provincias.Count} · Cantones: {r.Cantones.Count} · Parroquias: {r.Parroquias.Count} · Relaciones: {r.TiposRelacion.Count}.");
+                }
             },
             LimpiarConsulta,
             () => false,
             "No se pudo listar la división territorial y tipos de relación.",
             ct,
+            mensajeConfirmacionPrevio: mensajeConfirmacionPrevio,
             mostrarErrorEnVista: aviso => ErrorConsultaTerritorial = aviso);
     }
 
@@ -442,7 +446,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
 
         if (confirmado)
         {
-            await CargarCatalogosAsync(trasConfirmacion: false, ct);
+            await CargarCatalogosAsync(trasConfirmacion: false, mensajeConfirmacionPrevio: "Registro territorial o de relación guardado.", ct);
         }
     }
 
@@ -452,7 +456,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
         if (operacion == OperacionGuardar)
         {
             CerrarFormularioFlotanteAlExito();
-            await CargarCatalogosAsync(trasConfirmacion: true, ct);
+            await CargarCatalogosAsync(trasConfirmacion: true, mensajeConfirmacionPrevio: Mensaje, ct);
         }
     }
 

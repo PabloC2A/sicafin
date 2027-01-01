@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -7,6 +7,7 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRegistrarInversion"
              x:DataType="pan:FormularioRegistrarInversion">
   <dialogos:DialogoFormulario Classes="formulario-lateral"
@@ -22,7 +23,12 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Entidad SFN *" Classes="etiqueta-campo" />
-            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenEntidadSfn}" />
+            <StackPanel Spacing="6">
+                  <TextBox Text="{Binding Pantalla.ListadoEntidades.Busqueda, Mode=TwoWay}" PlaceholderText="Código o nombre de la entidad" AutomationProperties.Name="Código o nombre de la entidad" />
+                  <form:SelectorBuscable Elementos="{Binding Pantalla.ListadoEntidades.Filas}" ElementoSeleccionado="{Binding Pantalla.EntidadInversionSeleccionada, Mode=TwoWay}"
+                                         MarcadorPosicion="Seleccione entidad SFN" AutomationProperties.Name="Seleccione entidad SFN" />
+                  <tablas:PaginacionControl DataContext="{Binding Pantalla.ListadoEntidades}" IsVisible="{Binding HayFilas}" />
+                </StackPanel>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de inversión *" Classes="etiqueta-campo" />

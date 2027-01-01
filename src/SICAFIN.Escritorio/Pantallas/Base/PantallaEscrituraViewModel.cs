@@ -23,6 +23,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     private bool _escrituraActiva;
     private bool _consultando;
     private bool _cargandoArchivo;
+    private bool _verificando;
     private bool _cargaInicialIntentada;
     private CancellationTokenSource? _cancelacionArchivo;
     private int _generacionArchivo;
@@ -460,7 +461,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         }
     }
 
-    private void ActualizarOcupado() => Ocupado = _escrituraActiva || _consultando || _cargandoArchivo;
+    private void ActualizarOcupado() => Ocupado = _escrituraActiva || _consultando || _cargandoArchivo || _verificando;
 
     protected static bool EsErrorAcceso(string? codigo) =>
         codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA" or "E-SEG-PERMISO" or "E-SEG-PERMISO-DENEGADO" or "E-SEG-DENEGADO";
@@ -652,7 +653,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             return;
         }
 
-        Ocupado = true;
+        _verificando = true;
+        ActualizarOcupado();
         var version = _versionSesion;
         try
         {
@@ -680,7 +682,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             {
                 _verificarPersonalizado = null;
             }
-            Ocupado = false;
+            _verificando = false;
+            ActualizarOcupado();
             ActualizarEstado();
         }
     }

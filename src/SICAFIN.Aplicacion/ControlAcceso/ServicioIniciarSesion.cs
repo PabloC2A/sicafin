@@ -354,7 +354,7 @@ public sealed class ServicioIniciarSesion
             capacidades);
     }
 
-    private static string GenerarTokenOpaco(Guid sesionId)
+    internal static string GenerarTokenOpaco(Guid sesionId)
     {
         string token;
         var sesionTexto = sesionId.ToString("D");
@@ -367,6 +367,6 @@ public sealed class ServicioIniciarSesion
         return token;
     }
 
-    private static string CalcularSha256Hex(string token) =>
+    internal static string CalcularSha256Hex(string token) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }

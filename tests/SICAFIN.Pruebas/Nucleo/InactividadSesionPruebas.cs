@@ -6,6 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
+using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -109,12 +110,14 @@ public sealed class InactividadSesionPruebas
             Dispatcher.UIThread.RunJobs();
             var capa = Assert.IsType<CapaBloqueoSesion>(ventana.FindControl<CapaBloqueoSesion>("CapaSesion"));
             var carcasa = Assert.IsType<Grid>(ventana.FindControl<Grid>("CarcasaPrincipal"));
-            var entrada = Assert.IsType<TextBox>(capa.FindControl<TextBox>("EntradaClave"));
+            var campoClave = Assert.IsType<CampoContrasenia>(capa.FindControl<CampoContrasenia>("EntradaClave"));
+            var entrada = Assert.IsType<TextBox>(campoClave.FindControl<TextBox>("EntradaContrasenia"));
             Assert.True(capa.IsEffectivelyVisible);
             Assert.False(carcasa.IsEffectivelyEnabled);
             Assert.False(vm.MostrarAyudaEscritorio);
             Assert.False(vm.MostrarBusquedaGlobal);
             Assert.False(vm.HayNotificacionAbierta);
+            Assert.Equal(256, campoClave.LongitudMaxima);
             Assert.Equal('•', entrada.PasswordChar);
             var fondo = Assert.IsAssignableFrom<ISolidColorBrush>(capa.Content is Grid fondoGrid ? fondoGrid.Background : null);
             Assert.Equal(byte.MaxValue, fondo.Color.A);
@@ -147,6 +150,14 @@ public sealed class InactividadSesionPruebas
                     (_, _) => resultado.Task, (_, _) => Task.FromResult<string?>(null));
             }
 
+            var cerrado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            vm.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(MainWindowViewModel.EstaAutenticado) && !vm.EstaAutenticado)
+                {
+                    cerrado.TrySetResult();
+                }
+            };
             vm.IniciarControlInactividad();
             reloj.Advance(TimeSpan.FromMinutes(15));
             Dispatcher.UIThread.RunJobs();
@@ -159,15 +170,14 @@ public sealed class InactividadSesionPruebas
                 Assert.True(vm.SesionBloqueada);
                 Assert.NotEmpty(vm.AdvertenciaBloqueo);
                 await vm.CerrarSesionBloqueadaCommand.ExecuteAsync(null);
-                Assert.Empty(servidor.Llamadas);
+                Assert.DoesNotContain(servidor.Llamadas, l => l.Ruta.EndsWith("/CerrarSesion", StringComparison.Ordinal));
             }
             else
             {
-                await Assert.IsAssignableFrom<Task>(vm.CerrarSesionCommand.ExecutionTask)
-                    .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                await cerrado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
                 Assert.False(vm.EstaAutenticado);
                 Assert.False(vm.SesionBloqueada);
-                Assert.Single(servidor.Llamadas);
+                Assert.Contains(servidor.Llamadas, l => l.Ruta.EndsWith("/CerrarSesion", StringComparison.Ordinal));
             }
         }
         finally

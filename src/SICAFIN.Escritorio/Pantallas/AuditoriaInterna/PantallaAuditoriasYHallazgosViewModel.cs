@@ -47,6 +47,18 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.PlanificarYEjecutarAuditoria];
 
 
+    private ListadoAuditoriaViewModel? _listado;
+    public ListadoAuditoriaViewModel Listado => _listado ??= new(
+        [new(string.Empty, "Todos"), new("INTERNA", "Interna"), new("EXTERNA_ANUAL", "Externa anual"), new("ARQUEO", "Arqueo"), new("REVISION_CARTERA", "Revisión de cartera"), new("INSPECCION_SEPS", "Inspección SEPS")],
+        (solicitud, ct) => Cliente.ListarAuditoriasAsync(solicitud, deadline: Plazo(), cancellationToken: ct),
+        async id =>
+        {
+            ConsultaAuditoriaId = id;
+            await ConsultarAuditoriaCommand.ExecuteAsync(null);
+        },
+        () => ConsultaAuditoriaId = string.Empty,
+        () => VersionSesion, EsSesionVigente, NotificarErrorSesion);
+
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();
 
@@ -402,6 +414,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
 
     protected override void AlCambiarUsuario()
     {
+        _listado?.Limpiar();
         ResolucionesDisponibles = [new(string.Empty, "Sin resolución vinculada")];
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarAuditoriaCommand);
@@ -409,6 +422,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
 
     protected override void AlLiberar()
     {
+        _listado?.Limpiar();
         BuscadorAuditor.PropertyChanged -= AlCambiarTextoAuditor;
         AlDesmontarVista();
         base.AlLiberar();

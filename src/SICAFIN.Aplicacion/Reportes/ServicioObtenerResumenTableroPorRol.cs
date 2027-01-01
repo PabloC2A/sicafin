@@ -1,4 +1,6 @@
-﻿using SICAFIN.Aplicacion.Comun;
+﻿using System.Data.Common;
+using System.Diagnostics;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Reportes;
@@ -23,16 +25,17 @@ public sealed record ErrorBloqueTableroDto(string Clave, string Mensaje);
 
 /// <summary>Consulta del resumen agregado del tablero de acuerdo con los permisos efectivos.</summary>
 public sealed class ServicioObtenerResumenTableroPorRol(
-    IUnidadDeTrabajo unidadDeTrabajo,
     ISesion sesion,
     ISesionUsuarioRepositorio sesiones,
     ITableroIndicadoresRepositorio tablero,
+    ITraductorErrores traductor,
     TimeProvider reloj)
 {
     private static readonly string[] ClavesBloque =
     [
-        "TURNO_Y_PROYECCION", "SUPERVISION_CAJA", "SOCIOS", "RESUMEN_CARTERA", "FLUJO_FINANCIERO",
-        "MORA_Y_VENCIMIENTOS", "RANKING_AHORROS", "CONTABILIDAD_Y_TESORERIA", "CUMPLIMIENTO_GOBIERNO_Y_SEGURIDAD",
+        "TURNO_Y_PROYECCION", "SUPERVISION_CAJA", "SOCIOS", "RESUMEN_AHORROS", "RESUMEN_CARTERA",
+        "FLUJO_FINANCIERO", "MORA_Y_VENCIMIENTOS", "RANKING_AHORROS", "CONTABILIDAD_Y_TESORERIA",
+        "CUMPLIMIENTO_PLA", "GOBIERNO_Y_DERECHOS", "AUDITORIA_Y_SEGURIDAD",
     ];
 
     /// <summary>Devuelve únicamente bloques autorizados; cada fallo de lectura queda aislado por bloque.</summary>
@@ -49,30 +52,29 @@ public sealed class ServicioObtenerResumenTableroPorRol(
             return RespuestaAplicacion.Fallo<ResumenTableroPorRolDto>("E-SEG-SESION", "Debe iniciar sesión para consultar el tablero.");
         }
 
-        var hoy = DateOnly.FromDateTime(reloj.GetLocalNow().DateTime);
+        var hoy = RelojNegocio.FechaActual(reloj);
         var periodo = DeterminarPeriodo(fechaDesde, fechaHasta, preset, hoy);
         if (periodo is null)
         {
             return RespuestaAplicacion.Fallo<ResumenTableroPorRolDto>("E-REP-FECHA", "El período del tablero no es válido.");
         }
 
-        if (bloquesSolicitados is { Count: > 9 }
+        if (bloquesSolicitados is { Count: > 12 }
             || bloquesSolicitados?.Any(b => string.IsNullOrWhiteSpace(b) || b.Length > 60) == true)
         {
             return RespuestaAplicacion.Fallo<ResumenTableroPorRolDto>("E-REP-BLOQUES", "La solicitud contiene bloques no válidos.");
         }
 
-        await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
         try
         {
-            if (!await tablero.UsuarioActivo(tx, usuarioId, ct).ConfigureAwait(false))
+            if (!await tablero.UsuarioActivo(usuarioId, ct).ConfigureAwait(false))
             {
                 return RespuestaAplicacion.Fallo<ResumenTableroPorRolDto>("E-SEG-USUARIO-INACTIVO", "El usuario no está activo.");
             }
 
-            var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, usuarioId, ct).ConfigureAwait(false);
+            var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(usuarioId, ct).ConfigureAwait(false);
             var roles = rolesYPermisos.Roles.ToHashSet(StringComparer.Ordinal);
-            var permisos = rolesYPermisos.Permisos.ToHashSet(StringComparer.Ordinal);
+            var permisos = ExpandirPermisos(rolesYPermisos.Permisos);
             var autorizados = ClavesBloque.Where(clave => EstaAutorizado(clave, roles, permisos)).ToHashSet(StringComparer.Ordinal);
             var pedidos = bloquesSolicitados is { Count: > 0 }
                 ? bloquesSolicitados.Where(autorizados.Contains).Distinct(StringComparer.Ordinal).ToArray()
@@ -91,15 +93,16 @@ public sealed class ServicioObtenerResumenTableroPorRol(
             {
                 try
                 {
-                    var datosBloque = await tablero.ConsultarBloque(tx, bloque, usuarioId, periodo.Value.Desde, periodo.Value.Hasta, ct).ConfigureAwait(false);
+                    var datosBloque = await tablero.ConsultarBloque(bloque, usuarioId, periodo.Value.Desde, periodo.Value.Hasta, ct).ConfigureAwait(false);
                     bloques.Add(new BloqueTableroPorRolDto(bloque, datosBloque, bloque == "TURNO_Y_PROYECCION" && roles.Contains("CAJERO")));
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
                     throw;
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
+                    Trace.TraceWarning("No se pudo consultar el bloque de tablero {0} ({1}).", bloque, ex.GetType().Name);
                     errores.Add(new ErrorBloqueTableroDto(bloque, "No fue posible consultar este bloque. Puede reintentarlo."));
                 }
             }
@@ -114,27 +117,41 @@ public sealed class ServicioObtenerResumenTableroPorRol(
                 bloques,
                 errores));
         }
-        finally
+        catch (DbException ex)
         {
-            await tx.Deshacer(ct).ConfigureAwait(false);
+            return RespuestaAplicacion.Desde<ResumenTableroPorRolDto>(traductor.Traducir(ex));
         }
+    }
+
+    private static HashSet<string> ExpandirPermisos(IReadOnlyList<string> codigos)
+    {
+        var conjunto = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var codigo in codigos)
+        {
+            foreach (var equivalente in PermisosSistema.ExpandirEquivalentes(codigo))
+            {
+                conjunto.Add(equivalente);
+            }
+        }
+
+        return conjunto;
     }
 
     private static bool EstaAutorizado(string bloque, HashSet<string> roles, HashSet<string> permisos) => bloque switch
     {
         "TURNO_Y_PROYECCION" => TieneRol(roles, "CAJERO", "SUPERVISOR", "OPERADOR_INTEGRAL"),
         "SUPERVISION_CAJA" => TieneRol(roles, "SUPERVISOR", "REPRESENTANTE_LEGAL", "AUDITOR", "ADMINISTRADOR_SISTEMA"),
-        "SOCIOS" => TieneRol(roles, "REPRESENTANTE_LEGAL", "OPERADOR_INTEGRAL", "AUDITOR", "ADMINISTRADOR_SISTEMA")
-            || TienePermiso(permisos, PermisosSistema.SociosRegistrarPersona, PermisosSistema.SociosAdmitir, PermisosSistema.SociosDarDeBaja, PermisosSistema.SociosLiquidarHaberes,
-                "d3.registrar_persona", "d3.admitir_socio", "d3.dar_de_baja_socio", "d3.liquidar_haberes"),
-        "RESUMEN_CARTERA" => TieneRol(roles, "REPRESENTANTE_LEGAL", "OPERADOR_INTEGRAL", "AUDITOR", "ADMINISTRADOR_SISTEMA")
+        "SOCIOS" => TieneRol(roles, "REPRESENTANTE_LEGAL", "OPERADOR_INTEGRAL", "AUDITOR", "ADMINISTRADOR_SISTEMA"),
+        "RESUMEN_AHORROS" => TieneRol(roles, "REPRESENTANTE_LEGAL", "OPERADOR_INTEGRAL", "AUDITOR", "ADMINISTRADOR_SISTEMA"),
+        "RESUMEN_CARTERA" => TieneRol(roles, "OFICIAL_CREDITO", "REPRESENTANTE_LEGAL", "OPERADOR_INTEGRAL", "AUDITOR", "ADMINISTRADOR_SISTEMA")
             || TienePermiso(permisos, "d6.gestionar_cobranza", "d7.calificar_y_provisionar_cartera", "d10.consultar_reportes_contables_basicos", "d10.consultar_otros_reportes_contables"),
-        "FLUJO_FINANCIERO" => TieneRol(roles, "REPRESENTANTE_LEGAL", "OPERADOR_INTEGRAL", "CONTADOR", "AUDITOR", "ADMINISTRADOR_SISTEMA")
-            || TienePermiso(permisos, "d1.abrir_turno", "d1.cerrar_turno_con_arqueo", "d9.registrar_orden_de_ingreso", "d9.registrar_orden_de_pago", "d10.consultar_reportes_contables_basicos"),
+        "FLUJO_FINANCIERO" => TieneRol(roles, "REPRESENTANTE_LEGAL", "OPERADOR_INTEGRAL", "CONTADOR", "AUDITOR", "ADMINISTRADOR_SISTEMA"),
         "MORA_Y_VENCIMIENTOS" => TieneRol(roles, "OFICIAL_CREDITO", "REPRESENTANTE_LEGAL", "SUPERVISOR", "AUDITOR", "ADMINISTRADOR_SISTEMA"),
-        "RANKING_AHORROS" => TieneRol(roles, "REPRESENTANTE_LEGAL", "AUDITOR", "ADMINISTRADOR_SISTEMA"),
+        "RANKING_AHORROS" => TieneRol(roles, "REPRESENTANTE_LEGAL", "AUDITOR"),
         "CONTABILIDAD_Y_TESORERIA" => TieneRol(roles, "CONTADOR", "REPRESENTANTE_LEGAL", "AUDITOR", "ADMINISTRADOR_SISTEMA"),
-        "CUMPLIMIENTO_GOBIERNO_Y_SEGURIDAD" => TieneRol(roles, "OFICIAL_CUMPLIMIENTO", "AUDITOR", "SECRETARIO", "ADMINISTRADOR_SISTEMA"),
+        "CUMPLIMIENTO_PLA" => TieneRol(roles, "OFICIAL_CUMPLIMIENTO", "AUDITOR"),
+        "GOBIERNO_Y_DERECHOS" => TieneRol(roles, "SECRETARIO", "AUDITOR", "ADMINISTRADOR_SISTEMA"),
+        "AUDITORIA_Y_SEGURIDAD" => TieneRol(roles, "AUDITOR", "ADMINISTRADOR_SISTEMA"),
         _ => false,
     };
 

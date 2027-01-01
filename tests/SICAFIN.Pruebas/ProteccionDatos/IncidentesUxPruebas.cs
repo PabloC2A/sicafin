@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -62,6 +63,74 @@ public sealed class IncidentesUxPruebas
             Assert.Equal(0, transporte.Llamadas);
             Assert.False(modelo.MostrarConfirmacion);
         });
+
+    [Fact]
+    public Task SelectorMuestraSoloReferenciaYFechaYEnvíaLaEvidenciaAlFormularioActivo() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteEvidencias();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-incidente");
+            using var modelo = new PantallaIncidentesSeguridadViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.AbrirRegistrarIncidenteCommand.Execute(null);
+            var formulario = Assert.IsType<FormularioRegistrarIncidente>(modelo.ModeloFormularioFlotante);
+            var vista = new PanelRegistrarIncidente { DataContext = formulario };
+            var ventana = new Window { Content = vista, Width = 620, Height = 800 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                await modelo.BuscarEvidenciasCommand.ExecuteAsync(null);
+                Assert.Equal(8, transporte.TamanoPagina);
+                var fila = Assert.Single(modelo.EvidenciasDisponibles);
+                Assert.Contains("Ref. ABC12345", fila.Etiqueta);
+                Assert.DoesNotContain(transporte.ArchivoId, fila.Etiqueta);
+                modelo.EvidenciaSeleccionada = fila;
+                modelo.AgregarEvidenciaCommand.Execute(null);
+                modelo.AgregarEvidenciaCommand.Execute(null);
+                Assert.Single(modelo.EvidenciasAgregadas);
+                Assert.Equal(transporte.ArchivoId, modelo.EvidenciasInicialesTexto);
+                Assert.Empty(modelo.EvidenciasContencionTexto);
+                Assert.Empty(modelo.EvidenciasCierreTexto);
+                modelo.QuitarEvidenciaCommand.Execute(fila);
+                Assert.Empty(modelo.EvidenciasAgregadas);
+                Assert.Empty(modelo.EvidenciasInicialesTexto);
+
+                modelo.CerrarFormularioFlotanteCommand.Execute(null);
+                Assert.Empty(modelo.EvidenciasDisponibles);
+                Assert.Null(modelo.EvidenciaSeleccionada);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    private sealed class TransporteEvidencias : HttpMessageHandler
+    {
+        public string ArchivoId { get; } = Guid.CreateVersion7().ToString("D");
+        public int TamanoPagina { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.EndsWith("/ListarEvidenciasIncidente", request.RequestUri?.AbsolutePath);
+            var contenido = Assert.IsAssignableFrom<HttpContent>(request.Content);
+            var datos = await contenido.ReadAsByteArrayAsync(cancellationToken);
+            var filtro = ListarEvidenciasIncidenteSolicitud.Parser.ParseFrom(datos, 5, datos.Length - 5);
+            TamanoPagina = filtro.TamanoPagina;
+            return ContratosGrpcPrueba.Enmarcar(new ListarEvidenciasIncidenteRespuesta
+            {
+                Exito = true,
+                Pagina = filtro.Pagina,
+                TotalRegistros = 1,
+                Filas = { new EvidenciaIncidenteResumen
+                {
+                    ArchivoId = ArchivoId, Referencia = "Ref. ABC12345", RegistradoEn = "2026-12-17T12:00:00.000Z",
+                } },
+            });
+        }
+    }
 
     private sealed class TransporteSinRpc : HttpMessageHandler
     {

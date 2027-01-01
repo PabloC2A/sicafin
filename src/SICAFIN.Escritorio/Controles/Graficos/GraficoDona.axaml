@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:graficos="using:SICAFIN.Escritorio.Controles.Graficos"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Controles.Graficos.GraficoDona"
              AutomationProperties.Name="Dona del período">
   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20" MinHeight="225" VerticalAlignment="Center">
@@ -23,24 +24,35 @@
                    TextAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
     </Grid>
-    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
-      <TextBlock x:Name="EstadoVacio" Text="Sin datos registrados en el período."
-                 Classes="texto-secundario" TextWrapping="Wrap" IsVisible="False" />
-      <ItemsControl x:Name="Leyenda" AutomationProperties.Name="Leyenda del gráfico">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="graficos:ItemLeyendaDona">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" Margin="0,4">
-              <Ellipse Width="10" Height="10" Fill="{Binding Color}" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="{Binding Etiqueta}" TextTrimming="CharacterEllipsis"
-                         VerticalAlignment="Center" FontSize="12.5" FontWeight="Medium" />
-              <TextBlock Grid.Column="2" Text="{Binding Porcentaje}" FontFeatures="tnum"
-                         Classes="texto-secundario" VerticalAlignment="Center" FontSize="12.5" />
-              <TextBlock Grid.Column="3" Text="{Binding Valor}" FontFeatures="tnum" FontWeight="SemiBold"
-                         VerticalAlignment="Center" FontSize="12.5" TextAlignment="Right" />
-            </Grid>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
+    <Grid Grid.Column="1" RowDefinitions="Auto,*" VerticalAlignment="Center" RowSpacing="4">
+      <Button x:Name="VerDatos"
+              Classes="boton-accion-fila"
+              Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="0"
+              HorizontalAlignment="Right" VerticalAlignment="Top"
+              ToolTip.Tip="Ver datos en tabla"
+              AutomationProperties.Name="Ver datos del gráfico en tabla">
+        <material:MaterialIcon Kind="TableLarge" Width="16" Height="16"
+                               Foreground="{DynamicResource ColorTextoSecundario}" />
+      </Button>
+      <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="10">
+        <TextBlock x:Name="EstadoVacio" Text="Sin datos registrados en el período."
+                   Classes="texto-secundario" TextWrapping="Wrap" IsVisible="False" />
+        <ItemsControl x:Name="Leyenda" AutomationProperties.Name="Leyenda del gráfico">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="graficos:ItemLeyendaDona">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" Margin="0,4">
+                <Ellipse Width="10" Height="10" Fill="{Binding Color}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Etiqueta}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" FontSize="12.5" FontWeight="Medium" />
+                <TextBlock Grid.Column="2" Text="{Binding Porcentaje}" FontFeatures="tnum"
+                           Classes="texto-secundario" VerticalAlignment="Center" FontSize="12.5" />
+                <TextBlock Grid.Column="3" Text="{Binding Valor}" FontFeatures="tnum" FontWeight="SemiBold"
+                           VerticalAlignment="Center" FontSize="12.5" TextAlignment="Right" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
   </Grid>
 </UserControl>

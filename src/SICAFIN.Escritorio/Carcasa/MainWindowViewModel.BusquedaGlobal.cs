@@ -56,7 +56,7 @@ public sealed partial class MainWindowViewModel
         else if (resultado.Socio is { } socio)
         {
             var destino = Pantallas.OfType<PantallaFichaSocioViewModel>().FirstOrDefault();
-            if (destino is null)
+            if (destino is null || !RegistroDescriptoresPantallas.PuedeAcceder(destino, _contextoBusquedaGlobal))
             {
                 return;
             }
@@ -64,16 +64,23 @@ public sealed partial class MainWindowViewModel
             await NavegarSocios(DestinoSocios.Ficha, socio);
         }
         else if (resultado.Credito is { } credito &&
-                 Pantallas.OfType<PantallaListadoCreditoViewModel>().FirstOrDefault() is { } listado)
+                 Pantallas.OfType<PantallaListadoCreditoViewModel>().FirstOrDefault() is { } listado &&
+                 RegistroDescriptoresPantallas.PuedeAcceder(listado, _contextoBusquedaGlobal))
         {
             CerrarBusquedaGlobal();
             listado.TipoSeleccionado = 0;
             listado.EstadoSeleccionado = EstadoListadoCredito.Creditos[^1];
+            var mismaBusqueda = string.Equals(listado.Busqueda.Trim(), credito.NumeroOperacion.Trim(), StringComparison.Ordinal);
             listado.Busqueda = credito.NumeroOperacion;
             AbrirPantalla(listado);
+            if (mismaBusqueda)
+            {
+                listado.BuscarCommand.Execute(null);
+            }
         }
         else if (resultado.Cuenta is { } cuenta &&
-                 Pantallas.OfType<PantallaAperturaAhorroViewModel>().FirstOrDefault() is { } apertura)
+                 Pantallas.OfType<PantallaAperturaAhorroViewModel>().FirstOrDefault() is { } apertura &&
+                 RegistroDescriptoresPantallas.PuedeAcceder(apertura, _contextoBusquedaGlobal))
         {
             CerrarBusquedaGlobal();
             apertura.AplicarCuentaDesdeBusqueda(cuenta);

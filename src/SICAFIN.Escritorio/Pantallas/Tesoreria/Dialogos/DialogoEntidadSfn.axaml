@@ -33,10 +33,7 @@
             <form:CampoTexto Etiqueta="Código de entidad" Texto="{Binding Pantalla.CodigoEntidad}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Entidad existente (para actualizar)" Classes="etiqueta-campo" />
-            <form:SelectorBuscable Elementos="{Binding Pantalla.EntidadesSesion}"
-                                   ElementoSeleccionado="{Binding Pantalla.EntidadSeleccionada, Mode=TwoWay}"
-                                   MarcadorPosicion="Buscar entidad existente" AutomationProperties.Name="Entidad existente para actualizar" />
+            <TextBlock Text="Entidad en edición" Classes="etiqueta-campo" />
             <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenEntidadExistente}" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>

@@ -1,4 +1,5 @@
-﻿using Avalonia.Automation;
+﻿using System.Collections.Concurrent;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using SICAFIN.Contratos.Contabilidad;
@@ -97,6 +98,53 @@ public sealed class SelectoresCatalogoPruebas
         vista => Assert.Contains(vista.GetVisualDescendants().OfType<SelectorBuscable>(),
             selector => AutomationProperties.GetName(selector) == "Código de canal"));
 
+    [Fact]
+    public Task CobrosConCanalNuloNoLanzaYPublicaValidacion() => SesionAvalonia.EjecutarAsync(async () =>
+    {
+        using var transporte = new TransporteCatalogos();
+        using var canal = new CanalServicio(transporte);
+        canal.EstablecerSesion("sesion-prueba");
+        using var modelo = new PantallaCobrosVentanillaViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        modelo.CanalCodigo = null;
+        modelo.BusquedaCredito = "CR-001";
+        modelo.MontoCuotaTexto = "10.00";
+
+        await modelo.CobrarCuotaCommand.ExecuteAsync(null);
+
+        Assert.NotNull(modelo.Mensaje);
+        Assert.Contains("canal", modelo.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("CobrarCuotaCredito", transporte.Metodos);
+    });
+
+    [Fact]
+    public Task CambiarUsuarioLimpiaSelectoresDeBovedaYOrdenes() => SesionAvalonia.EjecutarAsync(async () =>
+    {
+        using var transporte = new TransporteCatalogos();
+        using var canal = new CanalServicio(transporte);
+        canal.EstablecerSesion("sesion-prueba");
+        using var boveda = new PantallaMovimientosBovedaViewModel(canal);
+        boveda.CambiarUsuario(Guid.CreateVersion7());
+        var cargadoBoveda = EsperarCambio(boveda.TiposDisponibles);
+        boveda.NotificarApertura();
+        await cargadoBoveda.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        boveda.TipoSeleccionado = Assert.Single(boveda.TiposDisponibles);
+        boveda.CambiarUsuario(null);
+        Assert.Null(boveda.TipoSeleccionado);
+
+        using var ordenes = new PantallaOrdenesTesoreriaViewModel(canal);
+        ordenes.CambiarUsuario(Guid.CreateVersion7());
+        var cargadoOrdenes = EsperarCambio(ordenes.CuentasDisponibles);
+        ordenes.NotificarApertura();
+        await cargadoOrdenes.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        var cuenta = Assert.Single(ordenes.CuentasDisponibles);
+        ordenes.CuentaPagoSeleccionada = cuenta;
+        ordenes.CuentaIngresoSeleccionada = cuenta;
+        ordenes.CambiarUsuario(null);
+        Assert.Null(ordenes.CuentaPagoSeleccionada);
+        Assert.Null(ordenes.CuentaIngresoSeleccionada);
+    });
+
     private static Task EsperarCambio<T>(System.Collections.ObjectModel.ObservableCollection<T> opciones)
     {
         var cargado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -112,13 +160,13 @@ public sealed class SelectoresCatalogoPruebas
 
     private sealed class TransporteCatalogos : HttpMessageHandler
     {
-        public List<string> Metodos { get; } = [];
+        public ConcurrentQueue<string> Metodos { get; } = [];
         public string? ProductoId { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var metodo = request.RequestUri?.Segments.Last() ?? string.Empty;
-            Metodos.Add(metodo);
+            Metodos.Enqueue(metodo);
             switch (metodo)
             {
                 case "ConsultarPlanCuentas":

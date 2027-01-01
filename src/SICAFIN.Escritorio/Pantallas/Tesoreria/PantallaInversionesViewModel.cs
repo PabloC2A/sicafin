@@ -24,10 +24,52 @@ public sealed record FilaCuotaInversionTabla(
 public sealed record OpcionInversion(string Valor, string Etiqueta);
 
 /// <summary>Registro y consulta de inversiones financieras institucionales.</summary>
-public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaInversionesViewModel
+    : PantallaEscrituraViewModel, IPantalla
 {
     private readonly List<FilaCuotaInversionTabla> _cuotas = [];
+
+    public PantallaInversionesViewModel(CanalServicio canal) : base(canal)
+    {
+        ListadoInversiones = new(canal, ListadoTesoreria.Inversiones, NotificarErrorSesion);
+        ListadoEntidades = new(canal, ListadoTesoreria.Entidades, NotificarErrorSesion);
+        ListadoInversiones.FiltrosCambiados += DesvincularConsulta;
+    }
+
+    public ListadoTesoreriaViewModel ListadoInversiones { get; }
+    public ListadoTesoreriaViewModel ListadoEntidades { get; }
+
+    [ObservableProperty] public partial FilaTesoreriaLista? EntidadInversionSeleccionada { get; set; }
+
+    partial void OnEntidadInversionSeleccionadaChanged(FilaTesoreriaLista? value)
+    {
+        EntidadSfnId = value?.Id ?? string.Empty;
+        OnPropertyChanged(nameof(ResumenEntidadSfn));
+    }
+
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        bool permitido = sesion.TieneCapacidad(CatalogoPermisos.RegistrarInversion);
+        ListadoInversiones.Autorizar(permitido);
+        ListadoEntidades.Autorizar(permitido);
+    }
+
+    [RelayCommand]
+    private Task RecargarListadosAsync(CancellationToken cancellationToken) => Task.WhenAll(
+        ListadoInversiones.CargarAsync(cancellationToken: cancellationToken),
+        ListadoEntidades.CargarAsync(cancellationToken: cancellationToken));
+
+    [RelayCommand]
+    private async Task ConsultarFilaAsync(FilaTesoreriaLista? fila, CancellationToken cancellationToken)
+    {
+        if (fila is not null && !Ocupado)
+        {
+            InversionConsultaId = fila.Id;
+            await ConsultarInversionAsync(cancellationToken);
+        }
+    }
+
+    private void DesvincularConsulta() => InversionConsultaId = string.Empty;
 
     /// <inheritdoc />
     public string Titulo => "Inversiones";
@@ -157,13 +199,15 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
 
     internal void AlDesmontarVista()
     {
+        ListadoInversiones.Cancelar();
+        ListadoEntidades.Cancelar();
         CancelarConsultaActiva(ConsultarInversionCommand, ReintentarConsultaCommand);
         ConsultaReintentable = false;
     }
 
-    public string ResumenEntidadSfn => string.IsNullOrWhiteSpace(EntidadSfnId)
+    public string ResumenEntidadSfn => EntidadInversionSeleccionada?.Etiqueta ?? (string.IsNullOrWhiteSpace(EntidadSfnId)
         ? "Sin entidad SFN vinculada. Regístrala en Entidades y cuentas o usa Precargar desde sesión."
-        : $"Entidad SFN vinculada · referencia {FormatosOperativos.FormatearReferencia(EntidadSfnId, FormatosOperativos.EstiloReferencia.IdentificadorCorto)}.";
+        : $"Entidad SFN vinculada · referencia {FormatosOperativos.FormatearReferencia(EntidadSfnId, FormatosOperativos.EstiloReferencia.IdentificadorCorto)}.");
 
     public string ResumenSolicitudAprobacion => string.IsNullOrWhiteSpace(SolicitudAprobacionId)
         ? "Sin solicitud de doble firma previa (se generará si supera umbral)."
@@ -203,7 +247,12 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
         var cuentasTask = ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
         var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
         var tiposTask = ConsultasRapidasCanal.ListarTiposTransaccionAsync(Canal, Plazo(), ct);
-        await Task.WhenAll(cuentasTask, organosTask, tiposTask);
+        var version = VersionSesion;
+        await Task.WhenAll(cuentasTask, organosTask, tiposTask, RecargarListadosAsync(ct));
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
 
         var (cuentas, avisoCuentas) = await cuentasTask;
         CuentasContablesDisponibles.Clear();
@@ -342,6 +391,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
             {
                 CerrarFormularioFlotanteAlExito();
                 CargarInversion(r.Inversion!, $"Inversión {r.Inversion.Tipo} registrada ({r.Inversion.Comprobante}).");
+                _ = ListadoInversiones.CargarAsync();
             },
             ct);
     }
@@ -354,7 +404,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
             : InversionConsultaId;
         if (!FormatosOperativos.TryParseUuid(invTexto, out var inversionId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de la inversión.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione una inversión del listado.");
             return;
         }
 
@@ -438,12 +488,18 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
 
     protected override void AlCambiarUsuario()
     {
+        EntidadInversionSeleccionada = null;
+        ListadoEntidades.Limpiar();
+        ListadoInversiones.Limpiar();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarInversionCommand, ReintentarConsultaCommand);
     }
 
     protected override void AlLiberar()
     {
+        ListadoInversiones.FiltrosCambiados -= DesvincularConsulta;
+        ListadoEntidades.Dispose();
+        ListadoInversiones.Dispose();
         CancelarConsultaActiva(ConsultarInversionCommand, ReintentarConsultaCommand);
         base.AlLiberar();
     }

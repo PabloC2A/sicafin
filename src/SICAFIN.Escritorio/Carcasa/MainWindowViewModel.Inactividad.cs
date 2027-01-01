@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Diagnostics;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.ControlAcceso;
@@ -11,10 +12,13 @@ public sealed partial class MainWindowViewModel
     internal TimeSpan LimiteInactividad { get; set; } = TimeSpan.FromMinutes(15);
     internal TimeSpan LimiteBloqueo { get; set; } = TimeSpan.FromMinutes(15);
 
+    private readonly Lock _bloqueoInactividad = new();
     private ITimer? _temporizadorInactividad;
     private long _ultimaActividad;
     private long _inicioBloqueo;
     private long _generacionInactividad;
+
+    internal Action? SolicitarCerrarVentanasSuperpuestas { get; set; }
 
     [ObservableProperty]
     public partial bool SesionBloqueada { get; private set; }
@@ -42,31 +46,54 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        _ultimaActividad = _reloj.GetTimestamp();
-        var generacion = _generacionInactividad;
-        _temporizadorInactividad = _reloj.CreateTimer(
-            _ => EjecutarEnHiloUi(() => EvaluarInactividad(generacion)),
-            null, AvisoInactividad, Timeout.InfiniteTimeSpan);
+        _canal?.EstablecerBloqueoSesion(false);
+        lock (_bloqueoInactividad)
+        {
+            _ultimaActividad = _reloj.GetTimestamp();
+            var generacion = _generacionInactividad;
+            _temporizadorInactividad = _reloj.CreateTimer(
+                _ => EjecutarEnHiloUi(() => EvaluarInactividad(generacion)),
+                null, AvisoInactividad, Timeout.InfiniteTimeSpan);
+        }
     }
 
     internal void RegistrarActividad()
     {
-        if (!EstaAutenticado || SesionBloqueada || _temporizadorInactividad is null)
+        ITimer? temporizador;
+        long ultima;
+        long generacion;
+        lock (_bloqueoInactividad)
         {
-            return;
+            if (!EstaAutenticado || SesionBloqueada || _temporizadorInactividad is null)
+            {
+                return;
+            }
+
+            temporizador = _temporizadorInactividad;
+            ultima = _ultimaActividad;
+            generacion = _generacionInactividad;
         }
 
         // No aceptar actividad tardía si el callback del reloj aún espera al hilo de UI.
-        if (_reloj.GetElapsedTime(_ultimaActividad) >= LimiteInactividad)
+        if (_reloj.GetElapsedTime(ultima) >= LimiteInactividad)
         {
-            EvaluarInactividad(_generacionInactividad);
+            EvaluarInactividad(generacion);
             return;
         }
 
-        _ultimaActividad = _reloj.GetTimestamp();
+        lock (_bloqueoInactividad)
+        {
+            if (!ReferenceEquals(_temporizadorInactividad, temporizador) || generacion != _generacionInactividad || SesionBloqueada)
+            {
+                return;
+            }
+
+            _ultimaActividad = _reloj.GetTimestamp();
+            temporizador.Change(AvisoInactividad, Timeout.InfiniteTimeSpan);
+        }
+
         MostrarAvisoInactividad = false;
         TiempoParaBloqueo = string.Empty;
-        _temporizadorInactividad.Change(AvisoInactividad, Timeout.InfiniteTimeSpan);
     }
 
     [RelayCommand]
@@ -74,47 +101,72 @@ public sealed partial class MainWindowViewModel
 
     private void EvaluarInactividad(long generacion)
     {
-        if (generacion != _generacionInactividad || !EstaAutenticado || _temporizadorInactividad is null)
+        ITimer? temporizador;
+        long ultima;
+        long inicioBloqueo;
+        lock (_bloqueoInactividad)
         {
-            return;
+            if (generacion != _generacionInactividad || !EstaAutenticado || _temporizadorInactividad is null)
+            {
+                return;
+            }
+
+            temporizador = _temporizadorInactividad;
+            ultima = _ultimaActividad;
+            inicioBloqueo = _inicioBloqueo;
         }
 
         if (SesionBloqueada)
         {
-            if (_reloj.GetElapsedTime(_inicioBloqueo) < LimiteBloqueo)
+            if (_reloj.GetElapsedTime(inicioBloqueo) < LimiteBloqueo)
             {
                 return;
             }
 
             if (DesbloquearSesionCommand.IsRunning)
             {
-                _temporizadorInactividad.Change(TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
+                CambiarTemporizadorInactividad(temporizador, generacion, TimeSpan.FromSeconds(1));
                 return;
             }
 
-            _temporizadorInactividad.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
             if (HayComandoEscrituraSinResolver)
             {
                 AdvertenciaBloqueo = "Hay una operación de escritura sin resolver. Desbloquee la sesión para verificar su resultado.";
+                CambiarTemporizadorInactividad(temporizador, generacion, TimeSpan.FromSeconds(5));
             }
             else
             {
-                _ = CerrarSesionBloqueadaAsync();
+                CambiarTemporizadorInactividad(temporizador, generacion, Timeout.InfiniteTimeSpan);
+                _ = CerrarSesionBloqueadaConRegistroAsync();
             }
             return;
         }
 
-        var transcurrido = _reloj.GetElapsedTime(_ultimaActividad);
+        var transcurrido = _reloj.GetElapsedTime(ultima);
         if (transcurrido >= LimiteInactividad)
         {
-            _inicioBloqueo = _reloj.GetTimestamp();
+            lock (_bloqueoInactividad)
+            {
+                if (generacion != _generacionInactividad || !ReferenceEquals(_temporizadorInactividad, temporizador))
+                {
+                    return;
+                }
+
+                _inicioBloqueo = _reloj.GetTimestamp();
+                temporizador.Change(LimiteBloqueo, Timeout.InfiniteTimeSpan);
+            }
+
             MostrarAvisoInactividad = false;
             TiempoParaBloqueo = string.Empty;
+            ReintentarConexionCommand.Cancel();
             CerrarBusquedaGlobal();
             CerrarAyuda();
+            CerrarApariencia();
             LimpiarNotificacion();
+            SolicitarCerrarVentanasSuperpuestas?.Invoke();
             SesionBloqueada = true;
-            _temporizadorInactividad.Change(LimiteBloqueo, Timeout.InfiniteTimeSpan);
+            _canal?.EstablecerBloqueoSesion(true);
+            _ = BloquearSesionEnServidorAsync(generacion);
         }
         else if (transcurrido >= AvisoInactividad)
         {
@@ -122,19 +174,73 @@ public sealed partial class MainWindowViewModel
             var segundos = (int)Math.Ceiling(restante.TotalSeconds);
             TiempoParaBloqueo = $"{segundos / 60:00}:{segundos % 60:00}";
             MostrarAvisoInactividad = true;
-            _temporizadorInactividad.Change(TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
+            CambiarTemporizadorInactividad(temporizador, generacion, TimeSpan.FromSeconds(1));
         }
         else
         {
-            _temporizadorInactividad.Change(AvisoInactividad - transcurrido, Timeout.InfiniteTimeSpan);
+            CambiarTemporizadorInactividad(temporizador, generacion, AvisoInactividad - transcurrido);
+        }
+    }
+
+    private void CambiarTemporizadorInactividad(ITimer temporizador, long generacion, TimeSpan vencimiento)
+    {
+        lock (_bloqueoInactividad)
+        {
+            if (generacion == _generacionInactividad && ReferenceEquals(_temporizadorInactividad, temporizador))
+            {
+                temporizador.Change(vencimiento, Timeout.InfiniteTimeSpan);
+            }
+        }
+    }
+
+    private async Task BloquearSesionEnServidorAsync(long generacion)
+    {
+        if (_canal is null || Volatile.Read(ref _liberado) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var cliente = _canal.ClienteParaDesbloqueo<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
+            using var llamada = cliente.BloquearSesionAsync(
+                new BloquearSesionSolicitud(),
+                deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(5)));
+            await llamada.ResponseAsync;
+        }
+        catch (Exception ex) when (ex is RpcException or OperationCanceledException or ObjectDisposedException)
+        {
+            if (generacion == Volatile.Read(ref _generacionInactividad) && Volatile.Read(ref _liberado) == 0)
+            {
+                Trace.TraceWarning("No se pudo marcar el bloqueo de sesión en el servidor: {0}", ex.GetType().Name);
+            }
+        }
+    }
+
+    private async Task CerrarSesionBloqueadaConRegistroAsync()
+    {
+        try
+        {
+            await CerrarSesionBloqueadaAsync();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Trace.TraceWarning("No se pudo completar el cierre automático por inactividad: {0}", ex.GetType().Name);
         }
     }
 
     private void DetenerControlInactividad()
     {
-        _generacionInactividad++;
-        _temporizadorInactividad?.Dispose();
-        _temporizadorInactividad = null;
+        ITimer? anterior;
+        lock (_bloqueoInactividad)
+        {
+            _generacionInactividad++;
+            anterior = _temporizadorInactividad;
+            _temporizadorInactividad = null;
+        }
+
+        anterior?.Dispose();
+        _canal?.EstablecerBloqueoSesion(false);
         SesionBloqueada = false;
         MostrarAvisoInactividad = false;
         TiempoParaBloqueo = string.Empty;
@@ -151,7 +257,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var generacion = _generacionInactividad;
+        var generacion = Volatile.Read(ref _generacionInactividad);
         var clave = ClaveDesbloqueo;
         ClaveDesbloqueo = string.Empty;
         ErrorDesbloqueo = string.Empty;
@@ -168,13 +274,14 @@ public sealed partial class MainWindowViewModel
                 deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(10)), cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
 
-            if (generacion != _generacionInactividad || !EstaAutenticado || !SesionBloqueada || Volatile.Read(ref _liberado) != 0)
+            if (generacion != Volatile.Read(ref _generacionInactividad) || !EstaAutenticado || !SesionBloqueada || Volatile.Read(ref _liberado) != 0)
             {
                 return;
             }
 
             if (respuesta.Exito)
             {
+                _canal.ActualizarTokenSesion(respuesta.NuevoToken);
                 IniciarControlInactividad();
             }
             else if (respuesta.Error?.Codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA")
@@ -189,7 +296,7 @@ public sealed partial class MainWindowViewModel
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unauthenticated
             || ex.Trailers.GetValue("codigo-error") is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA")
         {
-            if (generacion == _generacionInactividad && Volatile.Read(ref _liberado) == 0)
+            if (generacion == Volatile.Read(ref _generacionInactividad) && Volatile.Read(ref _liberado) == 0)
             {
                 var codigo = ex.Trailers.GetValue("codigo-error");
                 ManejarErrorSesion(codigo is "E-SEG-SESION-VENCIDA" ? codigo : "E-SEG-SESION");
@@ -197,7 +304,7 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception ex) when (ex is RpcException or OperationCanceledException or ObjectDisposedException)
         {
-            if (generacion == _generacionInactividad && Volatile.Read(ref _liberado) == 0)
+            if (generacion == Volatile.Read(ref _generacionInactividad) && Volatile.Read(ref _liberado) == 0)
             {
                 ErrorDesbloqueo = "No se pudo desbloquear la sesión. Intente nuevamente.";
             }
@@ -207,6 +314,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private async Task CerrarSesionBloqueadaAsync()
     {
+        ClaveDesbloqueo = string.Empty;
         if (!EstaAutenticado || !SesionBloqueada || DesbloquearSesionCommand.IsRunning)
         {
             return;
@@ -218,6 +326,6 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        await CerrarSesionCommand.ExecuteAsync(null);
+        await CerrarSesionAsync(permitirEnBloqueo: true);
     }
 }

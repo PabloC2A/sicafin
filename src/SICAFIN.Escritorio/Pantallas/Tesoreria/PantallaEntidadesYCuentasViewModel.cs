@@ -60,10 +60,49 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
     /// <summary>Inicializa la pantalla con sus buscadores predictivos de personas.</summary>
     public PantallaEntidadesYCuentasViewModel(CanalServicio canal) : base(canal)
     {
+        ListadoEntidades = new(canal, ListadoTesoreria.Entidades, NotificarErrorSesion);
+        ListadoCuentas = new(canal, ListadoTesoreria.Cuentas, NotificarErrorSesion);
         BuscadorPersonaEntidad = new BuscadorSocioPredictivoViewModel(canal, SeleccionarPersonaEntidadAsync, BuscarTextoPersonaEntidadAsync);
         BuscadorPersonaEntidad.PropertyChanged += AlCambiarTextoPersonaEntidad;
         BuscadorPersonaNuevaEntidad = new BuscadorSocioPredictivoViewModel(canal, SeleccionarPersonaNuevaEntidadAsync, BuscarTextoPersonaNuevaEntidadAsync);
         BuscadorPersonaNuevaEntidad.PropertyChanged += AlCambiarTextoPersonaNuevaEntidad;
+    }
+
+    public ListadoTesoreriaViewModel ListadoEntidades { get; }
+    public ListadoTesoreriaViewModel ListadoCuentas { get; }
+
+    [ObservableProperty] public partial FilaTesoreriaLista? EntidadFiltro { get; set; }
+    [ObservableProperty] public partial FilaTesoreriaLista? EntidadVinculada { get; set; }
+
+    partial void OnEntidadFiltroChanged(FilaTesoreriaLista? value) => ListadoCuentas.FiltrarPorEntidad(value?.Id);
+    partial void OnEntidadVinculadaChanged(FilaTesoreriaLista? value)
+    {
+        EntidadCuentaId = value?.Id ?? string.Empty;
+        OnPropertyChanged(nameof(ResumenEntidadSeleccionada));
+    }
+
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        bool permitido = sesion.TieneCapacidad(CatalogoPermisos.ConciliarCuentaBancaria);
+        ListadoEntidades.Autorizar(permitido);
+        ListadoCuentas.Autorizar(permitido);
+    }
+
+    [RelayCommand]
+    private Task RecargarListadosAsync(CancellationToken cancellationToken) => IndicePestana == 0
+        ? ListadoEntidades.CargarAsync(cancellationToken: cancellationToken)
+        : ListadoCuentas.CargarAsync(cancellationToken: cancellationToken);
+
+    [RelayCommand]
+    private void EditarEntidadListada(FilaTesoreriaLista? fila)
+    {
+        if (fila is not null && PuedeEditar && !Ocupado)
+        {
+            ActualizarEntidad(new FilaEntidadSfnTabla(fila.Id, fila.Datos.PersonaId, fila.Datos.Tipo, fila.Referencia, "Registrada"));
+            NombrePersonaEntidad = fila.Nombre;
+            _textoPersonaEntidadConfirmado = fila.Nombre;
+            BuscadorPersonaEntidad.Texto = fila.Nombre;
+        }
     }
 
     /// <summary>Buscador predictivo de la persona jurídica de la entidad SFN.</summary>
@@ -168,7 +207,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
     public bool HayEntidades => _entidades.Count > 0;
     public bool HayCuentas => _cuentas.Count > 0;
     public IReadOnlyList<FilaEntidadSfnTabla> EntidadesSesion => _entidades.ToArray();
-    public string ResumenEntidadSeleccionada => _entidades.FirstOrDefault(x => x.EntidadSfnId == EntidadCuentaId)?.CodigoEntidad ?? "Sin entidad seleccionada";
+    public string ResumenEntidadSeleccionada => EntidadVinculada?.Etiqueta ?? _entidades.FirstOrDefault(x => x.EntidadSfnId == EntidadCuentaId)?.CodigoEntidad ?? "Sin entidad seleccionada";
 
     public string ResumenPersonaEntidad => FormatearResumenPersona(
         PersonaEntidadId,
@@ -260,7 +299,15 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
             return;
         }
 
+        Task listados = Task.WhenAll(ListadoEntidades.CargarAsync(cancellationToken: ct), ListadoCuentas.CargarAsync(cancellationToken: ct));
+        var version = VersionSesion;
         var (cuentas, aviso) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        await listados;
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
+
         CuentasContablesDisponibles.Clear();
         foreach (var cuenta in cuentas)
         {
@@ -527,6 +574,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
                     e.FueActualizada ? "Actualizada" : "Registrada"));
                 EntidadSeleccionada = _entidades[0];
                 ActualizarFuenteEntidades();
+                _ = ListadoEntidades.CargarAsync();
                 OnPropertyChanged(nameof(HayEntidades));
                 OnPropertyChanged(nameof(EntidadesSesion));
                 OnPropertyChanged(nameof(ResumenEntidadSeleccionada));
@@ -597,6 +645,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
                     c.CuentaContableId,
                     c.FirmasAutorizadas));
                 ActualizarFuenteCuentas();
+                _ = ListadoCuentas.CargarAsync();
                 OnPropertyChanged(nameof(HayCuentas));
                 ResumenCuenta = $"Cuenta {c.Numero} registrada.";
                 CerrarFormularioFlotanteAlExito();
@@ -645,6 +694,9 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
 
     protected override void AlCambiarUsuario()
     {
+        ListadoEntidades.Limpiar();
+        ListadoCuentas.Limpiar();
+        EntidadFiltro = EntidadVinculada = null;
         _textoPersonaEntidadConfirmado = null;
         _textoPersonaNuevaEntidadConfirmado = null;
         BuscadorPersonaEntidad.Texto = string.Empty;
@@ -654,6 +706,8 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
 
     protected override void AlLiberar()
     {
+        ListadoEntidades.Dispose();
+        ListadoCuentas.Dispose();
         BuscadorPersonaEntidad.PropertyChanged -= AlCambiarTextoPersonaEntidad;
         BuscadorPersonaNuevaEntidad.PropertyChanged -= AlCambiarTextoPersonaNuevaEntidad;
         base.AlLiberar();

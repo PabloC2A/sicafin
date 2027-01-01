@@ -8,6 +8,7 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCalificacionYProvisiones"
              x:DataType="pan:PantallaCalificacionYProvisionesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -146,7 +147,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="superficie-tabla" Padding="16,12">
               <StackPanel Spacing="12">
-                <TextBlock Text="Elaborar y consultar informe de calificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="Elaborar informe de calificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12" IsEnabled="{Binding PuedeEditar}">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaFechaCorteInforme" Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -158,11 +159,67 @@
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Elaborar informe"
                         Command="{Binding ElaborarInformeCommand}" IsEnabled="{Binding PuedeEditar}" />
 
-                <TextBlock Text="El identificador del informe se conserva internamente. Use el informe vinculado a la sesión para consultar el detalle."
-                           Classes="ayuda-campo" TextWrapping="Wrap" />
-                <Button HorizontalAlignment="Right" Classes="boton-secundario"
-                        Content="Consultar informe de la sesión"
-                        Command="{Binding ConsultarInformeCommand}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Informes registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="650" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="8">
+                  <form:CampoTexto Etiqueta="Buscar por fecha de corte" Texto="{Binding BusquedaInformes}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Estado" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding EstadosInformes}" SelectedItem="{Binding EstadoInformeFiltro}"
+                              HorizontalAlignment="Stretch" PlaceholderText="Todos los estados"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoActivoRiesgo}"
+                              AutomationProperties.Name="Filtrar informes por estado" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+                  <Button Classes="boton-secundario" Content="Consultar informe de la sesión"
+                          Command="{Binding ConsultarInformeCommand}" />
+                  <Button Classes="boton-primario" Content="Buscar informes" Command="{Binding BuscarInformesCommand}" />
+                </WrapPanel>
+                <ui:FAProgressRing IsActive="{Binding CargandoInformes}" IsVisible="{Binding CargandoInformes}"
+                                   Width="24" Height="24" HorizontalAlignment="Center" AutomationProperties.Name="Cargando informes" />
+                <ui:FAInfoBar Severity="Error" IsClosable="False" Message="{Binding ErrorInformes}"
+                              IsOpen="{Binding ErrorInformes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin informes registrados"
+                                  Mensaje="No se encontraron informes con los filtros seleccionados." MostrarAccion="False"
+                                  IsVisible="{Binding MostrarInformesVacios}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="480" IsVisible="{Binding HayInformes}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="*,*,*,76" ColumnSpacing="12">
+                      <TextBlock Text="FECHA DE CORTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="PRESENTACIÓN" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="DETALLE" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding Elementos}" AutomationProperties.Name="Informes de calificación">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaInformeCalificacionTabla">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="*,*,*,76" ColumnSpacing="12">
+                              <TextBlock Text="{Binding Corte}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Estado}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding Presentacion}" VerticalAlignment="Center" />
+                              <Button Grid.Column="3" Classes="boton-accion-fila" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      ToolTip.Tip="Consultar detalle" AutomationProperties.Name="{Binding Corte, StringFormat='Consultar informe del {0}'}"
+                                      Command="{Binding $parent[pan:PantallaCalificacionYProvisiones].((pan:PantallaCalificacionYProvisionesViewModel)DataContext).ConsultarFilaInformeCommand}"
+                                      CommandParameter="{Binding}" IsEnabled="{Binding !$parent[pan:PantallaCalificacionYProvisiones].((pan:PantallaCalificacionYProvisionesViewModel)DataContext).Ocupado}">
+                                <material:MaterialIcon Kind="FileDocumentOutline" Width="18" Height="18" />
+                              </Button>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginadorInformes}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
               </StackPanel>
             </Border>
             <Border Classes="tarjeta">
@@ -238,7 +295,11 @@
                               AutomationProperties.Name="Resolución órgano de control" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Archivo adjunto" Classes="etiqueta-campo" />
+                    <TextBlock Text="Adjunto obligatorio" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ArchivosInformeDisponibles}" SelectedItem="{Binding ArchivoInformeSeleccionado}"
+                              HorizontalAlignment="Stretch" PlaceholderText="Sin adjunto asociado"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionArchivoInforme}"
+                              AutomationProperties.Name="Seleccionar adjunto del informe" />
                     <prim:TextoResumenLinea Text="{Binding ResumenArchivoInforme}" />
                   </StackPanel>
                   <StackPanel Spacing="4">

@@ -148,7 +148,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
     private CancellationTokenSource? _cargaCatalogo;
     public ObservableCollection<string> CanalesDisponibles { get; } = ["VENTANILLA"];
 
-    [ObservableProperty] public partial string CanalCodigo { get; set; } = "VENTANILLA";
+    [ObservableProperty] public partial string? CanalCodigo { get; set; } = "VENTANILLA";
     [ObservableProperty] public partial string ResumenCredito { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MontoCuotaTexto { get; set; } = string.Empty;
     [ObservableProperty]
@@ -241,9 +241,13 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
                 }
             }
         }
-        catch (RpcException)
+        catch (RpcException) when (!carga.IsCancellationRequested)
         {
             // El catálogo puede no estar disponible para este rol.
+        }
+        catch (RpcException) when (carga.IsCancellationRequested)
+        {
+            return;
         }
         catch (OperationCanceledException) when (carga.IsCancellationRequested)
         {
@@ -257,8 +261,13 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
             }
         }
 
-        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
-        if (!EsSesionVigente(version))
+        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), carga.Token);
+        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
         {
             return;
         }
@@ -350,14 +359,21 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 
     private Task ConsultarCreditoInternoAsync(string clave, string? mensajeConfirmacionPrevio, CancellationToken ct)
     {
+        var canalCodigo = (CanalCodigo ?? string.Empty).Trim();
+        if (canalCodigo.Length == 0)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un canal de pago válido.");
+            return Task.CompletedTask;
+        }
+
         var esUuid = FormatosOperativos.TryParseUuid(clave, out _);
         return EjecutarConsultaAsync(
             () => UsuarioActualId is not null && PuedeEditar && PuedeCobrarCuota,
             async token =>
             {
                 var sol = esUuid
-                    ? new ConsultarCreditoCobroSolicitud { CreditoId = clave, CanalCodigo = CanalCodigo.Trim() }
-                    : new ConsultarCreditoCobroSolicitud { NumeroOperacion = clave, CanalCodigo = CanalCodigo.Trim() };
+                    ? new ConsultarCreditoCobroSolicitud { CreditoId = clave, CanalCodigo = canalCodigo }
+                    : new ConsultarCreditoCobroSolicitud { NumeroOperacion = clave, CanalCodigo = canalCodigo };
                 using var llamada = Canal.Cliente<ServicioVentanilla.ServicioVentanillaClient>()
                     .ConsultarCreditoCobroAsync(sol, deadline: Plazo(), cancellationToken: token);
                 return await llamada.ResponseAsync.ConfigureAwait(false);
@@ -404,7 +420,14 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
         }
 
         var clave = string.IsNullOrWhiteSpace(BusquedaCredito) ? _creditoConsultado : BusquedaCredito.Trim();
+        var canalCodigo = (CanalCodigo ?? string.Empty).Trim();
         var turnoTexto = string.IsNullOrWhiteSpace(TurnoCuotaId) ? Canal.Operativo.TurnoActivoId : TurnoCuotaId;
+        if (canalCodigo.Length == 0)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un canal de pago válido.");
+            return;
+        }
+
         if (clave.Length == 0
             || !FormatosOperativos.TryParseCentavos(MontoCuotaTexto, out var montoCentavos)
             || !FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId)
@@ -419,7 +442,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
         {
             Monto = new Dinero { Centavos = montoCentavos },
             TurnoId = turnoId,
-            CanalCodigo = CanalCodigo.Trim(),
+            CanalCodigo = canalCodigo,
             DocumentoSoporte = DocumentoCuota.Trim(),
             SolicitudAprobacionId = solAprobId,
             AprobadoPor = aprobadoPor,

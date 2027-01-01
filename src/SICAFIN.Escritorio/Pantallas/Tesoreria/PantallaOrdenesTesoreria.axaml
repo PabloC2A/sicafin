@@ -8,11 +8,13 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOrdenesTesoreria"
+             x:Name="Vista"
              x:DataType="pan:PantallaOrdenesTesoreriaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,12,24,32" Spacing="12">
-      <diseno:EncabezadoPagina
+      <diseno:EncabezadoPagina ComandoRecargar="{Binding RecargarListadosCommand}"
                                Titulo="Órdenes de ingreso y pago"
                                RutaNavegacion="Inicio › Contabilidad › Tesorería › Órdenes de ingreso y pago"
                                Subtitulo="Registra egresos e ingresos administrativos en ventanilla con doble firma y licitud de fondos cuando corresponda.">
@@ -158,6 +160,58 @@
                                      IsVisible="{Binding ResumenOrdenIngreso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Órdenes registradas">
+          <StackPanel Margin="0,12,0,0">
+            <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Órdenes registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="superficie-tabla" Padding="16,12">
+              <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                <TextBox Text="{Binding ListadoOrdenes.Busqueda, Mode=TwoWay}" PlaceholderText="Referencia o concepto" AutomationProperties.Name="Referencia o concepto" />
+                <ComboBox ItemsSource="{Binding ListadoOrdenes.Estados}" SelectedItem="{Binding ListadoOrdenes.EstadoSeleccionado, Mode=TwoWay}"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionListadoTesoreria}" MinWidth="140" AutomationProperties.Name="Estado del listado" />
+                <ComboBox ItemsSource="{Binding ListadoOrdenes.Tipos}" SelectedItem="{Binding ListadoOrdenes.TipoSeleccionado, Mode=TwoWay}"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionListadoTesoreria}" AutomationProperties.Name="Tipo de orden" />
+              </diseno:GrillaCamposAdaptativa>
+            </Border>
+            <ui:FAProgressRing IsVisible="{Binding ListadoOrdenes.Cargando}" IsActive="{Binding ListadoOrdenes.Cargando}"
+                               AutomationProperties.Name="Consultando órdenes registradas" />
+            <ui:FAInfoBar IsOpen="{Binding ListadoOrdenes.HayError}" Severity="Error" IsClosable="False" Message="{Binding ListadoOrdenes.Error}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding ListadoOrdenes.HayFilas}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="150,*,100,105,120" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="CONCEPTO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="VALOR (USD)" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoOrdenes.Filas}" AutomationProperties.Name="Órdenes registradas">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTesoreriaLista">
+                      <Grid Classes="fila-datos" ColumnDefinitions="150,*,100,105,120" ColumnSpacing="8">
+                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding Monto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding ListadoOrdenes}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="BandejaVacia" Titulo="No hay coincidencias"
+                              Mensaje="Cambie los filtros o recargue el listado." MostrarAccion="False" IsVisible="{Binding ListadoOrdenes.SinFilas}" />
+          </StackPanel>
+        </Border>
           </StackPanel>
         </TabItem>
       </TabControl>

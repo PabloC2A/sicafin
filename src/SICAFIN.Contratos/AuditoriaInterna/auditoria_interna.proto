@@ -432,8 +432,37 @@ message ConsultarRevisionCarteraRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// Consulta paginada de registros de auditoría sin exigir un identificador interno.
+message ListadoAuditoriaSolicitud {
+  string busqueda = 1;
+  string filtro = 2;
+  int32 pagina = 3;
+  int32 tamano_pagina = 4;
+}
+
+message RegistroAuditoriaResumen {
+  string id = 1;
+  string referencia = 2;
+  string tipo = 3;
+  string fecha = 4;
+  string fecha_hasta = 5;
+  string estado = 6;
+  string descripcion = 7;
+}
+
+message ListadoAuditoriaRespuesta {
+  bool exito = 1;
+  int64 total_registros = 2;
+  int32 pagina = 3;
+  repeated RegistroAuditoriaResumen filas = 4;
+  sicafin.comun.v1.Error error = 5;
+}
+
 // Servicio gRPC del módulo Control y auditoría.
 service ServicioAuditoriaInterna {
+  rpc ListarAuditorias (ListadoAuditoriaSolicitud) returns (ListadoAuditoriaRespuesta);
+  rpc ListarPlanesAccion (ListadoAuditoriaSolicitud) returns (ListadoAuditoriaRespuesta);
+  rpc ListarRevisionesCartera (ListadoAuditoriaSolicitud) returns (ListadoAuditoriaRespuesta);
   rpc RegistrarOActualizarAuditor (RegistrarOActualizarAuditorSolicitud) returns (RegistrarOActualizarAuditorRespuesta);
   rpc AbrirAuditoria (AbrirAuditoriaSolicitud) returns (AbrirAuditoriaRespuesta);
   rpc RegistrarHallazgo (RegistrarHallazgoSolicitud) returns (RegistrarHallazgoRespuesta);

@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace SICAFIN.Escritorio.Controles.Dialogos;
 
@@ -46,23 +47,29 @@ public sealed partial class DialogoBusquedaGlobal : UserControl
             {
                 ListaResultados.ScrollIntoView(seleccionado);
             }
-            ListaResultados.Focus();
             e.Handled = true;
         }
         else if (e.Key == Key.Enter)
         {
-            var resultado = EntradaBusqueda.IsFocused ? vm.Resultados[0] : ListaResultados.SelectedItem as ResultadoBusquedaGlobal;
-            if (resultado is not null)
+            if (e.Source is Visual visual && (visual is Button || visual.FindAncestorOfType<Button>() is not null))
             {
-                vm.ElegirCommand.Execute(resultado);
+                return;
             }
+            var resultado = ListaResultados.SelectedItem as ResultadoBusquedaGlobal ?? vm.Resultados[0];
+            vm.ElegirCommand.Execute(resultado);
             e.Handled = true;
         }
     }
 
     private void AlTocarResultado(object? sender, TappedEventArgs e)
     {
-        if (DataContext is BusquedaGlobalViewModel vm && ListaResultados.SelectedItem is ResultadoBusquedaGlobal resultado)
+        if (DataContext is not BusquedaGlobalViewModel vm || e.Source is not Visual origen)
+        {
+            return;
+        }
+
+        var item = origen as ListBoxItem ?? origen.FindAncestorOfType<ListBoxItem>();
+        if (item?.DataContext is ResultadoBusquedaGlobal resultado)
         {
             vm.ElegirCommand.Execute(resultado);
         }

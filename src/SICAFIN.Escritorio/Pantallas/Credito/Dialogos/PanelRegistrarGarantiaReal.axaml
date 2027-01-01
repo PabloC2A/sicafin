@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -34,9 +34,13 @@
           </StackPanel>
           <form:CampoTexto Etiqueta="Número de registro *" Texto="{Binding Pantalla.NumeroRegistro}" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Persona propietaria (cédula o RUC) *" Classes="etiqueta-campo" />
+            <TextBlock Text="Persona propietaria *" Classes="etiqueta-campo" />
             <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorPropietaria}"
-                                               AutomationProperties.Name="Persona propietaria por nombre, cédula o RUC" />
+                                               AutomationProperties.Name="Buscar persona propietaria por nombre o documento" />
+            <TextBlock Text="Tipo para buscar por documento sin elegir una sugerencia" Classes="ayuda-campo" TextWrapping="Wrap" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposDocumentoPropietaria}"
+                      SelectedItem="{Binding Pantalla.TipoIdentificacionPropietaria, Mode=TwoWay}"
+                      AutomationProperties.Name="Tipo de documento de la persona propietaria" />
             <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersonaPropietaria}"
                                    IsVisible="{Binding Pantalla.ResumenPersonaPropietaria, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>

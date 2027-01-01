@@ -156,6 +156,25 @@ message ConsultarMoraRespuesta {
   sicafin.comun.v1.Error error = 5;
 }
 
+// Consulta paginada de créditos en mora por número de operación, número o nombre de socio.
+message ListarCreditosEnMoraSolicitud {
+  string busqueda = 1;
+  int32 pagina = 2;
+  int32 tamano_pagina = 3;
+}
+
+message ListarCreditosEnMoraRespuesta {
+  bool exito = 1;
+  string fecha_corte = 2;
+  int32 dias_mora_judicial_vigente = 3;
+  repeated CreditoEnMoraContrato creditos = 4;
+  sicafin.comun.v1.Error error = 5;
+  int32 pagina = 6;
+  int64 total_registros = 7;
+  int64 total_etapa_judicial = 8;
+  int32 maximo_dias_mora = 9;
+}
+
 // Solicitud para registrar una gestión de cobranza sin cargo al socio.
 message RegistrarGestionCobranzaSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
@@ -334,6 +353,7 @@ service ServicioCobranzaYGarantias {
   rpc RevaluarGarantiaReal (RevaluarGarantiaRealSolicitud) returns (RevaluarGarantiaRealRespuesta);
   rpc LiberarGarantiasCredito (LiberarGarantiasCreditoSolicitud) returns (LiberarGarantiasCreditoRespuesta);
   rpc ConsultarMora (ConsultarMoraSolicitud) returns (ConsultarMoraRespuesta);
+  rpc ListarCreditosEnMora (ListarCreditosEnMoraSolicitud) returns (ListarCreditosEnMoraRespuesta);
   rpc RegistrarGestionCobranza (RegistrarGestionCobranzaSolicitud) returns (RegistrarGestionCobranzaRespuesta);
   rpc DiferirCredito (DiferirCreditoSolicitud) returns (DiferirCreditoRespuesta);
   rpc SimularPrecancelacion (SimularPrecancelacionSolicitud) returns (SimularPrecancelacionRespuesta);

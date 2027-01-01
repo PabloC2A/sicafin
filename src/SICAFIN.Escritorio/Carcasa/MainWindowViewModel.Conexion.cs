@@ -54,7 +54,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        bool SigueVigente() => EstaAutenticado && revision == _revisionConexion &&
+        bool SigueVigente() => EstaAutenticado && !SesionBloqueada && revision == _revisionConexion &&
             Volatile.Read(ref _liberado) == 0 && !ct.IsCancellationRequested;
 
         if (!SigueVigente())

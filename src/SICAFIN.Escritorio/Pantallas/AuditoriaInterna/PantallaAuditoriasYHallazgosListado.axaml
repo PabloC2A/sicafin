@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAuditoriasYHallazgosListado"
+             x:DataType="pan:ListadoAuditoriaViewModel">
+  <StackPanel Spacing="10">
+    <form:CampoBusqueda TextoBusqueda="{Binding Busqueda, Mode=TwoWay}" LongitudMaxima="200"
+                        MarcadorPosicion="Buscar por referencia, fecha o descripción"
+                        ComandoBuscar="{Binding BuscarCommand}" />
+    <ComboBox ItemsSource="{Binding Filtros}" SelectedItem="{Binding Filtro}" HorizontalAlignment="Stretch"
+              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:FiltroAuditoriaOpcion}"
+              AutomationProperties.Name="Filtrar registros" />
+    <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <ListBox ItemsSource="{Binding Filas}" SelectedItem="{Binding Seleccionada}" MaxHeight="440"
+             AutomationProperties.Name="Resultados de auditoría">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="pan:RegistroListadoAuditoriaFila">
+          <StackPanel Spacing="3" Margin="4">
+            <TextBlock Text="{Binding Referencia}" FontWeight="SemiBold" />
+            <WrapPanel ItemSpacing="12">
+              <TextBlock Text="{Binding Tipo}" />
+              <TextBlock Text="{Binding Fecha}" />
+              <TextBlock Text="{Binding Estado}" />
+            </WrapPanel>
+            <TextBlock Text="{Binding Descripcion}" TextWrapping="Wrap" MaxLines="2"
+                       IsVisible="{Binding Descripcion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <WrapPanel ItemSpacing="8" LineSpacing="6">
+      <Button Content="Anterior" Command="{Binding AnteriorCommand}" IsEnabled="{Binding PuedeAnterior}" />
+      <TextBlock Text="{Binding ResumenPagina}" VerticalAlignment="Center" />
+      <Button Content="Siguiente" Command="{Binding SiguienteCommand}" IsEnabled="{Binding PuedeSiguiente}" />
+      <Button Classes="boton-primario" Content="Consultar seleccionado" Command="{Binding AbrirCommand}"
+              IsEnabled="{Binding PuedeAbrir}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

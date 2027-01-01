@@ -214,7 +214,7 @@ public sealed class DivisionTerritorialPresentacionPruebas
         modelo.NuevoElementoCommand.Execute(null);
         modelo.TipoRelacionCodigo = "CONYUGE";
 
-        await modelo.GuardarElementoCommand.ExecuteAsync(null);
+        await modelo.GuardarElementoCommand.ExecuteAsync(null).WaitAsync(ct);
 
         Assert.False(modelo.MostrarFormularioFlotante);
         Assert.Equal("CONYUGE", Assert.Single(modelo.TablaTiposRelacion.Paginador.Elementos).C1);

@@ -137,6 +137,57 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio, IRepos
     }
 
     /// <inheritdoc />
+    public Task CerrarSesion(
+        ITransaccionUnidadDeTrabajo transaccion, Guid sesionId, DateTimeOffset finUtc, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        const string sql = """
+            UPDATE aud_sesion_usuario
+            SET fin = @fin
+            WHERE sesion_usuario_id = @sesionId AND fin IS NULL;
+            """;
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(sql, new { sesionId, fin = finUtc.ToUniversalTime() }, transaccion.Transaccion, cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> CerrarSesionesAbiertasDeUsuario(
+        ITransaccionUnidadDeTrabajo transaccion, Guid usuarioId, DateTimeOffset finUtc, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        const string sqlIds = """
+            SELECT CAST(sesion_usuario_id AS TEXT)
+            FROM aud_sesion_usuario
+            WHERE usuario_id = @usuarioId AND resultado = 'EXITO' AND fin IS NULL;
+            """;
+        const string sqlCerrar = """
+            UPDATE aud_sesion_usuario
+            SET fin = @fin
+            WHERE usuario_id = @usuarioId AND resultado = 'EXITO' AND fin IS NULL;
+            """;
+        var textos = await transaccion.Conexion.QueryAsync<string>(
+            new CommandDefinition(sqlIds, new { usuarioId }, transaccion.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        var ids = new List<Guid>();
+        foreach (var texto in textos)
+        {
+            if (Guid.TryParse(texto, out var id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        if (ids.Count > 0)
+        {
+            await transaccion.Conexion.ExecuteAsync(
+                new CommandDefinition(sqlCerrar, new { usuarioId, fin = finUtc.ToUniversalTime() }, transaccion.Transaccion, cancellationToken: ct))
+                .ConfigureAwait(false);
+        }
+
+        return ids;
+    }
+
+    /// <inheritdoc />
     public Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,
         SesionUsuario sesion,

@@ -1,0 +1,187 @@
+﻿using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
+using SICAFIN.Contratos.ControlAcceso;
+using SICAFIN.Escritorio.Presentacion;
+
+namespace SICAFIN.Escritorio.Pantallas;
+
+public sealed class EvidenciaIncidenteOpcion(EvidenciaIncidenteResumen fila)
+{
+    internal string ArchivoId { get; } = fila.ArchivoId;
+    public string Etiqueta { get; } = $"{fila.Referencia} · {FechaVisible.Formatear(fila.RegistradoEn)}";
+}
+
+public sealed partial class PantallaIncidentesSeguridadViewModel
+{
+    private const int TamanoPaginaEvidencias = 8;
+    private CancellationTokenSource? _consultaEvidencias;
+    private int _versionEvidencias;
+    private int _paginaEvidencias = 1;
+    private long _totalEvidencias;
+
+    [ObservableProperty] public partial string BusquedaEvidencias { get; set; } = string.Empty;
+    [ObservableProperty] public partial IReadOnlyList<EvidenciaIncidenteOpcion> EvidenciasDisponibles { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<EvidenciaIncidenteOpcion> EvidenciasAgregadas { get; private set; } = [];
+    [ObservableProperty] public partial EvidenciaIncidenteOpcion? EvidenciaSeleccionada { get; set; }
+    [ObservableProperty] public partial string MensajeEvidencias { get; private set; } = "Busque evidencias propias por referencia o fecha.";
+    [ObservableProperty] public partial bool CargandoEvidencias { get; private set; }
+    public bool PuedeRetrocederEvidencias => !CargandoEvidencias && _paginaEvidencias > 1;
+    public bool PuedeAvanzarEvidencias => !CargandoEvidencias && (long)_paginaEvidencias * TamanoPaginaEvidencias < _totalEvidencias;
+
+    partial void OnBusquedaEvidenciasChanged(string value) => InvalidarResultadosEvidencias();
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(ModeloFormularioFlotante))
+        {
+            InvalidarSelectorEvidencias();
+        }
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task BuscarEvidenciasAsync(CancellationToken ct) => CargarEvidenciasAsync(1, ct);
+
+    [RelayCommand]
+    private Task RetrocederEvidenciasAsync(CancellationToken ct) => PuedeRetrocederEvidencias
+        ? CargarEvidenciasAsync(_paginaEvidencias - 1, ct) : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task AvanzarEvidenciasAsync(CancellationToken ct) => PuedeAvanzarEvidencias
+        ? CargarEvidenciasAsync(_paginaEvidencias + 1, ct) : Task.CompletedTask;
+
+    [RelayCommand]
+    private void AgregarEvidencia()
+    {
+        if (!PuedeEscribir || !EsFormularioConEvidencias() || EvidenciaSeleccionada is not { } evidencia
+            || !EvidenciasDisponibles.Contains(evidencia) || EvidenciasAgregadas.Any(e => e.ArchivoId == evidencia.ArchivoId))
+        {
+            return;
+        }
+        EvidenciasAgregadas = [.. EvidenciasAgregadas, evidencia];
+        ActualizarArchivosElegidos();
+    }
+
+    [RelayCommand]
+    private void QuitarEvidencia(EvidenciaIncidenteOpcion? evidencia)
+    {
+        if (!PuedeEscribir || !EsFormularioConEvidencias() || evidencia is null)
+        {
+            return;
+        }
+        EvidenciasAgregadas = [.. EvidenciasAgregadas.Where(e => e.ArchivoId != evidencia.ArchivoId)];
+        ActualizarArchivosElegidos();
+    }
+
+    private bool EsFormularioConEvidencias() => ModeloFormularioFlotante is FormularioRegistrarIncidente
+        or FormularioGestionIncidenteSeguridad { Accion: AccionIncidenteSeguridad.Contencion or AccionIncidenteSeguridad.Cierre };
+
+    private void ActualizarArchivosElegidos()
+    {
+        string ids = string.Join(',', EvidenciasAgregadas.Select(e => e.ArchivoId));
+        switch (ModeloFormularioFlotante)
+        {
+            case FormularioRegistrarIncidente:
+                EvidenciasInicialesTexto = ids;
+                break;
+            case FormularioGestionIncidenteSeguridad { Accion: AccionIncidenteSeguridad.Contencion }:
+                EvidenciasContencionTexto = ids;
+                break;
+            case FormularioGestionIncidenteSeguridad { Accion: AccionIncidenteSeguridad.Cierre }:
+                EvidenciasCierreTexto = ids;
+                break;
+        }
+    }
+
+    private async Task CargarEvidenciasAsync(int pagina, CancellationToken ct)
+    {
+        if (UsuarioActualId is null || !PuedeEscribir || !EsFormularioConEvidencias())
+        {
+            return;
+        }
+        InvalidarResultadosEvidencias();
+        using var origen = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _consultaEvidencias = origen;
+        var consulta = _versionEvidencias;
+        var version = VersionSesion;
+        ct = origen.Token;
+        CargandoEvidencias = true;
+        MensajeEvidencias = "Consultando evidencias…";
+        NotificarPaginacionEvidencias();
+        try
+        {
+            using var llamada = Cliente.ListarEvidenciasIncidenteAsync(new()
+            {
+                Busqueda = FechaVisible.AFechaIso(BusquedaEvidencias.Trim()),
+                Pagina = pagina,
+                TamanoPagina = TamanoPaginaEvidencias,
+            }, deadline: Plazo(), cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync;
+            if (ct.IsCancellationRequested || consulta != _versionEvidencias || !EsSesionVigente(version))
+            {
+                return;
+            }
+            if (!respuesta.Exito)
+            {
+                MensajeEvidencias = respuesta.Error?.Mensaje ?? "No se pudieron consultar las evidencias.";
+                NotificarErrorSesion(respuesta.Error?.Codigo);
+                return;
+            }
+            EvidenciasDisponibles = [.. respuesta.Filas.Select(fila => new EvidenciaIncidenteOpcion(fila))];
+            _paginaEvidencias = respuesta.Pagina;
+            _totalEvidencias = respuesta.TotalRegistros;
+            MensajeEvidencias = EvidenciasDisponibles.Count == 0
+                ? "No hay evidencias propias que coincidan con la búsqueda."
+                : $"Página {_paginaEvidencias} · {_totalEvidencias} evidencias";
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (RpcException error) when (!ct.IsCancellationRequested)
+        {
+            if (consulta == _versionEvidencias && EsSesionVigente(version))
+            {
+                MensajeEvidencias = "No se pudieron consultar las evidencias. Compruebe la conexión e intente nuevamente.";
+                NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
+            }
+        }
+        catch (RpcException) when (ct.IsCancellationRequested) { }
+        finally
+        {
+            if (consulta == _versionEvidencias && EsSesionVigente(version))
+            {
+                _consultaEvidencias = null;
+                CargandoEvidencias = false;
+                NotificarPaginacionEvidencias();
+            }
+        }
+    }
+
+    private void InvalidarSelectorEvidencias()
+    {
+        BusquedaEvidencias = string.Empty;
+        EvidenciasAgregadas = [];
+        InvalidarResultadosEvidencias();
+    }
+
+    private void InvalidarResultadosEvidencias()
+    {
+        _versionEvidencias++;
+        var anterior = _consultaEvidencias;
+        _consultaEvidencias = null;
+        anterior?.Cancel();
+        EvidenciaSeleccionada = null;
+        EvidenciasDisponibles = [];
+        _paginaEvidencias = 1;
+        _totalEvidencias = 0;
+        CargandoEvidencias = false;
+        MensajeEvidencias = "Busque evidencias propias por referencia o fecha.";
+        NotificarPaginacionEvidencias();
+    }
+
+    private void NotificarPaginacionEvidencias()
+    {
+        OnPropertyChanged(nameof(PuedeRetrocederEvidencias));
+        OnPropertyChanged(nameof(PuedeAvanzarEvidencias));
+    }
+}

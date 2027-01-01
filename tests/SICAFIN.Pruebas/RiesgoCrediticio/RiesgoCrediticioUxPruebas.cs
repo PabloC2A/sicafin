@@ -3,6 +3,7 @@ using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SICAFIN.Contratos.RiesgoCrediticio;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -169,6 +170,122 @@ public sealed class RiesgoCrediticioUxPruebas
             await modelo.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Equal(0, transporte.Llamadas);
         });
+
+    [Fact]
+    public Task InformesPaginadosPermitenConsultarLaFilaSinUuidYDescartarAdjuntoAlCambiarFiltro() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteListadoInformes();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-riesgo-listado");
+            using var modelo = new PantallaCalificacionYProvisionesViewModel(canal) { IndicePestana = 2 };
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            var vista = new PantallaCalificacionYProvisiones { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1080, Height = 900 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                await modelo.BuscarInformesCommand.ExecuteAsync(null);
+                Assert.Equal(8, modelo.Elementos.Count);
+                Assert.Equal(9, modelo.TotalRegistros);
+                await modelo.PaginaSiguienteCommand.ExecuteAsync(null);
+                Assert.Equal(2, modelo.PaginaActual);
+                var fila = Assert.Single(modelo.Elementos);
+                Assert.Equal("Aprobado", fila.Estado);
+                Assert.DoesNotContain(transporte.InformeId, fila.Corte, StringComparison.Ordinal);
+                await modelo.ConsultarFilaInformeCommand.ExecuteAsync(fila);
+                Assert.Equal(transporte.InformeId, modelo.InformeId);
+                Assert.Equal(transporte.ArchivoId, modelo.ArchivoInformeId);
+                Assert.Equal("Archivo vinculado al informe", Assert.Single(modelo.ArchivosInformeDisponibles).Etiqueta);
+
+                modelo.BusquedaInformes = "2092";
+                Assert.Empty(modelo.Elementos);
+                Assert.Empty(modelo.InformeId);
+                Assert.Empty(modelo.ArchivoInformeId);
+                Assert.Empty(modelo.ArchivosInformeDisponibles);
+                Assert.Empty(modelo.ResumenInforme);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task CambiarFiltroCancelaUnaConsultaDelInformeDeSesionSinSeleccionExplicita() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteListadoInformes(retenerDetalle: true);
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-riesgo-filtro");
+            using var modelo = new PantallaCalificacionYProvisionesViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            canal.Operativo.UltimoInformeCalificacionId = transporte.InformeId;
+
+            var consulta = modelo.ConsultarInformeCommand.ExecuteAsync(null);
+            var ct = TestContext.Current.CancellationToken;
+            await transporte.DetalleIniciado.Task.WaitAsync(ct);
+
+            modelo.BusquedaInformes = "2092";
+            transporte.LiberarDetalle.TrySetResult();
+            await consulta.WaitAsync(ct);
+            Assert.Empty(modelo.InformeId);
+            Assert.Empty(modelo.ResumenInforme);
+            Assert.Empty(modelo.ArchivosInformeDisponibles);
+        });
+
+    private sealed class TransporteListadoInformes(bool retenerDetalle = false) : HttpMessageHandler
+    {
+        public string InformeId { get; } = Guid.CreateVersion7().ToString("D");
+        public string ArchivoId { get; } = Guid.CreateVersion7().ToString("D");
+        public TaskCompletionSource DetalleIniciado { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource LiberarDetalle { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var ruta = request.RequestUri?.AbsolutePath ?? string.Empty;
+            var contenido = Assert.IsAssignableFrom<HttpContent>(request.Content);
+            var bytes = await contenido.ReadAsByteArrayAsync(cancellationToken);
+            if (ruta.EndsWith("/ListarInformesCalificacion", StringComparison.Ordinal))
+            {
+                var consulta = ListarInformesCalificacionSolicitud.Parser.ParseFrom(bytes[5..]);
+                Assert.Equal(8, consulta.TamanoPagina);
+                var respuesta = new ListarInformesCalificacionRespuesta { Exito = true, TotalRegistros = 9, Pagina = consulta.Pagina };
+                for (var i = 0; i < (consulta.Pagina == 1 ? 8 : 1); i++)
+                {
+                    respuesta.Filas.Add(new InformeCalificacionResumen
+                    {
+                        InformeCalificacionId = consulta.Pagina == 2 ? InformeId : Guid.CreateVersion7().ToString("D"),
+                        FechaCorte = "2091-03-31",
+                        Estado = "APROBADO",
+                    });
+                }
+
+                return ContratosGrpcPrueba.Enmarcar(respuesta);
+            }
+
+            Assert.EndsWith("/ConsultarInformeCalificacion", ruta, StringComparison.Ordinal);
+            var detalle = ConsultarInformeCalificacionSolicitud.Parser.ParseFrom(bytes[5..]);
+            Assert.Equal(InformeId, detalle.InformeCalificacionId);
+            if (retenerDetalle)
+            {
+                DetalleIniciado.TrySetResult();
+                await LiberarDetalle.Task;
+            }
+            return ContratosGrpcPrueba.Enmarcar(new InformeCalificacionRespuesta
+            {
+                Exito = true,
+                Informe = new InformeCalificacionContrato
+                {
+                    InformeCalificacionId = InformeId,
+                    FechaCorte = "2091-03-31",
+                    Estado = "APROBADO",
+                    ArchivoId = ArchivoId,
+                },
+            });
+        }
+    }
 
     private sealed class TransporteInforme : HttpMessageHandler
     {

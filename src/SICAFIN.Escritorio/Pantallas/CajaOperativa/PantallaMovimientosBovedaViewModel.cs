@@ -97,9 +97,13 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
                 }
             }
         }
-        catch (RpcException)
+        catch (RpcException) when (!carga.IsCancellationRequested)
         {
             // El catálogo puede no estar disponible para este rol.
+        }
+        catch (RpcException) when (carga.IsCancellationRequested)
+        {
+            return;
         }
         catch (OperationCanceledException) when (carga.IsCancellationRequested)
         {
@@ -113,8 +117,13 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
             }
         }
 
-        var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), ct);
-        if (!EsSesionVigente(version))
+        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), carga.Token);
+        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
         {
             return;
         }
@@ -244,6 +253,7 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
     protected override void LimpiarFormulario()
     {
         Sentido = null;
+        TipoSeleccionado = null;
         MontoTexto = TurnoId = BovedaId = CodigoTipoTransaccion = DocumentoSoporte =
             SolicitudAprobacionId = AprobadoPor = ResumenMovimiento = string.Empty;
         BovedasDisponibles.Clear();

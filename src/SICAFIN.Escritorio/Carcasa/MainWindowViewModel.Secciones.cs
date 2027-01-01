@@ -96,7 +96,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirSeccion(string? seccion)
     {
-        if (!EstaAutenticado || seccion is null || (seccion != "Inicio" && !PadresSeccion.ContainsKey(seccion)))
+        if (!EstaAutenticado || SesionBloqueada || seccion is null || (seccion != "Inicio" && !PadresSeccion.ContainsKey(seccion)))
         {
             return;
         }
@@ -119,7 +119,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirAccesoSeccion(AccesoSeccion? acceso)
     {
-        if (!EstaAutenticado || acceso is null)
+        if (!EstaAutenticado || SesionBloqueada || acceso is null)
         {
             return;
         }

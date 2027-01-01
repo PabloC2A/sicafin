@@ -30,6 +30,9 @@ public sealed class ModuloAuditoriaInterna : IModuloServicio
         servicios.TryAddScoped<IEventoBitacoraRepositorio, EventoBitacoraRepositorio>();
         servicios.TryAddScoped<ISelloBitacoraRepositorio, SelloBitacoraRepositorio>();
 
+        servicios.TryAddScoped<EjecutorConsultaAutorizada>();
+        servicios.AddScoped<IListarAuditoriaRepositorio, ListadoAuditoriaRepositorio>();
+        servicios.AddScoped<ServicioListarAuditoria>();
         servicios.AddScoped<IAuditoriaInternaRepositorio, AuditoriaInternaRepositorio>();
         servicios.AddScoped<IPlanAccionAuditoriaRepositorio, PlanAccionAuditoriaRepositorio>();
         servicios.AddScoped<IVerificacionBitacoraYDocumentosRepositorio, VerificacionBitacoraYDocumentosRepositorio>();

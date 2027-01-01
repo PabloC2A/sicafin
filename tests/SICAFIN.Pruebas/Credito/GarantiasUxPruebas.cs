@@ -5,6 +5,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
@@ -118,6 +119,56 @@ public sealed class GarantiasUxPruebas
         Assert.Null(modelo.PersonaPropietariaEncontrada);
         Assert.Empty(modelo.PersonaPropietariaId);
     });
+
+    [Fact]
+    public Task PanelGarantia_UsaPredictorYBuscaPropietariaNoSociaComoRefugiada() => SesionAvalonia.EjecutarAsync(async () =>
+    {
+        using var transporte = new TransportePropietariaRefugiada();
+        using var canal = new CanalServicio(transporte);
+        canal.EstablecerSesion("sesion-garantias");
+        using var modelo = new PantallaGarantiasYGarantesViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        var panel = new PanelRegistrarGarantiaReal { DataContext = new FormularioRegistrarGarantiaReal(modelo) };
+        var ventana = new Window { Content = panel, Width = 1080, Height = 760 };
+        try
+        {
+            ventana.Show();
+            Dispatcher.UIThread.RunJobs();
+            var buscador = Assert.Single(panel.GetVisualDescendants().OfType<BuscadorSocioPredictivo>());
+            Assert.Same(modelo.BuscadorPropietaria, buscador.Modelo);
+            modelo.TipoIdentificacionPropietaria = "Refugiado";
+            modelo.BuscadorPropietaria.Texto = "REF-123";
+            await modelo.BuscadorPropietaria.BuscarTextoAsync("REF-123");
+            Assert.Equal("F", transporte.Solicitud?.TipoIdentificacion);
+            Assert.Equal("REF-123", transporte.Solicitud?.Identificacion);
+            Assert.Equal(transporte.PersonaId, modelo.PersonaPropietariaId);
+            Assert.Contains("Ana Pérez", modelo.ResumenPersonaPropietaria, StringComparison.Ordinal);
+            modelo.BuscadorPropietaria.Texto = "REF-124";
+            Assert.Empty(modelo.PersonaPropietariaId);
+        }
+        finally
+        {
+            ventana.Close();
+        }
+    });
+
+    private sealed class TransportePropietariaRefugiada : HttpMessageHandler
+    {
+        public string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
+        public BuscarPersonaSolicitud? Solicitud { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.EndsWith("/BuscarPersona", request.RequestUri?.AbsolutePath, StringComparison.Ordinal);
+            Assert.NotNull(request.Content);
+            var bytes = await request.Content.ReadAsByteArrayAsync(cancellationToken);
+            Solicitud = BuscarPersonaSolicitud.Parser.ParseFrom(bytes[5..]);
+            var persona = ContratosGrpcPrueba.Crear("Socios.PersonaResumen",
+                ("persona_id", PersonaId), ("nombres", "Ana"), ("apellidos", "Pérez"), ("identificacion", "REF-123"));
+            return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear("Socios.BuscarPersonaRespuesta",
+                ("exito", true), ("encontrada", true), ("persona", persona)));
+        }
+    }
 
     private sealed class TransportePropietariaPendiente : HttpMessageHandler
     {

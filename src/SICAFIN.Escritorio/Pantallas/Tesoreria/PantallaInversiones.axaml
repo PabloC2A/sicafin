@@ -8,11 +8,13 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaInversiones"
+             x:Name="Vista"
              x:DataType="pan:PantallaInversionesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,12,24,32" Spacing="12">
-      <diseno:EncabezadoPagina
+      <diseno:EncabezadoPagina ComandoRecargar="{Binding RecargarListadosCommand}"
                                Titulo="Inversiones"
                                RutaNavegacion="Inicio › Contabilidad › Tesorería › Inversiones"
                                Subtitulo="Registra inversiones financieras institucionales y consulta su cronograma proyectado de rendimientos.">
@@ -34,12 +36,57 @@
         </Grid>
       </Border>
       <StackPanel Spacing="16">
-        <Border Classes="superficie-tabla" Padding="16,12">
+        <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Consultar inversión de la sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <prim:TextoResumenLinea Text="{Binding ReferenciaSesion}"
-                       IsVisible="{Binding ReferenciaSesion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar inversión de la sesión" Command="{Binding ConsultarInversionCommand}" />
+            <TextBlock Text="Inversiones registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="superficie-tabla" Padding="16,12">
+              <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                <TextBox Text="{Binding ListadoInversiones.Busqueda, Mode=TwoWay}" PlaceholderText="Referencia, emisor o entidad" AutomationProperties.Name="Referencia, emisor o entidad" />
+                <ComboBox ItemsSource="{Binding ListadoInversiones.Estados}" SelectedItem="{Binding ListadoInversiones.EstadoSeleccionado, Mode=TwoWay}"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionListadoTesoreria}" MinWidth="140" AutomationProperties.Name="Estado del listado" />
+
+              </diseno:GrillaCamposAdaptativa>
+            </Border>
+            <ui:FAProgressRing IsVisible="{Binding ListadoInversiones.Cargando}" IsActive="{Binding ListadoInversiones.Cargando}"
+                               AutomationProperties.Name="Consultando inversiones registradas" />
+            <ui:FAInfoBar IsOpen="{Binding ListadoInversiones.HayError}" Severity="Error" IsClosable="False" Message="{Binding ListadoInversiones.Error}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding ListadoInversiones.HayFilas}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="145,*,110,105,120,52" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="EMISOR" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="VENCE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="CAPITAL (USD)" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoInversiones.Filas}" AutomationProperties.Name="Inversiones registradas">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTesoreriaLista">
+                      <Grid Classes="fila-datos" ColumnDefinitions="145,*,110,105,120,52" ColumnSpacing="8">
+                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding Fecha}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding Monto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                        <Button Grid.Column="5" Classes="boton-accion-fila"
+                                Command="{Binding #Vista.((pan:PantallaInversionesViewModel)DataContext).ConsultarFilaCommand}" CommandParameter="{Binding}"
+                                IsEnabled="{Binding !#Vista.((pan:PantallaInversionesViewModel)DataContext).Ocupado}" ToolTip.Tip="Consultar inversión" AutomationProperties.Name="Consultar inversión">
+                          <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                        </Button>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding ListadoInversiones}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="BandejaVacia" Titulo="No hay coincidencias"
+                              Mensaje="Cambie los filtros o recargue el listado." MostrarAccion="False" IsVisible="{Binding ListadoInversiones.SinFilas}" />
           </StackPanel>
         </Border>
         <Border Classes="superficie-tabla" Padding="16,12" IsVisible="{Binding HayCuotasCronograma}">

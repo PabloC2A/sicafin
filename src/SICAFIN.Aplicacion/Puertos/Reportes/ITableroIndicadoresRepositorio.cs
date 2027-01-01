@@ -29,10 +29,9 @@ public sealed record TableroBloqueAgregado(
 /// <summary>Consulta agregada del tablero. No expone filas financieras individuales.</summary>
 public interface ITableroIndicadoresRepositorio
 {
-    Task<bool> UsuarioActivo(ITransaccionUnidadDeTrabajo tx, Guid usuarioId, CancellationToken ct = default);
+    Task<bool> UsuarioActivo(Guid usuarioId, CancellationToken ct = default);
 
     Task<TableroBloqueAgregado> ConsultarBloque(
-        ITransaccionUnidadDeTrabajo tx,
         string bloque,
         Guid usuarioId,
         DateOnly desde,

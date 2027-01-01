@@ -319,6 +319,7 @@
           <Binding Path="!#ModalConfigurarTipo.IsVisible" />
           <Binding Path="!#PanelFormularioFlotante.IsVisible" />
           <Binding Path="!#ModalApariencia.IsVisible" />
+          <Binding Path="!#ModalBusquedaGlobal.IsVisible" />
           <Binding Path="!#ModalAyudaEscritorio.IsVisible" />
           <Binding Path="!#ModalConexionServidor.IsVisible" />
         </MultiBinding>

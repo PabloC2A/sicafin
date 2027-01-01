@@ -37,7 +37,8 @@ public sealed partial class SeguridadYAdministracionGrpc(
     ServicioHistorialAuditoria? servicioHistorialAuditoria = null,
     ServicioParametrosInstitucionales? servicioParametrosInstitucionales = null,
     ServicioPoliticasYDocumentosFinancieros? servicioPoliticasYDocumentos = null,
-    ServicioDesbloquearSesion? servicioDesbloquearSesion = null)
+    ServicioDesbloquearSesion? servicioDesbloquearSesion = null,
+    ServicioListarEvidenciasIncidente? servicioListadoEvidencias = null)
     : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
 {
     private const string CodigoErrorPorDefecto = "E-DAT-000";
