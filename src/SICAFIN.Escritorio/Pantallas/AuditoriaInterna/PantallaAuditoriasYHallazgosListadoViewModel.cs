@@ -1,8 +1,10 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.AuditoriaInterna;
 using SICAFIN.Escritorio.Presentacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -27,7 +29,7 @@ public sealed partial class ListadoAuditoriaViewModel(
     Action limpiarDetalle,
     Func<int> versionSesion,
     Func<int, bool> sesionVigente,
-    Action<string?> errorSesion) : ObservableObject
+    Action<string?> errorSesion) : ObservableObject, IPaginable
 {
     private const int TamanoPagina = 8;
     private CancellationTokenSource? _cts;
@@ -39,12 +41,26 @@ public sealed partial class ListadoAuditoriaViewModel(
     [ObservableProperty] public partial RegistroListadoAuditoriaFila? Seleccionada { get; set; }
     [ObservableProperty] public partial bool Cargando { get; private set; }
     [ObservableProperty] public partial string Mensaje { get; private set; } = "Busque o filtre los registros.";
+    [ObservableProperty] public partial string Error { get; private set; } = string.Empty;
     [ObservableProperty] public partial int Pagina { get; private set; } = 1;
     [ObservableProperty] public partial long Total { get; private set; }
     public bool PuedeAnterior => !Cargando && Pagina > 1;
     public bool PuedeSiguiente => !Cargando && (long)Pagina * TamanoPagina < Total;
     public bool PuedeAbrir => !Cargando && Seleccionada is not null;
+    public bool HayFilas => Filas.Count > 0;
+    public bool HayError => !string.IsNullOrEmpty(Error);
+    public bool SinFilas => !Cargando && !HayError && !HayFilas;
     public string ResumenPagina => $"Página {Pagina} · {Total} registros";
+
+    public int PaginaActual => Pagina;
+    public int TotalRegistros => (int)Math.Min(Total, int.MaxValue);
+    public int TotalPaginas => Math.Max(1, (int)((TotalRegistros + (long)TamanoPagina - 1) / TamanoPagina));
+    public int MostrandoDesde => HayFilas ? ((Pagina - 1) * TamanoPagina) + 1 : 0;
+    public int MostrandoHasta => HayFilas ? MostrandoDesde + Filas.Count - 1 : 0;
+    public IEnumerable<int> NumerosPagina => Enumerable.Range(Math.Max(1, Pagina - 2), Math.Min(5, TotalPaginas - Math.Max(1, Pagina - 2) + 1));
+    ICommand IPaginable.PaginaAnteriorCommand => AnteriorCommand;
+    ICommand IPaginable.PaginaSiguienteCommand => SiguienteCommand;
+    ICommand IPaginable.IrAPaginaCommand => IrAPaginaCommand;
 
     partial void OnBusquedaChanged(string value) => Invalidar();
     partial void OnFiltroChanged(FiltroAuditoriaOpcion? value) => Invalidar();
@@ -70,6 +86,7 @@ public sealed partial class ListadoAuditoriaViewModel(
         Total = 0;
         Pagina = 1;
         Cargando = false;
+        Error = string.Empty;
         Mensaje = "Busque o filtre los registros.";
         ActualizarEstado();
     }
@@ -91,8 +108,26 @@ public sealed partial class ListadoAuditoriaViewModel(
     private Task SiguienteAsync(CancellationToken ct) => PuedeSiguiente ? CargarAsync(Pagina + 1, ct) : Task.CompletedTask;
 
     [RelayCommand]
+    private Task IrAPaginaAsync(int pagina, CancellationToken ct) =>
+        !Cargando && pagina >= 1 && pagina <= TotalPaginas && pagina != Pagina
+            ? CargarAsync(pagina, ct)
+            : Task.CompletedTask;
+
+    [RelayCommand]
     private Task AbrirAsync() => Seleccionada is { } fila && PuedeAbrir && Filas.Contains(fila) && sesionVigente(versionSesion())
         ? consultarDetalle(fila.Id) : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task AbrirFilaAsync(RegistroListadoAuditoriaFila? fila)
+    {
+        if (fila is null || Cargando || !Filas.Contains(fila) || !sesionVigente(versionSesion()))
+        {
+            return Task.CompletedTask;
+        }
+
+        Seleccionada = fila;
+        return consultarDetalle(fila.Id);
+    }
 
     internal async Task CargarAsync(int pagina, CancellationToken ct)
     {
@@ -110,6 +145,7 @@ public sealed partial class ListadoAuditoriaViewModel(
         Seleccionada = null;
         Filas = [];
         Total = 0;
+        Error = string.Empty;
         Mensaje = "Consultando…";
         ActualizarEstado();
         try
@@ -128,7 +164,8 @@ public sealed partial class ListadoAuditoriaViewModel(
             }
             if (!respuesta.Exito)
             {
-                Mensaje = respuesta.Error?.Mensaje ?? "No se pudo consultar el listado.";
+                Error = respuesta.Error?.Mensaje ?? "No se pudo consultar el listado.";
+                Mensaje = Error;
                 errorSesion(respuesta.Error?.Codigo);
                 return;
             }
@@ -142,7 +179,8 @@ public sealed partial class ListadoAuditoriaViewModel(
         {
             if (consulta == _consulta && sesionVigente(version))
             {
-                Mensaje = "No se pudo consultar el listado. Compruebe la conexión e intente nuevamente.";
+                Error = "No se pudo consultar el listado. Compruebe la conexión e intente nuevamente.";
+                Mensaje = Error;
                 errorSesion(ex.Trailers.GetValue("codigo-error"));
             }
         }
@@ -163,6 +201,15 @@ public sealed partial class ListadoAuditoriaViewModel(
         OnPropertyChanged(nameof(PuedeAnterior));
         OnPropertyChanged(nameof(PuedeSiguiente));
         OnPropertyChanged(nameof(PuedeAbrir));
+        OnPropertyChanged(nameof(HayFilas));
+        OnPropertyChanged(nameof(HayError));
+        OnPropertyChanged(nameof(SinFilas));
         OnPropertyChanged(nameof(ResumenPagina));
+        OnPropertyChanged(nameof(PaginaActual));
+        OnPropertyChanged(nameof(TotalRegistros));
+        OnPropertyChanged(nameof(TotalPaginas));
+        OnPropertyChanged(nameof(MostrandoDesde));
+        OnPropertyChanged(nameof(MostrandoHasta));
+        OnPropertyChanged(nameof(NumerosPagina));
     }
 }

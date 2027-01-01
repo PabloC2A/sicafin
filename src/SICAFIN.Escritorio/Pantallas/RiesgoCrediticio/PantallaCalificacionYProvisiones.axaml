@@ -186,7 +186,7 @@
                 <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin informes registrados"
                                   Mensaje="No se encontraron informes con los filtros seleccionados." MostrarAccion="False"
                                   IsVisible="{Binding MostrarInformesVacios}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="480" IsVisible="{Binding HayInformes}">
+                <tablas:TablaEstandar AnchoMinimoContenido="580" IsVisible="{Binding HayInformes}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="*,*,*,76" ColumnSpacing="12">
                       <TextBlock Text="FECHA DE CORTE" Classes="encabezado-lista-entidad" />
@@ -226,7 +226,7 @@
               <StackPanel Spacing="12">
                 <prim:TextoResumenLinea Text="{Binding ResumenInforme}"
                                         IsVisible="{Binding ResumenInforme, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorRenglones.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="900" IsVisible="{Binding !PaginadorRenglones.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="52,150,96,*,120,120,120" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="REN." Classes="encabezado-lista-entidad" />

@@ -148,7 +148,7 @@
             <ui:FAProgressRing IsVisible="{Binding ListadoConciliaciones.Cargando}" IsActive="{Binding ListadoConciliaciones.Cargando}"
                                AutomationProperties.Name="Consultando conciliaciones registradas" />
             <ui:FAInfoBar IsOpen="{Binding ListadoConciliaciones.HayError}" Severity="Error" IsClosable="False" Message="{Binding ListadoConciliaciones.Error}" />
-            <tablas:TablaEstandar AnchoMinimoContenido="730" IsVisible="{Binding ListadoConciliaciones.HayFilas}">
+            <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding ListadoConciliaciones.HayFilas}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="150,*,105,145,120,52" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" Text="CUENTA" Classes="encabezado-lista-entidad" />

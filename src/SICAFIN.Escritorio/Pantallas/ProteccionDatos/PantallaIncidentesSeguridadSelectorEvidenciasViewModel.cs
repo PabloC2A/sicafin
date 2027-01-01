@@ -1,9 +1,11 @@
 ﻿using System.ComponentModel;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Presentacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -20,15 +22,21 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
     private int _versionEvidencias;
     private int _paginaEvidencias = 1;
     private long _totalEvidencias;
+    private PaginadorEvidencias? _paginacionEvidencias;
 
     [ObservableProperty] public partial string BusquedaEvidencias { get; set; } = string.Empty;
     [ObservableProperty] public partial IReadOnlyList<EvidenciaIncidenteOpcion> EvidenciasDisponibles { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<EvidenciaIncidenteOpcion> EvidenciasAgregadas { get; private set; } = [];
     [ObservableProperty] public partial EvidenciaIncidenteOpcion? EvidenciaSeleccionada { get; set; }
     [ObservableProperty] public partial string MensajeEvidencias { get; private set; } = "Busque evidencias propias por referencia o fecha.";
+    [ObservableProperty] public partial string ErrorEvidencias { get; private set; } = string.Empty;
     [ObservableProperty] public partial bool CargandoEvidencias { get; private set; }
     public bool PuedeRetrocederEvidencias => !CargandoEvidencias && _paginaEvidencias > 1;
     public bool PuedeAvanzarEvidencias => !CargandoEvidencias && (long)_paginaEvidencias * TamanoPaginaEvidencias < _totalEvidencias;
+    public bool HayEvidenciasDisponibles => EvidenciasDisponibles.Count > 0;
+    public bool HayErrorEvidencias => !string.IsNullOrEmpty(ErrorEvidencias);
+    public bool SinEvidenciasDisponibles => !CargandoEvidencias && !HayErrorEvidencias && !HayEvidenciasDisponibles;
+    public IPaginable PaginacionEvidencias => _paginacionEvidencias ??= new PaginadorEvidencias(this);
 
     partial void OnBusquedaEvidenciasChanged(string value) => InvalidarResultadosEvidencias();
 
@@ -53,9 +61,24 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
         ? CargarEvidenciasAsync(_paginaEvidencias + 1, ct) : Task.CompletedTask;
 
     [RelayCommand]
-    private void AgregarEvidencia()
+    private Task IrAPaginaEvidenciasAsync(int pagina, CancellationToken ct) =>
+        !CargandoEvidencias && pagina >= 1 && pagina <= CalcularTotalPaginasEvidencias() && pagina != _paginaEvidencias
+            ? CargarEvidenciasAsync(pagina, ct)
+            : Task.CompletedTask;
+
+    [RelayCommand]
+    private void AgregarEvidencia() => AgregarEvidenciaSiValida(EvidenciaSeleccionada);
+
+    [RelayCommand]
+    private void AgregarEvidenciaFila(EvidenciaIncidenteOpcion? evidencia)
     {
-        if (!PuedeEscribir || !EsFormularioConEvidencias() || EvidenciaSeleccionada is not { } evidencia
+        EvidenciaSeleccionada = evidencia;
+        AgregarEvidenciaSiValida(evidencia);
+    }
+
+    private void AgregarEvidenciaSiValida(EvidenciaIncidenteOpcion? evidencia)
+    {
+        if (!PuedeEscribir || !EsFormularioConEvidencias() || evidencia is null
             || !EvidenciasDisponibles.Contains(evidencia) || EvidenciasAgregadas.Any(e => e.ArchivoId == evidencia.ArchivoId))
         {
             return;
@@ -74,6 +97,9 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
         EvidenciasAgregadas = [.. EvidenciasAgregadas.Where(e => e.ArchivoId != evidencia.ArchivoId)];
         ActualizarArchivosElegidos();
     }
+
+    private int CalcularTotalPaginasEvidencias() =>
+        Math.Max(1, (int)(((int)Math.Min(_totalEvidencias, int.MaxValue) + (long)TamanoPaginaEvidencias - 1) / TamanoPaginaEvidencias));
 
     private bool EsFormularioConEvidencias() => ModeloFormularioFlotante is FormularioRegistrarIncidente
         or FormularioGestionIncidenteSeguridad { Accion: AccionIncidenteSeguridad.Contencion or AccionIncidenteSeguridad.Cierre };
@@ -108,6 +134,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
         var version = VersionSesion;
         ct = origen.Token;
         CargandoEvidencias = true;
+        ErrorEvidencias = string.Empty;
         MensajeEvidencias = "Consultando evidencias…";
         NotificarPaginacionEvidencias();
         try
@@ -125,7 +152,8 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
             }
             if (!respuesta.Exito)
             {
-                MensajeEvidencias = respuesta.Error?.Mensaje ?? "No se pudieron consultar las evidencias.";
+                ErrorEvidencias = respuesta.Error?.Mensaje ?? "No se pudieron consultar las evidencias.";
+                MensajeEvidencias = ErrorEvidencias;
                 NotificarErrorSesion(respuesta.Error?.Codigo);
                 return;
             }
@@ -141,7 +169,8 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
         {
             if (consulta == _versionEvidencias && EsSesionVigente(version))
             {
-                MensajeEvidencias = "No se pudieron consultar las evidencias. Compruebe la conexión e intente nuevamente.";
+                ErrorEvidencias = "No se pudieron consultar las evidencias. Compruebe la conexión e intente nuevamente.";
+                MensajeEvidencias = ErrorEvidencias;
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
             }
         }
@@ -175,6 +204,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
         _paginaEvidencias = 1;
         _totalEvidencias = 0;
         CargandoEvidencias = false;
+        ErrorEvidencias = string.Empty;
         MensajeEvidencias = "Busque evidencias propias por referencia o fecha.";
         NotificarPaginacionEvidencias();
     }
@@ -183,5 +213,32 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
     {
         OnPropertyChanged(nameof(PuedeRetrocederEvidencias));
         OnPropertyChanged(nameof(PuedeAvanzarEvidencias));
+        OnPropertyChanged(nameof(HayEvidenciasDisponibles));
+        OnPropertyChanged(nameof(HayErrorEvidencias));
+        OnPropertyChanged(nameof(SinEvidenciasDisponibles));
+        _paginacionEvidencias?.Notificar();
+    }
+
+    private sealed class PaginadorEvidencias(PantallaIncidentesSeguridadViewModel padre) : ObservableObject, IPaginable
+    {
+        public int PaginaActual => padre._paginaEvidencias;
+        public int TotalRegistros => (int)Math.Min(padre._totalEvidencias, int.MaxValue);
+        public int TotalPaginas => padre.CalcularTotalPaginasEvidencias();
+        public int MostrandoDesde => padre.HayEvidenciasDisponibles ? ((padre._paginaEvidencias - 1) * TamanoPaginaEvidencias) + 1 : 0;
+        public int MostrandoHasta => padre.HayEvidenciasDisponibles ? MostrandoDesde + padre.EvidenciasDisponibles.Count - 1 : 0;
+        public IEnumerable<int> NumerosPagina => Enumerable.Range(Math.Max(1, PaginaActual - 2), Math.Min(5, TotalPaginas - Math.Max(1, PaginaActual - 2) + 1));
+        public ICommand PaginaAnteriorCommand => padre.RetrocederEvidenciasCommand;
+        public ICommand PaginaSiguienteCommand => padre.AvanzarEvidenciasCommand;
+        public ICommand IrAPaginaCommand => padre.IrAPaginaEvidenciasCommand;
+
+        public void Notificar()
+        {
+            OnPropertyChanged(nameof(PaginaActual));
+            OnPropertyChanged(nameof(TotalRegistros));
+            OnPropertyChanged(nameof(TotalPaginas));
+            OnPropertyChanged(nameof(MostrandoDesde));
+            OnPropertyChanged(nameof(MostrandoHasta));
+            OnPropertyChanged(nameof(NumerosPagina));
+        }
     }
 }

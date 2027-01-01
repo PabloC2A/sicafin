@@ -50,7 +50,7 @@
             <ui:FAProgressRing IsVisible="{Binding ListadoInversiones.Cargando}" IsActive="{Binding ListadoInversiones.Cargando}"
                                AutomationProperties.Name="Consultando inversiones registradas" />
             <ui:FAInfoBar IsOpen="{Binding ListadoInversiones.HayError}" Severity="Error" IsClosable="False" Message="{Binding ListadoInversiones.Error}" />
-            <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding ListadoInversiones.HayFilas}">
+            <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding ListadoInversiones.HayFilas}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="145,*,110,105,120,52" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
