@@ -36,6 +36,7 @@ public sealed class NormasYParametrosGrpc(
                 {
                     Codigo = "E-REG-TASAS-SERVICIO",
                     Mensaje = "Consulta de tasas, alivio y requisitos no disponible.",
+                    Tipo = TipoErrorContrato.Tecnico,
                 },
             };
         }

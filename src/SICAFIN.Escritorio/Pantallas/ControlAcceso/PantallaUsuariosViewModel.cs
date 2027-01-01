@@ -341,8 +341,14 @@ public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewMod
 
     private Task SeleccionarPersonaParaUsuarioAsync(OpcionBusquedaSocio opcion)
     {
-        BuscadorPersonaNuevoUsuario.Texto = opcion.Identificacion;
+        if (!PuedeEditar || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        BuscarPersonaParaUsuarioCommand.Cancel();
         _textoPersonaConfirmada = opcion.Identificacion;
+        BuscadorPersonaNuevoUsuario.Texto = opcion.Identificacion;
         IdentificacionPersonaBusqueda = opcion.Identificacion;
         PersonaId = opcion.PersonaId;
         ResumenPersonaSeleccionada = $"{opcion.Identificacion} · {opcion.NombreCompleto}";
@@ -366,20 +372,31 @@ public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewMod
     [RelayCommand]
     private async Task BuscarPersonaParaUsuarioAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(IdentificacionPersonaBusqueda))
+        var identificacionConsultada = IdentificacionPersonaBusqueda;
+        if (string.IsNullOrWhiteSpace(identificacionConsultada))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese la cédula o pasaporte de la persona.");
             return;
         }
 
+        var version = VersionSesion;
+        bool PuedeAplicarRespuesta() =>
+            !ct.IsCancellationRequested && EsSesionVigente(version)
+            && string.Equals(identificacionConsultada, IdentificacionPersonaBusqueda, StringComparison.Ordinal);
+
         try
         {
             using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
                 .BuscarPersonaAsync(
-                    new BuscarPersonaSolicitud { Identificacion = IdentificacionPersonaBusqueda.Trim() },
+                    new BuscarPersonaSolicitud { Identificacion = identificacionConsultada.Trim() },
                     deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(10)),
                     cancellationToken: ct);
-            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            var respuesta = await llamada.ResponseAsync;
+            if (!PuedeAplicarRespuesta())
+            {
+                return;
+            }
+
             if (!respuesta.Exito || !respuesta.Encontrada || respuesta.Persona is null)
             {
                 PublicarAviso(TipoNotificacion.Error, respuesta.Error?.Mensaje ?? "No se encontró una persona con esa identificación.");
@@ -402,10 +419,13 @@ public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewMod
         {
             // Cancelación cooperativa
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Trace.TraceWarning("No se pudo consultar la persona: {0}", ex.GetType().Name);
-            PublicarAviso(TipoNotificacion.Error, "No se pudo consultar la persona. Verifique la conexión e intente nuevamente.");
+            if (PuedeAplicarRespuesta())
+            {
+                Trace.TraceWarning("No se pudo consultar la persona: {0}", ex.GetType().Name);
+                PublicarAviso(TipoNotificacion.Error, "No se pudo consultar la persona. Verifique la conexión e intente nuevamente.");
+            }
         }
     }
 

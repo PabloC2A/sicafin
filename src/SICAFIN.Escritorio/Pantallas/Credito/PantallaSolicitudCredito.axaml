@@ -18,10 +18,6 @@
                                Titulo="Solicitud y expediente"
                                RutaNavegacion="Inicio › Institución › Créditos › Solicitud y expediente"
                                Subtitulo="Registra la solicitud de crédito, completa el expediente documental y ejecuta el análisis 5C o desistimiento.">
-        <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-        </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud de crédito" AutomationProperties.LiveSetting="Polite"
                          Width="24" Height="24" IsVisible="{Binding Ocupado}" />

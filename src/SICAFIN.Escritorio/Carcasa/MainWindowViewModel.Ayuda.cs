@@ -108,7 +108,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirBusquedaAyuda(bool? carcasaHabilitada)
     {
-        if (!EstaAutenticado || carcasaHabilitada == false)
+        if (!EstaAutenticado || SesionBloqueada || carcasaHabilitada == false)
         {
             return;
         }
@@ -119,7 +119,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirAsistente()
     {
-        if (!EstaAutenticado)
+        if (!EstaAutenticado || SesionBloqueada)
         {
             return;
         }
@@ -242,6 +242,9 @@ public sealed partial class MainWindowViewModel
     {
         if (!value)
         {
+            DetenerControlInactividad();
+            CerrarBusquedaGlobal();
+            _contextoBusquedaGlobal = null;
             CerrarAyuda();
             _avanceGuias.Clear();
             PasoAyuda = 0;

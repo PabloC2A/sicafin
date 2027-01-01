@@ -6,6 +6,17 @@ option csharp_namespace = "SICAFIN.Contratos.ControlAcceso";
 
 import "Comun/comun.proto";
 
+// Revalida la contraseña de la sesión autenticada sin emitir otro token.
+message DesbloquearSesionSolicitud {
+  string clave = 1;
+}
+
+message DesbloquearSesionRespuesta {
+  bool exito = 1;
+  sicafin.comun.v1.Error error = 2;
+  int32 intentos_restantes = 3;
+}
+
 // Solicitud de inicio de sesión interactivo.
 message IniciarSesionSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
@@ -338,6 +349,7 @@ message CerrarSesionRespuesta {
 
 // Servicio gRPC de seguridad y administración.
 service ServicioSeguridadYAdministracion {
+  rpc DesbloquearSesion (DesbloquearSesionSolicitud) returns (DesbloquearSesionRespuesta);
   rpc IniciarSesion (IniciarSesionSolicitud) returns (IniciarSesionRespuesta);
   rpc CerrarSesion (CerrarSesionSolicitud) returns (CerrarSesionRespuesta);
   rpc CrearUsuario (CrearUsuarioSolicitud) returns (CrearUsuarioRespuesta);

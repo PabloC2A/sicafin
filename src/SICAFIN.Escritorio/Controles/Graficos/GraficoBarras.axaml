@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:graficos="using:SICAFIN.Escritorio.Controles.Graficos"
+             x:Class="SICAFIN.Escritorio.Controles.Graficos.GraficoBarras"
+             AutomationProperties.Name="Barras del período">
+  <Grid MinHeight="225">
+    <graficos:VisualGraficoNativo x:Name="Plot" Height="225" MinHeight="200"
+                                  Acento="{DynamicResource ColorPrimario}"
+                                  AutomationProperties.Name="Visualización del gráfico">
+      <graficos:VisualGraficoNativo.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+        </Transitions>
+      </graficos:VisualGraficoNativo.Transitions>
+    </graficos:VisualGraficoNativo>
+    <Canvas x:Name="PuntosTooltips" IsHitTestVisible="True" />
+    <TextBlock x:Name="EstadoVacio" Text="Sin datos registrados en el período."
+               HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="8"
+               Classes="texto-secundario" TextWrapping="Wrap" TextAlignment="Center" IsVisible="False" />
+  </Grid>
+</UserControl>

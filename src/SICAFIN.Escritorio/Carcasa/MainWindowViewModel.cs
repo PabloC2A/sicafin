@@ -19,11 +19,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly TimeProvider _reloj;
     private readonly IReadOnlyList<IPantalla> _todasLasPantallas = [];
     private readonly PantallaAdministracionViewModel? _pantallaLogin;
+    private readonly PantallaInicioViewModel? _pantallaInicio;
     private readonly PantallaEscrituraViewModel[] _pantallasDeCaptura = [];
     private int _liberado;
     private string? _mensajeEstadoCanal;
     private PantallaEscrituraViewModel? _pantallaObservada;
     private CancellationTokenSource? _cierreNotificacionCts;
+
+    /// <summary>Tablero de Inicio; sus datos siempre provienen del servicio autenticado.</summary>
+    public PantallaInicioViewModel? PantallaInicio => _pantallaInicio;
 
     /// <summary>Constructor sin argumentos para compatibilidad de pruebas visuales de arranque.</summary>
     public MainWindowViewModel()
@@ -118,7 +122,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             apertura.SolicitarNavegacion = NavegarCuentaAhorro;
         }
 
-        _pantallasDeCaptura = _todasLasPantallas.OfType<PantallaEscrituraViewModel>().ToArray();
+        var pantallaInicio = new PantallaInicioViewModel(canal);
+        pantallaInicio.PuedeNavegarVentanilla = () =>
+            Pantallas.OfType<PantallaCobrosVentanillaViewModel>().Any();
+        pantallaInicio.AccionIrAVentanilla = () =>
+        {
+            var ventanilla = Pantallas.OfType<PantallaCobrosVentanillaViewModel>().FirstOrDefault();
+            if (ventanilla is not null)
+            {
+                AbrirPantalla(ventanilla);
+            }
+        };
+        _pantallaInicio = pantallaInicio;
+        _pantallasDeCaptura = [.. _todasLasPantallas.OfType<PantallaEscrituraViewModel>(), pantallaInicio];
         _pantallaLogin = _todasLasPantallas.OfType<PantallaAdministracionViewModel>().FirstOrDefault();
         if (_pantallaLogin is not null)
         {
@@ -248,7 +264,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
+        ReintentarConexionCommand.Cancel();
+        DetenerControlInactividad();
         CancelarTemporizadorNotificacion();
+        CerrarBusquedaGlobal();
         DesvincularBajaContextual();
 
         if (_pantallaObservada is not null)
@@ -284,6 +303,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             pantallaDescartable.Dispose();
         }
+        _pantallaInicio?.Dispose();
 
         if (_aparienciaPropia)
         {

@@ -38,6 +38,14 @@ public sealed partial class EncabezadoPagina : UserControl
     public static readonly StyledProperty<ICommand?> ComandoRecargarProperty =
         AvaloniaProperty.Register<EncabezadoPagina, ICommand?>(nameof(ComandoRecargar));
 
+    /// <summary>Indica si se muestra la acción de recarga cuando hay un comando.</summary>
+    public static readonly StyledProperty<bool> MostrarRecargaProperty =
+        AvaloniaProperty.Register<EncabezadoPagina, bool>(nameof(MostrarRecarga), true);
+
+    /// <summary>Indica si la pantalla permite usar la acción de recarga.</summary>
+    public static readonly StyledProperty<bool> PermitirRecargaProperty =
+        AvaloniaProperty.Register<EncabezadoPagina, bool>(nameof(PermitirRecarga), true);
+
     /// <summary>Indica si la pantalla está ejecutando una recarga de datos.</summary>
     public static readonly StyledProperty<bool> EstaRecargandoProperty =
         AvaloniaProperty.Register<EncabezadoPagina, bool>(nameof(EstaRecargando));
@@ -116,6 +124,20 @@ public sealed partial class EncabezadoPagina : UserControl
     {
         get => GetValue(ComandoRecargarProperty);
         set => SetValue(ComandoRecargarProperty, value);
+    }
+
+    /// <summary>Visibilidad de la recarga cuando se ha asignado un comando.</summary>
+    public bool MostrarRecarga
+    {
+        get => GetValue(MostrarRecargaProperty);
+        set => SetValue(MostrarRecargaProperty, value);
+    }
+
+    /// <summary>Permite la recarga cuando no se está ejecutando.</summary>
+    public bool PermitirRecarga
+    {
+        get => GetValue(PermitirRecargaProperty);
+        set => SetValue(PermitirRecargaProperty, value);
     }
 
     /// <summary>Indica si hay una recarga de datos en curso.</summary>

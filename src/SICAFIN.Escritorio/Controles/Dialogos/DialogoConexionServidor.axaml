@@ -8,7 +8,7 @@
   <StackPanel Margin="24" Spacing="12">
     <material:MaterialIcon Kind="CloudOffOutline" Width="32" Height="32" HorizontalAlignment="Left" />
     <TextBlock Classes="titulo-dialogo" AutomationProperties.HeadingLevel="1" Text="Sin conexión con el servidor" />
-    <TextBlock Classes="mensaje-dialogo" Text="{Binding MensajeConexion}" />
+    <TextBlock Classes="mensaje-dialogo" Text="{Binding MensajeConexion}" AutomationProperties.LiveSetting="Polite" />
     <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
       <Button x:Name="BotonReintentarConexion" Classes="boton-primario" Content="Reintentar conexión"
               IsEnabled="{Binding !CerrarSesionCommand.IsRunning}" Command="{Binding ReintentarConexionCommand}" />

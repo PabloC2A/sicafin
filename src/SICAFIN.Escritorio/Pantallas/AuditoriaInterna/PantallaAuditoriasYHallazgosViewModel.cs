@@ -504,8 +504,6 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
         AuditorId = string.Empty;
     }
 
-    partial void OnNombreAuditorEncontradoChanged(string value) => OnPropertyChanged(nameof(ResumenPersonaAuditora));
-
     private void AlCambiarTextoAuditor(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
@@ -527,6 +525,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
             return Task.CompletedTask;
         }
 
+        BuscarAuditorCommand.Cancel();
         _textoAuditorConfirmado = opcion.Identificacion;
         BuscadorAuditor.Texto = opcion.Identificacion;
         IdentificacionAuditorBusqueda = opcion.Identificacion;

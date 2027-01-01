@@ -1,8 +1,10 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.CajaOperativa;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -143,6 +145,9 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 
     // --- Cuotas ---
     [ObservableProperty] public partial string BusquedaCredito { get; set; } = string.Empty;
+    private CancellationTokenSource? _cargaCatalogo;
+    public ObservableCollection<string> CanalesDisponibles { get; } = ["VENTANILLA"];
+
     [ObservableProperty] public partial string CanalCodigo { get; set; } = "VENTANILLA";
     [ObservableProperty] public partial string ResumenCredito { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MontoCuotaTexto { get; set; } = string.Empty;
@@ -209,7 +214,55 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
         PrecargarTurno();
+        var version = VersionSesion;
+        using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _cargaCatalogo = carga;
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>()
+                .ConsultarCanalesPagoAsync(new ConsultarCanalesPagoSolicitud { ProductoId = string.Empty },
+                    deadline: Plazo(), cancellationToken: carga.Token);
+            var respuesta = await llamada.ResponseAsync;
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (respuesta.Exito && respuesta.Canales.Count > 0)
+            {
+                CanalesDisponibles.Clear();
+                foreach (var canal in respuesta.Canales.OrderBy(static c => c.Codigo, StringComparer.Ordinal))
+                {
+                    CanalesDisponibles.Add(canal.Codigo);
+                }
+                if (CanalCodigo == "VENTANILLA" && !CanalesDisponibles.Contains("VENTANILLA", StringComparer.Ordinal))
+                {
+                    CanalesDisponibles.Insert(0, "VENTANILLA");
+                }
+            }
+        }
+        catch (RpcException)
+        {
+            // El catálogo puede no estar disponible para este rol.
+        }
+        catch (OperationCanceledException) when (carga.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            if (ReferenceEquals(_cargaCatalogo, carga))
+            {
+                _cargaCatalogo = null;
+            }
+        }
+
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
+
         SupervisoresDisponibles.Clear();
         SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
         foreach (var usuario in usuarios)
@@ -556,6 +609,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 
     protected override void AlLiberar()
     {
+        _cargaCatalogo?.Cancel();
         BuscadorCredito.Dispose();
         base.AlLiberar();
         CancelarConsultaActiva(BuscarCreditoCommand, BuscarCargosSocioCommand);
@@ -629,6 +683,9 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 
     protected override void AlCambiarUsuario()
     {
+        _cargaCatalogo?.Cancel();
+        CanalesDisponibles.Clear();
+        CanalesDisponibles.Add("VENTANILLA");
         base.AlCambiarUsuario();
         ++_generacionCargos;
         CancelarBusquedaCargos();

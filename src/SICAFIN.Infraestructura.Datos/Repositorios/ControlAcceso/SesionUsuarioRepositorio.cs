@@ -11,7 +11,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 /// Repositorio SQL directo con Dapper para <see cref="SesionUsuario"/> (<c>aud_sesion_usuario</c>) y
 /// consulta de solo lectura de roles y permisos.
 /// </summary>
-public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
+public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio, IRepositorioDesbloqueoSesion
 {
     private const string SqlInsertarSesion = """
         INSERT INTO aud_sesion_usuario (
@@ -118,6 +118,22 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
     {
         ManejadoresDeTipo.Registrar();
         _consultas = consultas;
+    }
+
+    /// <inheritdoc />
+    public async Task<SesionParaDesbloqueo?> ObtenerSesionAbierta(
+        ITransaccionUnidadDeTrabajo transaccion, Guid sesionId, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        const string sql = """
+            SELECT usuario_id AS UsuarioId, inicio AS InicioUtc, ip AS Ip, dispositivo AS Dispositivo
+            FROM aud_sesion_usuario
+            WHERE sesion_usuario_id = @sesionId AND resultado = 'EXITO' AND fin IS NULL
+            LIMIT 1;
+            """;
+        return await transaccion.Conexion.QuerySingleOrDefaultAsync<SesionParaDesbloqueo>(
+            new CommandDefinition(sql, new { sesionId }, transaccion.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />

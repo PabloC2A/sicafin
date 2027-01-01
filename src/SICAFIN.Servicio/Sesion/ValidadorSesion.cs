@@ -58,7 +58,7 @@ public sealed record ResultadoValidacionSesion(
 /// <c>aud_sesion_usuario.huella_token</c>, rechaza la sesión técnica de <c>sistema</c> por red y
 /// propaga la sesión validada en <see cref="SesionActual"/>.
 /// </summary>
-public sealed partial class ValidadorSesion : Interceptor
+public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoSesion
 {
     private const string CodigoSesionInvalida = "E-SEG-SESION";
     private const string CodigoSesionVencida = "E-SEG-SESION-VENCIDA";
@@ -121,6 +121,31 @@ public sealed partial class ValidadorSesion : Interceptor
         var ahora = _reloj.GetUtcNow();
         _ultimaActividad.AddOrUpdate(sesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
         PodarVencidasSiCorresponde(ahora);
+    }
+
+    /// <inheritdoc />
+    public bool EsActividadVigente(Guid sesionId) =>
+        _ultimaActividad.TryGetValue(sesionId, out var previa) &&
+        _reloj.GetUtcNow() - previa <= TimeSpan.FromMinutes(Opciones.MinutosInactividad);
+
+    /// <inheritdoc />
+    public bool RenovarActividad(Guid sesionId)
+    {
+        var ahora = _reloj.GetUtcNow();
+        while (_ultimaActividad.TryGetValue(sesionId, out var previa))
+        {
+            if (ahora - previa > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
+            {
+                return false;
+            }
+
+            if (_ultimaActividad.TryUpdate(sesionId, ahora > previa ? ahora : previa, previa))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Cierra y revoca de inmediato una sesión humana activa en memoria y persistencia.</summary>
@@ -248,7 +273,11 @@ public sealed partial class ValidadorSesion : Interceptor
     /// Valida un token opaco <c>sicafin-sesion</c> contra la base de datos sin registrar nunca el
     /// token en claro ni exponer la sesión técnica de <c>sistema</c>.
     /// </summary>
-    public async Task<ResultadoValidacionSesion> ValidarToken(string? token, CancellationToken ct = default)
+    public Task<ResultadoValidacionSesion> ValidarToken(string? token, CancellationToken ct = default) =>
+        ValidarToken(token, renovarActividad: true, ct);
+
+    private async Task<ResultadoValidacionSesion> ValidarToken(
+        string? token, bool renovarActividad, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(token))
         {
@@ -295,7 +324,10 @@ public sealed partial class ValidadorSesion : Interceptor
                 "La sesión expiró por inactividad o reinicio del servicio; inicie sesión nuevamente.");
         }
 
-        _ultimaActividad.AddOrUpdate(sesion.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+        if (renovarActividad)
+        {
+            _ultimaActividad.AddOrUpdate(sesion.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+        }
 
         return ResultadoValidacionSesion.Valida(
             new DatosSesionValidada(sesion.SesionId, sesion.UsuarioId, sesion.NombreUsuario, sesion.Roles));
@@ -322,7 +354,11 @@ public sealed partial class ValidadorSesion : Interceptor
     private async Task<DatosSesionValidada> ExigirSesion(ServerCallContext context)
     {
         var token = context.RequestHeaders.GetValue(SesionActual.EncabezadoSesion);
-        var resultado = await ValidarToken(token, context.CancellationToken).ConfigureAwait(false);
+        var desbloqueo = string.Equals(
+            context.Method,
+            "/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/DesbloquearSesion",
+            StringComparison.Ordinal);
+        var resultado = await ValidarToken(token, renovarActividad: !desbloqueo, context.CancellationToken).ConfigureAwait(false);
         if (resultado.EsValida && resultado.Sesion is not null)
         {
             return resultado.Sesion;

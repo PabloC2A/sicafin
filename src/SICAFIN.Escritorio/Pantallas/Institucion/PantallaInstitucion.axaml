@@ -17,6 +17,7 @@
                                RutaNavegacion="Inicio › Administración › Organización › Institución y oficina"
                                Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja."
                                ComandoRecargar="{Binding ConsultarCommand}"
+                               PermitirRecarga="{Binding PuedeConsultar}"
                                EstaRecargando="{Binding Consultando}" />
 
       <ui:FAProgressRing IsActive="{Binding Consultando}" IsVisible="{Binding Consultando}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />

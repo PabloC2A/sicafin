@@ -57,6 +57,28 @@ public sealed class CreditoYCobranzaEscritorioPruebas
     }
 
     [Fact]
+    public async Task Comite_SeleccionDePersonaSinSocioAdvierteYLimpiaElGarante()
+    {
+        using var transporte = new SociosEscritorioPruebas.TransporteSocios();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+            .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.ConcederCredito);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaComiteYDesembolsoViewModel(canal));
+        var opcion = new OpcionBusquedaSocio(
+            transporte.PersonaId, transporte.SocioId, "S-001", "C", "0102030418", "Ana Pérez", "ACTIVO");
+        await modelo.BuscadorGarante.SeleccionarAsync(opcion);
+
+        await modelo.BuscadorGarante.SeleccionarAsync(opcion with { SocioId = string.Empty });
+
+        Assert.Empty(modelo.SocioGarantePropuestoId);
+        Assert.Null(modelo.GaranteEncontrado);
+        Assert.Empty(modelo.BuscadorGarante.Texto);
+        Assert.Empty(modelo.IdentificacionGaranteBusqueda);
+        Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoMensajeActual);
+        Assert.Contains("aún no está admitida como socio", modelo.Mensaje);
+    }
+
+    [Fact]
     public Task SeparacionRoles_OficialCreditoCajeroAuditorYSupervisorRespetanPermisos() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {

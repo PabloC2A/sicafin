@@ -345,7 +345,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             SupervisorDesembolsoSeleccionado = SupervisoresDisponibles[0];
         }
 
-        await CargarAutorizacionesExternasAsync(ct).ConfigureAwait(false);
+        await CargarAutorizacionesExternasAsync(ct);
     }
 
     [RelayCommand]
@@ -358,7 +358,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
                     new ListarAutorizacionesExternasSolicitud { Limite = 100 },
                     deadline: Plazo(),
                     cancellationToken: ct);
-            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            var respuesta = await llamada.ResponseAsync;
             if (!respuesta.Exito)
             {
                 return;
@@ -403,8 +403,20 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
 
     private Task SeleccionarGaranteAsync(OpcionBusquedaSocio opcion)
     {
-        if (!PuedeEditar || string.IsNullOrWhiteSpace(opcion.SocioId))
+        if (!PuedeEditar)
         {
+            return Task.CompletedTask;
+        }
+
+        BuscarGaranteCommand.Cancel();
+        if (string.IsNullOrWhiteSpace(opcion.SocioId))
+        {
+            _textoGaranteConfirmado = null;
+            BuscadorGarante.Texto = string.Empty;
+            IdentificacionGaranteBusqueda = string.Empty;
+            GaranteEncontrado = null;
+            SocioGarantePropuestoId = string.Empty;
+            PublicarAviso(TipoNotificacion.Advertencia, "La persona encontrada aún no está admitida como socio.");
             return Task.CompletedTask;
         }
 
@@ -445,8 +457,15 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             return;
         }
 
+        var version = VersionSesion;
         var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
         var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version)
+            || !string.Equals(entrada, IdentificacionGaranteBusqueda.Trim(), StringComparison.Ordinal))
+        {
+            return;
+        }
+
         GaranteEncontrado = socio;
         if (socio is null)
         {

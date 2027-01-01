@@ -15,6 +15,7 @@ using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Controles.Dialogos;
+using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Controles.Tarjetas;
@@ -359,8 +360,11 @@ public sealed class SociosEscritorioPruebas
             using var canal = new CanalServicio(transporte);
             canal.EstablecerSesion("sesion-de-prueba");
 
-            using var apertura = new PantallaAperturaAhorroViewModel(canal);
-            apertura.CambiarUsuario(Guid.CreateVersion7());
+            var sesion = new ConstructorSesionEscritorio().ConCapacidades(
+                CatalogoPermisos.AbrirCuentaDeAhorro,
+                CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta,
+                CatalogoPermisos.RegistrarEmpleadoOProveedor);
+            using var apertura = sesion.PrepararPantalla(new PantallaAperturaAhorroViewModel(canal));
             await apertura.AbrirFormularioAperturaCommand.ExecuteAsync(null);
             Assert.NotNull(apertura.OfertaSeleccionada);
             apertura.SocioId = transporte.SocioId;
@@ -371,8 +375,7 @@ public sealed class SociosEscritorioPruebas
             Assert.Equal("AHO-0001", cuenta.NumeroCuenta);
             Assert.Equal(2550L, transporte.UltimoDepositoInicialCentavos);
 
-            using var bloqueos = new PantallaBloqueosCuentaViewModel(canal);
-            bloqueos.CambiarUsuario(Guid.CreateVersion7());
+            using var bloqueos = sesion.PrepararPantalla(new PantallaBloqueosCuentaViewModel(canal));
             bloqueos.BusquedaCuenta = "AHO-0001";
             await bloqueos.BuscarBloqueosCommand.ExecuteAsync(null);
             Assert.Equal(8, bloqueos.PaginadorBloqueos.Elementos.Count);
@@ -401,8 +404,7 @@ public sealed class SociosEscritorioPruebas
             bloqueos.CambiarUsuario(Guid.CreateVersion7());
             Assert.Empty(bloqueos.PaginadorBloqueos.Elementos);
 
-            using var emp = new PantallaEmpleadosProveedoresViewModel(canal);
-            emp.CambiarUsuario(Guid.CreateVersion7());
+            using var emp = sesion.PrepararPantalla(new PantallaEmpleadosProveedoresViewModel(canal));
             await emp.Buscador.BuscarTextoAsync("1710034065");
             Assert.Equal(transporte.PersonaId, emp.PersonaId);
 
@@ -916,6 +918,112 @@ public sealed class SociosEscritorioPruebas
             modelo.PropertyChanged -= AlCambiarEstado;
         }
     }
+
+    [Fact]
+    public Task Padron_DebounceNoDescartaElFiltroMientrasCargaElAnterior() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var reloj = new FakeTimeProvider();
+            var iniciada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var liberar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var recargada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var llamadas = 0;
+            using var transporte = new TransporteSocios
+            {
+                AntesDeResponder = async (ruta, cancellationToken) =>
+                {
+                    if (ruta.EndsWith("/ListarPadronSocios", StringComparison.Ordinal)
+                        && Interlocked.Increment(ref llamadas) == 1)
+                    {
+                        iniciada.TrySetResult();
+                        await liberar.Task.WaitAsync(cancellationToken);
+                    }
+                },
+            };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            modelo.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(modelo.CargandoPadron) && !modelo.CargandoPadron
+                    && Volatile.Read(ref llamadas) == 2)
+                {
+                    recargada.TrySetResult();
+                }
+            };
+
+            Task consulta = modelo.ConsultarPadronCommand.ExecuteAsync(null);
+            try
+            {
+                await iniciada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+                Assert.True(modelo.CargandoPadron);
+                modelo.Buscador.Texto = "Socio vigente";
+                reloj.Advance(TimeSpan.FromMilliseconds(300));
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                liberar.TrySetResult();
+            }
+
+            await consulta.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            await recargada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            Assert.Equal("Socio vigente", transporte.UltimaBusquedaPadron);
+            Assert.True(modelo.PadronConsultado);
+        });
+
+    [Fact]
+    public Task AperturaAhorro_EncabezadoSoloRecargaMientrasConsultaElListado() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var iniciada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var liberar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var transporte = new TransporteSocios
+            {
+                AntesDeResponder = async (ruta, cancellationToken) =>
+                {
+                    if (ruta.EndsWith("/ListarCuentasAhorro", StringComparison.Ordinal))
+                    {
+                        iniciada.TrySetResult();
+                        await liberar.Task.WaitAsync(cancellationToken);
+                    }
+                },
+            };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.AbrirCuentaDeAhorro);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaAperturaAhorroViewModel(canal));
+            var vista = new PantallaAperturaAhorro { DataContext = modelo };
+            var ventana = new Window { Content = vista };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var encabezado = Assert.Single(vista.GetVisualDescendants().OfType<EncabezadoPagina>());
+                Assert.False(encabezado.EstaRecargando);
+                Task consulta = modelo.BuscarListadoCommand.ExecuteAsync(null);
+                try
+                {
+                    await iniciada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(encabezado.EstaRecargando);
+                }
+                finally
+                {
+                    liberar.TrySetResult();
+                    await consulta.WaitAsync(TimeSpan.FromSeconds(5), ct);
+                }
+
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(encabezado.EstaRecargando);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
 
     private sealed class TransporteDebouncePadron : HttpMessageHandler
     {

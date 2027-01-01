@@ -57,6 +57,9 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     internal Action<DestinoCuentaAhorro, FilaCuentaAhorroPadron>? SolicitarNavegacion { get; set; }
     public IReadOnlyList<EstadoCuentaAhorroFiltro> Estados { get; } =
         [new("", "Todas"), new("ACTIVA", "Activa"), new("INACTIVA", "Inactiva"), new("BLOQUEADA", "Bloqueada"), new("CANCELADA", "Cancelada")];
+    /// <summary>Indica que hay una consulta del listado de cuentas en curso.</summary>
+    [ObservableProperty] public partial bool CargandoListado { get; private set; }
+
     [ObservableProperty] public partial string Busqueda { get; set; } = string.Empty;
     [ObservableProperty] public partial EstadoCuentaAhorroFiltro? EstadoFiltro { get; set; } = new("", "Todas");
     [ObservableProperty]
@@ -185,6 +188,13 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         }
     }
 
+    internal void AplicarCuentaDesdeBusqueda(FilaCuentaAhorroPadron cuenta)
+    {
+        EstadoFiltro = Estados[0];
+        Busqueda = cuenta.NumeroCuenta;
+        CuentaSeleccionada = cuenta;
+    }
+
     [ObservableProperty] public partial int PaginaActual { get; private set; } = 1;
     [ObservableProperty] public partial int TotalRegistros { get; private set; }
     public int TotalPaginas => Math.Max(1, (int)((TotalRegistros + 7L) / 8));
@@ -251,6 +261,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         using var consulta = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _consultaListado = consulta;
         var revision = ++_revisionListado;
+        CargandoListado = true;
         try
         {
             using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>().ListarCuentasAhorroAsync(
@@ -297,6 +308,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
             if (ReferenceEquals(_consultaListado, consulta))
             {
                 _consultaListado = null;
+                CargandoListado = false;
             }
         }
     }
@@ -506,7 +518,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     {
         _cicloListado.Cancel();
         _cicloListado.Dispose();
-        _debounceListado.Cancelar();
+        _debounceListado.Dispose();
         ++_revisionListado;
         _consultaListado?.Cancel();
         if (_buscadorSocio is not null)

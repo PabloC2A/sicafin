@@ -87,18 +87,38 @@ public sealed class TablasRegulacionUxPruebas
 
     private static void VerificarPantallaNormas(Control vista, int ancho, PantallaNormasYAlertasViewModel normas)
     {
-        VerificarPantalla(vista, ancho, 3, normas.TablaNormas, normas.TablaObligaciones, normas.TablaAlertas);
-        normas.TablaArticulos.Cargar([new FilaTexto("Art. 1", "Resumen", "Vigente", "Expreso", string.Empty, Guid.CreateVersion7().ToString("D"))]);
-        var vistaArticulos = new PantallaNormasYAlertas { DataContext = normas };
-        AsistentePresentacionAvalonia.EnVentana(vistaArticulos, () =>
+        var fila = new FilaTexto("REG-002", "Registro normativo", "Vigente", "Expreso", string.Empty,
+            Guid.CreateVersion7().ToString("D"));
+        normas.TablaNormas.Cargar([fila]);
+        normas.TablaAlertas.Cargar([fila]);
+        normas.TablaArticulos.Cargar([fila]);
+        normas.TablaObligaciones.Cargar([fila]);
+
+        AsistentePresentacionAvalonia.EnVentana(vista, () =>
         {
-            var pestañas = vistaArticulos.GetVisualDescendants().OfType<TabControl>().First();
-            pestañas.SelectedIndex = 0;
-            vistaArticulos.UpdateLayout();
-            Dispatcher.UIThread.RunJobs();
-            var tablaArticulos = Assert.Single(vistaArticulos.GetVisualDescendants().OfType<TablaEstandar>(), t => t.Name == "TablaArticulosNorma");
-            Assert.True(tablaArticulos.IsEffectivelyVisible);
+            var pestanas = Assert.Single(vista.GetVisualDescendants().OfType<TabControl>());
+            pestanas.SelectedIndex = 0;
+            VerificarTablaEstandar(vista, "TablaNormasEstandar");
+            pestanas.SelectedIndex = 1;
+            VerificarTablaEstandar(vista, "TablaAlertasEstandar");
         }, ancho);
+
+        var panel = new PanelArticulosNorma { DataContext = new FormularioArticulosNorma(normas, "Norma de prueba") };
+        AsistentePresentacionAvalonia.EnVentana(panel, () =>
+        {
+            VerificarTablaEstandar(panel, "TablaArticulosNorma");
+            VerificarTablaEstandar(panel, "TablaObligacionesNorma");
+        }, ancho);
+    }
+
+    private static void VerificarTablaEstandar(Control vista, string nombre)
+    {
+        vista.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        var tabla = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>(), t => t.Name == nombre);
+        Assert.True(tabla.IsEffectivelyVisible);
+        Assert.True(tabla.Bounds.Width > 0);
+        Assert.Equal(1, Assert.IsType<ListBox>(tabla.Filas).ItemCount);
     }
 
     private static void VerificarPantallaCanales(Control vista, int ancho, PantallaCanalesPagoViewModel canales)

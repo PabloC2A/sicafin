@@ -43,6 +43,40 @@ public sealed partial class SeguridadYAdministracionGrpc
         return ConstruirRespuestaInicioSesion(resultado.Sesion);
     }
 
+    /// <summary>Revalida la contraseña sin emitir otra sesión.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaAutenticacion)]
+    public override async Task<DesbloquearSesionRespuesta> DesbloquearSesion(
+        DesbloquearSesionSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (servicioDesbloquearSesion is null)
+        {
+            return new DesbloquearSesionRespuesta
+            {
+                Exito = false,
+                Error = new Error
+                {
+                    Codigo = "E-SEG-DESBLOQUEO-SERVICIO",
+                    Mensaje = "Desbloqueo de sesión no disponible.",
+                    Tipo = TipoError.Tecnico,
+                },
+            };
+        }
+
+        var servicio = servicioDesbloquearSesion;
+        var resultado = await servicio.Desbloquear(request.Clave, context.CancellationToken).ConfigureAwait(false);
+        return new DesbloquearSesionRespuesta
+        {
+            Exito = resultado.Exito,
+            IntentosRestantes = resultado.IntentosRestantes,
+            Error = resultado.Error is { } error
+                ? CrearError(error.Codigo, error.Mensaje, error.EsTecnico,
+                    CodigoCredenciales, MensajeCredencialesUniforme)
+                : null,
+        };
+    }
+
     /// <summary>Revoca de inmediato la sesión humana autenticada en curso.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<CerrarSesionRespuesta> CerrarSesion(

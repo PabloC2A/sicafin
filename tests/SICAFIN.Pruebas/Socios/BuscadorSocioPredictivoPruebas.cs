@@ -93,6 +93,9 @@ public sealed class BuscadorSocioPredictivoPruebas
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                Dispatcher.UIThread.RunJobs();
                 var entrada = Assert.IsAssignableFrom<AutoCompleteBox>(control.FindControl<AutoCompleteBox>("Entrada"));
                 entrada.AsyncPopulator = null;
                 entrada.MinimumPopulateDelay = TimeSpan.Zero;
@@ -115,8 +118,9 @@ public sealed class BuscadorSocioPredictivoPruebas
                     var caja = Assert.Single(entrada.GetVisualDescendants().OfType<TextBox>());
                     boton = Assert.IsType<Button>(caja.InnerLeftContent);
                     ventana.UpdateLayout();
-                    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
                     Dispatcher.UIThread.RunJobs();
+                    Assert.True(entrada.IsDropDownOpen);
                     var punto = boton.TranslatePoint(new Point(boton.Bounds.Width / 2, boton.Bounds.Height / 2), ventana);
                     Assert.NotNull(punto);
                     var impacto = ventana.InputHitTest(punto.Value);

@@ -64,6 +64,11 @@ public sealed partial class MainWindowViewModel
 
         EjecutarEnHiloUi(() =>
         {
+            if (SesionBloqueada)
+            {
+                return;
+            }
+
             CancelarTemporizadorNotificacion();
             TipoNotificacionActual = tipo;
             TituloNotificacion = string.IsNullOrWhiteSpace(titulo)
@@ -87,6 +92,11 @@ public sealed partial class MainWindowViewModel
     public void LimpiarNotificacion() =>
         EjecutarEnHiloUi(() =>
         {
+            if (SesionBloqueada)
+            {
+                return;
+            }
+
             CancelarTemporizadorNotificacion();
             TituloNotificacion = string.Empty;
             MensajeNotificacion = string.Empty;

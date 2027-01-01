@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -92,7 +93,10 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código de canal" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CanalCodigo}"  AutomationProperties.Name="Código de canal"/>
+                    <form:SelectorBuscable Opciones="{Binding CanalesDisponibles}"
+                                             OpcionSeleccionada="{Binding CanalCodigo, Mode=TwoWay}"
+                                             MarcadorPosicion="Seleccione o busque un canal"
+                                             AutomationProperties.Name="Código de canal" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />

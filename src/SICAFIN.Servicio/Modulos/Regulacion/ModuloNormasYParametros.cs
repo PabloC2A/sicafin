@@ -1,11 +1,13 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 using SICAFIN.Infraestructura.Datos.Repositorios.Cobranza;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Reportes;
@@ -24,6 +26,7 @@ public sealed class ModuloNormasYParametros : IModuloServicio
 
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<IArchivoDigitalRepositorio, ArchivoDigitalRepositorio>();
+        servicios.TryAddScoped<IUsuarioAccesoRepositorio, UsuarioRepositorio>();
         servicios.AddScoped<IProductoFinancieroRepositorio, ProductoFinancieroRepositorio>();
         servicios.AddScoped<ICondicionesAhorroRepositorio, CondicionesAhorroRepositorio>();
         servicios.AddScoped<ICanalPagoRepositorio, CanalPagoRepositorio>();

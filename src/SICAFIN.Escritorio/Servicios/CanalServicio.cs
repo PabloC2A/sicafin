@@ -54,6 +54,7 @@ public sealed class CanalServicio : IDisposable
             [typeof(ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient)] = static invocador => new ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient(invocador),
             [typeof(ServicioReportes.ServicioReportesClient)] = static invocador => new ServicioReportes.ServicioReportesClient(invocador),
             [typeof(ServicioReportesEIndicadores.ServicioReportesEIndicadoresClient)] = static invocador => new ServicioReportesEIndicadores.ServicioReportesEIndicadoresClient(invocador),
+            [typeof(ServicioTableroIndicadores.ServicioTableroIndicadoresClient)] = static invocador => new ServicioTableroIndicadores.ServicioTableroIndicadoresClient(invocador),
             [typeof(ServicioAuditoriaInterna.ServicioAuditoriaInternaClient)] = static invocador => new ServicioAuditoriaInterna.ServicioAuditoriaInternaClient(invocador),
             [typeof(ServicioSupervisionDeCaja.ServicioSupervisionDeCajaClient)] = static invocador => new ServicioSupervisionDeCaja.ServicioSupervisionDeCajaClient(invocador),
             [typeof(AportacionesYFondosServicio.AportacionesYFondosServicioClient)] = static invocador => new AportacionesYFondosServicio.AportacionesYFondosServicioClient(invocador),
@@ -248,7 +249,7 @@ public sealed class CanalServicio : IDisposable
         }
     }
 
-    internal event Action<Func<bool>>? ConexionPerdida;
+    internal event Action<long, Func<bool>>? ConexionPerdida;
 
     private void NotificarDesconexionDesdeInterceptor(string sesionDeLaLlamada, long revision)
     {
@@ -258,7 +259,7 @@ public sealed class CanalServicio : IDisposable
 
         if (SigueVigente())
         {
-            ConexionPerdida?.Invoke(SigueVigente);
+            ConexionPerdida?.Invoke(revision, SigueVigente);
         }
     }
 
@@ -293,11 +294,18 @@ public sealed class CanalServicio : IDisposable
     internal DateTime CalcularPlazoUtc(TimeSpan duracion) =>
         TimeProvider.System.GetUtcNow().Add(duracion).UtcDateTime;
 
+    internal async Task<EstadoConexionServidor> VerificarRespuestaServidorAsync(CancellationToken ct) =>
+        (await SondearConexionServidorAsync(ct).ConfigureAwait(false)).Estado;
+
+    internal bool EsRevisionConexionActual(long revision) =>
+        Volatile.Read(ref _liberado) == 0 && revision == Volatile.Read(ref _revisionConexion);
+
     // El rechazo de sesión confirma que el servicio respondió a este RPC de solo lectura.
     // La solicitud va por el canal TLS sin interceptor, token ni identificador de comando.
-    internal async Task<EstadoConexionServidor> VerificarRespuestaServidorAsync(CancellationToken ct)
+    internal async Task<(EstadoConexionServidor Estado, long? RevisionConfirmada)> SondearConexionServidorAsync(CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
+        var revisionSonda = Volatile.Read(ref _revisionConexion);
         var cliente = new ServicioComun.ServicioComunClient(_canal);
         try
         {
@@ -306,7 +314,7 @@ public sealed class CanalServicio : IDisposable
                 deadline: CalcularPlazoUtc(TimeSpan.FromSeconds(5)),
                 cancellationToken: ct);
             await llamada.ResponseAsync.ConfigureAwait(false);
-            return EstadoConexionServidor.RespuestaInesperada;
+            return (EstadoConexionServidor.RespuestaInesperada, null);
         }
         catch (RpcException error)
         {
@@ -320,12 +328,10 @@ public sealed class CanalServicio : IDisposable
                 _ when ClasificarFalloPrevioAlEnvio(error)?.Codigo == "E-RED-CONEXION-SEGURA" => EstadoConexionServidor.ErrorTls,
                 _ => EstadoConexionServidor.SinConfirmar,
             };
-            if (estado == EstadoConexionServidor.Responde)
-            {
-                Interlocked.Increment(ref _revisionConexion);
-            }
-
-            return estado;
+            var siguienteRevision = revisionSonda + 1;
+            var confirmaRevision = estado == EstadoConexionServidor.Responde &&
+                Interlocked.CompareExchange(ref _revisionConexion, siguienteRevision, revisionSonda) == revisionSonda;
+            return (estado, confirmaRevision ? siguienteRevision : null);
         }
     }
 
@@ -345,11 +351,19 @@ public sealed class CanalServicio : IDisposable
     }
 
     // Mantiene la identidad original de la captura sensible durante todos sus intentos.
-    internal T ClienteConSesionFijada<T>() where T : ClientBase<T>
+    internal T ClienteConSesionFijada<T>() where T : ClientBase<T> =>
+        ClienteConSesionFijada<T>(notificarSesionExpirada: true);
+
+    // El desbloqueo comprueba su generación antes de aplicar errores de sesión.
+    internal T ClienteParaDesbloqueo<T>() where T : ClientBase<T> =>
+        ClienteConSesionFijada<T>(notificarSesionExpirada: false);
+
+    private T ClienteConSesionFijada<T>(bool notificarSesionExpirada) where T : ClientBase<T>
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         var token = Volatile.Read(ref _tokenSesion);
-        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, NotificarSesionExpiradaDesdeInterceptor, NotificarDesconexionDesdeInterceptor, () => Volatile.Read(ref _revisionConexion)));
+        Action<string> notificar = notificarSesionExpirada ? NotificarSesionExpiradaDesdeInterceptor : static _ => { };
+        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, notificar, NotificarDesconexionDesdeInterceptor, () => Volatile.Read(ref _revisionConexion)));
         return CrearClienteTipado<T>(invocador);
     }
 

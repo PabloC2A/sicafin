@@ -2,7 +2,9 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.Contabilidad;
 using SICAFIN.Contratos.Tesoreria;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
@@ -10,12 +12,16 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Opción de catálogo cuyo valor de negocio es el código.</summary>
+public sealed record OpcionCodigoCatalogo(string Codigo, string Etiqueta) : IOpcionEtiqueta;
+
 /// <summary>Órdenes de pago y de ingreso en ventanilla con doble firma y licitud.</summary>
 public sealed partial class PantallaOrdenesTesoreriaViewModel
     : PantallaConConfirmacionViewModel, IPantalla
 {
     private readonly CancellationTokenSource?[] _consultas = new CancellationTokenSource?[2];
     private bool _liberada;
+    private CancellationTokenSource? _cargaCatalogo;
     private string? _textoBeneficiarioConfirmado;
     private string? _textoPersonaEntregaConfirmado;
 
@@ -48,6 +54,13 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
 
 
     public IReadOnlyList<string> FormasLicitud { get; } = ["Efectivo", "Transferencia"];
+    public ObservableCollection<OpcionCodigoCatalogo> CuentasDisponibles { get; } = [];
+    [ObservableProperty] public partial OpcionCodigoCatalogo? CuentaPagoSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionCodigoCatalogo? CuentaIngresoSeleccionada { get; set; }
+
+    partial void OnCuentaPagoSeleccionadaChanged(OpcionCodigoCatalogo? value) => CodigoCuentaPago = value?.Codigo ?? string.Empty;
+    partial void OnCuentaIngresoSeleccionadaChanged(OpcionCodigoCatalogo? value) => CodigoCuentaIngreso = value?.Codigo ?? string.Empty;
+
     public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
@@ -224,7 +237,52 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
             return;
         }
 
+        var version = VersionSesion;
+        using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _cargaCatalogo = carga;
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
+                .ConsultarPlanCuentasAsync(
+                    new ConsultarPlanCuentasSolicitud { SoloVigentes = true, SoloMovimiento = true },
+                    deadline: Plazo(), cancellationToken: carga.Token);
+            var respuesta = await llamada.ResponseAsync;
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            CuentasDisponibles.Clear();
+            if (respuesta.Exito)
+            {
+                foreach (var cuenta in respuesta.Cuentas.OrderBy(static c => c.Codigo, StringComparer.Ordinal))
+                {
+                    CuentasDisponibles.Add(new OpcionCodigoCatalogo(cuenta.Codigo, $"{cuenta.Codigo} · {cuenta.Nombre}"));
+                }
+            }
+        }
+        catch (RpcException)
+        {
+            // El catálogo es opcional para el rol; no interrumpe el resto de la pantalla.
+        }
+        catch (OperationCanceledException) when (carga.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            if (ReferenceEquals(_cargaCatalogo, carga))
+            {
+                _cargaCatalogo = null;
+            }
+        }
+
         var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
+
         SupervisoresDisponibles.Clear();
         SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin aprobador asignado"));
         foreach (var usuario in usuarios)
@@ -501,8 +559,17 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
         CancelarConfirmacion();
     }
 
+    protected override void AlCambiarUsuario()
+    {
+        _cargaCatalogo?.Cancel();
+        CuentaPagoSeleccionada = CuentaIngresoSeleccionada = null;
+        CuentasDisponibles.Clear();
+        base.AlCambiarUsuario();
+    }
+
     protected override void AlLiberar()
     {
+        _cargaCatalogo?.Cancel();
         _liberada = true;
         BuscadorSocioIngreso.PropertyChanged -= AlEditarSocioIngreso;
         BuscadorBeneficiario.PropertyChanged -= AlEditarBeneficiario;

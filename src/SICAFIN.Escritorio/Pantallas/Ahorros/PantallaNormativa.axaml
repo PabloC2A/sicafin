@@ -15,6 +15,7 @@
                                Titulo="Productos de ahorro" RutaNavegacion="Inicio › Administración › Productos › Productos de ahorro"
                                Subtitulo="Consulte las condiciones de ahorro y gestione cada producto según su estado."
                                ComandoRecargar="{Binding ConsultarCommand}"
+                               PermitirRecarga="{Binding PuedeEditar}"
                                EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button x:Name="NuevoProductoAhorro" Classes="boton-primario"

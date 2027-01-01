@@ -46,9 +46,6 @@
                                  ElementoSeleccionado="{Binding FiltroProductoSeleccionado, Mode=TwoWay}"
                                  MarcadorPosicion="Todos los productos"
                                  AutomationProperties.Name="Filtrar canales por producto de crédito" />
-          <Button Classes="boton-secundario" HorizontalAlignment="Right" Content="Consultar canales"
-                  Command="{Binding ConsultarCanalesCommand}"
-                  AutomationProperties.Name="Consultar canales" />
         </diseno:GrillaCamposAdaptativa>
       </Border>
       <Border Classes="tarjeta">

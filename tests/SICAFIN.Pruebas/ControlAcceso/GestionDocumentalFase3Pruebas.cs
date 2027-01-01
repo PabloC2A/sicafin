@@ -1,4 +1,5 @@
 ﻿using SICAFIN.Contratos.ControlAcceso;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Dominio.GestionDocumental;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Pantallas;
@@ -123,8 +124,7 @@ public sealed class GestionDocumentalFase3Pruebas
             var socioId = Guid.CreateVersion7().ToString("D");
             var socio = new OpcionBusquedaSocio(Guid.CreateVersion7().ToString("D"), socioId, "S-18", "C",
                 "0102030405", "Socio de prueba", "Activo");
-            await modelo.BuscadorSocio.SeleccionarAsync(socio);
-            Task consulta = modelo.ListarExpedienteCommand.ExecuteAsync(null);
+            Task consulta = modelo.BuscadorSocio.SeleccionarAsync(socio);
             await transporte.Iniciada.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             Assert.Equal("SOCIO", transporte.Solicitud?.EntidadTipo);
             Assert.Equal(socioId, transporte.Solicitud?.EntidadId);
@@ -137,6 +137,144 @@ public sealed class GestionDocumentalFase3Pruebas
             Assert.Empty(modelo.TablaDocumentos.Paginador.Elementos);
             Assert.Empty(modelo.DocumentosExpedienteDisponibles);
         });
+
+    [Fact]
+    public Task SeleccionarOtroSocioEsperaLaConsultaAnteriorYConsultaElUltimo() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var ct = TestContext.Current.CancellationToken;
+            using var transporte = new TransporteReemplazo();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-prueba");
+            using var modelo = new PantallaGestionDocumentalViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            var primero = new OpcionBusquedaSocio(Guid.CreateVersion7().ToString("D"), Guid.CreateVersion7().ToString("D"),
+                "S-1", "C", "0102030405", "Primero", "Activo");
+            var ultimo = new OpcionBusquedaSocio(Guid.CreateVersion7().ToString("D"), Guid.CreateVersion7().ToString("D"),
+                "S-2", "C", "0102030406", "Último", "Activo");
+
+            var consultaAnterior = modelo.BuscadorSocio.SeleccionarAsync(primero);
+            await transporte.Iniciada.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            var consultaNueva = modelo.BuscadorSocio.SeleccionarAsync(ultimo);
+            transporte.Continuar.TrySetResult();
+            await Task.WhenAll(consultaAnterior, consultaNueva).WaitAsync(TimeSpan.FromSeconds(10), ct);
+
+            Assert.Equal(ultimo.SocioId, modelo.EntidadIdConsulta);
+            Assert.Equal(ultimo.SocioId, transporte.UltimoId);
+            Assert.Equal(2, transporte.Cantidad);
+            Assert.Single(modelo.DocumentosExpedienteDisponibles);
+            Assert.Equal(ultimo.SocioId, modelo.DocumentosExpedienteDisponibles[0].Id);
+        });
+
+    private sealed class TransporteReemplazo : HttpMessageHandler
+    {
+        public TaskCompletionSource Iniciada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Continuar { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public string? UltimoId { get; private set; }
+        public int Cantidad { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var bytes = await (request.Content ?? throw new InvalidOperationException()).ReadAsByteArrayAsync(ct);
+            var solicitud = ListarExpedienteDocumentoFinancieroSolicitud.Parser.ParseFrom(bytes[5..]);
+            UltimoId = solicitud.EntidadId;
+            Cantidad++;
+            if (Cantidad == 1)
+            {
+                Iniciada.TrySetResult();
+                await Continuar.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            }
+
+            return ContratosGrpcPrueba.Enmarcar(new ListarExpedienteDocumentoFinancieroRespuesta
+            {
+                Exito = true,
+                Documentos =
+                {
+                    new DocumentoFinancieroContrato
+                    {
+                        DocumentoId = solicitud.EntidadId,
+                        CategoriaFinanciera = "FICHA_SOCIO",
+                        EntidadTipo = solicitud.EntidadTipo,
+                        EntidadId = solicitud.EntidadId,
+                        Origen = "GENERADO",
+                        EstadoCiclo = "VIGENTE",
+                    },
+                },
+            });
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task BuscarTextoResuelveSoloUnSocio(int coincidencias) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteBusqueda(coincidencias);
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-prueba");
+            using var modelo = new PantallaGestionDocumentalViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.BuscadorSocio.Texto = "0102030405";
+
+            await modelo.BuscadorSocio.BuscarTextoAsync(modelo.BuscadorSocio.Texto);
+
+            Assert.Equal(2, transporte.TamanoPagina);
+            Assert.Equal(coincidencias == 1 ? 1 : 0, transporte.ConsultasExpediente);
+            if (coincidencias == 1)
+            {
+                Assert.Equal(transporte.SocioId, modelo.EntidadIdConsulta);
+                var textoSincronizado = modelo.BuscadorSocio.Texto;
+                modelo.BuscadorSocio.Texto = textoSincronizado;
+                Assert.Equal(transporte.SocioId, modelo.EntidadIdConsulta);
+            }
+            else
+            {
+                Assert.Empty(modelo.EntidadIdConsulta);
+                Assert.Contains(coincidencias == 0 ? "No se encontró ningún socio" : "Seleccione un socio de la lista desplegable",
+                    modelo.Mensaje ?? string.Empty, StringComparison.Ordinal);
+            }
+        });
+
+    private sealed class TransporteBusqueda(int coincidencias) : HttpMessageHandler
+    {
+        public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
+        public int TamanoPagina { get; private set; }
+        public int ConsultasExpediente { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var ruta = request.RequestUri?.AbsolutePath ?? string.Empty;
+            if (ruta.EndsWith("/ListarPadronSocios", StringComparison.Ordinal))
+            {
+                var bytes = await (request.Content ?? throw new InvalidOperationException()).ReadAsByteArrayAsync(ct);
+                var solicitud = ListarPadronSociosSolicitud.Parser.ParseFrom(bytes[5..]);
+                TamanoPagina = solicitud.TamanoPagina;
+                var respuesta = new ListarPadronSociosRespuesta { Exito = true, TotalRegistros = coincidencias };
+                for (var i = 0; i < coincidencias; i++)
+                {
+                    respuesta.Socios.Add(new PadronSocioResumen
+                    {
+                        SocioId = i == 0 ? SocioId : Guid.CreateVersion7().ToString("D"),
+                        PersonaId = Guid.CreateVersion7().ToString("D"),
+                        Identificacion = "0102030405",
+                        NombreCompleto = "Socio de prueba",
+                    });
+                }
+
+                return ContratosGrpcPrueba.Enmarcar(respuesta);
+            }
+
+            if (ruta.EndsWith("/ListarExpedienteDocumentoFinanciero", StringComparison.Ordinal))
+            {
+                ConsultasExpediente++;
+                return ContratosGrpcPrueba.Enmarcar(new ListarExpedienteDocumentoFinancieroRespuesta { Exito = true });
+            }
+
+            throw new InvalidOperationException("Consulta inesperada.");
+        }
+    }
 
     private sealed class TransporteExpediente : HttpMessageHandler
     {

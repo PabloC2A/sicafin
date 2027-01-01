@@ -4,8 +4,10 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
@@ -29,11 +31,8 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
     {
         BuscadorSocio = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioAsync, BuscarTextoSocioAsync);
         BuscadorSocio.PropertyChanged += AlCambiarTextoSocio;
-        BuscadorSocioRegistro = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioRegistroAsync, _ =>
-        {
-            LimpiarSocioRegistro();
-            return Task.CompletedTask;
-        });
+        BuscadorSocioRegistro = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioRegistroAsync, BuscarTextoSocioRegistroAsync);
+        VigenteDesdePolitica = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         BuscadorSocioRegistro.PropertyChanged += AlCambiarTextoSocioRegistro;
         AutorizacionesExternasDisponibles.Add(new OpcionDocumentalCatalogo(string.Empty, "Sin autorización externa"));
         AutorizacionPoliticaSeleccionada = AutorizacionesExternasDisponibles[0];
@@ -103,19 +102,26 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
 
     private long _revisionEntidad;
     private bool _seleccionandoSocio;
+    private string? _textoSocioConfirmado;
+    private string? _textoSocioRegistroConfirmado;
+    private CancellationTokenSource? _busquedaSocio;
+    private CancellationTokenSource? _consultaSocio;
+    private Task _consultaExpedienteEnCurso = Task.CompletedTask;
 
-    private Task SeleccionarSocioAsync(OpcionBusquedaSocio socio)
+    private async Task SeleccionarSocioAsync(OpcionBusquedaSocio socio)
     {
         if (UsuarioActualId is null || string.IsNullOrWhiteSpace(socio.SocioId))
         {
-            return Task.CompletedTask;
+            return;
         }
 
+        _busquedaSocio?.Cancel();
+        _textoSocioConfirmado = socio.Etiqueta;
         _revisionEntidad++;
         _seleccionandoSocio = true;
         try
         {
-            BuscadorSocio.Texto = socio.Identificacion;
+            BuscadorSocio.Texto = socio.Etiqueta;
             EntidadTipoConsulta = "SOCIO";
             EntidadIdConsulta = socio.SocioId;
             ResumenSocioExpediente = $"{socio.NombreCompleto} · {socio.Identificacion}";
@@ -125,7 +131,20 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
             _seleccionandoSocio = false;
         }
 
-        return Task.CompletedTask;
+        _consultaSocio?.Cancel();
+        using var consulta = new CancellationTokenSource();
+        _consultaSocio = consulta;
+        try
+        {
+            await ConsultarExpedienteAsync(consulta.Token);
+        }
+        finally
+        {
+            if (ReferenceEquals(_consultaSocio, consulta))
+            {
+                _consultaSocio = null;
+            }
+        }
     }
 
     private Task SeleccionarSocioRegistroAsync(OpcionBusquedaSocio socio)
@@ -135,10 +154,11 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
             return Task.CompletedTask;
         }
 
+        _textoSocioRegistroConfirmado = socio.Etiqueta;
         _seleccionandoSocio = true;
         try
         {
-            BuscadorSocioRegistro.Texto = socio.Identificacion;
+            BuscadorSocioRegistro.Texto = socio.Etiqueta;
             EntidadIdRegistro = socio.SocioId;
         }
         finally
@@ -151,8 +171,10 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
 
     private void AlCambiarTextoSocioRegistro(object? sender, PropertyChangedEventArgs e)
     {
-        if (!_seleccionandoSocio && e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto))
+        if (!_seleccionandoSocio && e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto)
+            && !string.Equals(BuscadorSocioRegistro.Texto, _textoSocioRegistroConfirmado, StringComparison.Ordinal))
         {
+            _textoSocioRegistroConfirmado = null;
             LimpiarSocioRegistro();
         }
     }
@@ -165,16 +187,98 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
         }
     }
 
-    private Task BuscarTextoSocioAsync(string texto)
+    private Task BuscarTextoSocioRegistroAsync(string texto)
     {
-        LimpiarSocio();
+        if (!_seleccionandoSocio && !string.Equals(BuscadorSocioRegistro.Texto, _textoSocioRegistroConfirmado, StringComparison.Ordinal))
+        {
+            LimpiarSocioRegistro();
+        }
+
         return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoSocioAsync(string texto) => BuscarSocioAsync(texto);
+
+    private async Task BuscarSocioAsync(string texto)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var buscador = BuscadorSocio;
+        if (!string.Equals(buscador.Texto.Trim(), texto, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _busquedaSocio?.Cancel();
+        using var origen = new CancellationTokenSource();
+        _busquedaSocio = origen;
+        var version = VersionSesion;
+        var token = origen.Token;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(texto) || texto.Length > 200)
+            {
+                AvisarError("Seleccione un socio de la lista desplegable.");
+                return;
+            }
+
+            using var llamada = Canal.ClienteConSesionFijada<ServicioSocios.ServicioSociosClient>().ListarPadronSociosAsync(
+                new ListarPadronSociosSolicitud { Busqueda = texto.Trim(), Pagina = 1, TamanoPagina = 2 },
+                deadline: Plazo(5), cancellationToken: token);
+            var respuesta = await llamada.ResponseAsync;
+            if (token.IsCancellationRequested || !EsSesionVigente(version)
+                || !string.Equals(buscador.Texto.Trim(), texto, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (!respuesta.Exito)
+            {
+                AvisarError("No se pudo buscar el socio. Intente nuevamente.");
+                return;
+            }
+
+            if (respuesta.TotalRegistros == 1 && respuesta.Socios.Count == 1)
+            {
+                var socio = OpcionBusquedaSocio.DesdePadron(respuesta.Socios[0]);
+                await SeleccionarSocioAsync(socio);
+            }
+            else
+            {
+                AvisarError(respuesta.Socios.Count == 0
+                    ? "No se encontró ningún socio con ese criterio."
+                    : "Seleccione un socio de la lista desplegable.");
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (RpcException) when (!token.IsCancellationRequested)
+        {
+            if (EsSesionVigente(version))
+            {
+                AvisarError("No se pudo buscar el socio. Intente nuevamente.");
+            }
+        }
+        catch (RpcException) when (token.IsCancellationRequested) { }
+        finally
+        {
+            if (ReferenceEquals(_busquedaSocio, origen))
+            {
+                _busquedaSocio = null;
+            }
+        }
     }
 
     private void AlCambiarTextoSocio(object? sender, PropertyChangedEventArgs e)
     {
-        if (!_seleccionandoSocio && e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto))
+        if (!_seleccionandoSocio && e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto)
+            && !string.Equals(BuscadorSocio.Texto, _textoSocioConfirmado, StringComparison.Ordinal))
         {
+            _busquedaSocio?.Cancel();
+            _consultaSocio?.Cancel();
+            _textoSocioConfirmado = null;
             LimpiarSocio();
         }
     }
@@ -202,6 +306,12 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
     partial void OnEntidadTipoConsultaChanged(string value)
     {
         _revisionEntidad++;
+        if (!_seleccionandoSocio)
+        {
+            _busquedaSocio?.Cancel();
+            _consultaSocio?.Cancel();
+            _textoSocioConfirmado = null;
+        }
         OnPropertyChanged(nameof(ConsultaEsSocio));
         if (!_seleccionandoSocio)
         {
@@ -220,6 +330,10 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
 
     partial void OnEntidadTipoRegistroChanged(string value)
     {
+        if (!_seleccionandoSocio)
+        {
+            _textoSocioRegistroConfirmado = null;
+        }
         OnPropertyChanged(nameof(RegistroEsSocio));
         EntidadIdRegistro = string.Empty;
         BuscadorSocioRegistro.Texto = string.Empty;
@@ -228,6 +342,9 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
+        _busquedaSocio?.Cancel();
+        _consultaSocio?.Cancel();
+        _textoSocioConfirmado = _textoSocioRegistroConfirmado = null;
         _revisionEntidad++;
         BuscadorSocio.Texto = string.Empty;
         BuscadorSocioRegistro.Texto = string.Empty;
@@ -381,7 +498,7 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
     [ObservableProperty] public partial string AmbitoPolitica { get; set; } = "CREDITO";
     [ObservableProperty] public partial string NombrePolitica { get; set; } = string.Empty;
     [ObservableProperty] public partial string PoliticaIdVersion { get; set; } = string.Empty;
-    [ObservableProperty] public partial string VigenteDesdePolitica { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string VigenteDesdePolitica { get; set; } = string.Empty;
     [ObservableProperty] public partial string VigenteHastaPolitica { get; set; } = string.Empty;
     [ObservableProperty] public partial string AutorizacionPoliticaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ArchivoPoliticaId { get; set; } = string.Empty;
@@ -389,6 +506,8 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
 
     protected override void AlLiberar()
     {
+        _busquedaSocio?.Cancel();
+        _consultaSocio?.Cancel();
         BuscadorSocio.PropertyChanged -= AlCambiarTextoSocio;
         BuscadorSocioRegistro.PropertyChanged -= AlCambiarTextoSocioRegistro;
         base.AlLiberar();
@@ -398,6 +517,35 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
     private Task ListarExpedienteAsync(CancellationToken ct) => ConsultarExpedienteAsync(ct);
 
     private Task ConsultarExpedienteAsync(CancellationToken ct, bool avisarResultado = true)
+    {
+        var anterior = _consultaExpedienteEnCurso;
+        var revision = _revisionEntidad;
+        var version = VersionSesion;
+        var actual = ConsultarEnOrdenAsync(anterior, revision, version, avisarResultado, ct);
+        _consultaExpedienteEnCurso = actual;
+        return actual;
+    }
+
+    private async Task ConsultarEnOrdenAsync(Task anterior, long revision, int version, bool avisarResultado, CancellationToken ct)
+    {
+        try
+        {
+            await anterior;
+        }
+        catch (OperationCanceledException) when (anterior.IsCanceled)
+        {
+            // Una consulta anterior cancelada no impide consultar la selección vigente.
+        }
+
+        if (ct.IsCancellationRequested || revision != _revisionEntidad || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        await EjecutarConsultaExpedienteAsync(avisarResultado, ct);
+    }
+
+    private Task EjecutarConsultaExpedienteAsync(bool avisarResultado, CancellationToken ct)
     {
         if (!TiposEntidad.Contains(EntidadTipoConsulta) || !Guid.TryParse(EntidadIdConsulta.Trim(), out _))
         {

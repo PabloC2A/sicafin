@@ -60,6 +60,7 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(PantallaHistorialAuditoriaViewModel)] = static () => new PantallaHistorialAuditoria(),
             [typeof(PantallaIncidentesSeguridadViewModel)] = static () => new PantallaIncidentesSeguridad(),
             [typeof(PantallaInstitucionViewModel)] = static () => new PantallaInstitucion(),
+            [typeof(PantallaInicioViewModel)] = static () => new PantallaInicio(),
             [typeof(PantallaIntegridadAuditoriaViewModel)] = static () => new PantallaIntegridadAuditoria(),
             [typeof(PantallaInversionesViewModel)] = static () => new PantallaInversiones(),
             [typeof(PantallaLiquidacionHaberesViewModel)] = static () => new PantallaLiquidacionHaberes(),

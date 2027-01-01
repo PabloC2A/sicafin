@@ -253,6 +253,7 @@ public sealed class EntradaPredictivaCredito : AutoCompleteBox
         }
 
         _revision++;
+        _busquedaCts?.Cancel();
         TextoEditado?.Invoke(caja.Text);
     }
 
@@ -311,11 +312,12 @@ public sealed class EntradaPredictivaCredito : AutoCompleteBox
                 SetCurrentValue(IsDropDownOpenProperty, resultados.Length > 0);
             }
         }
-        catch (OperationCanceledException)
+        catch (Exception error) when (error is OperationCanceledException or ObjectDisposedException)
         {
         }
-        catch (ObjectDisposedException)
+        catch (Exception error) when (error is not (OperationCanceledException or ObjectDisposedException))
         {
+            Trace.TraceError("No se pudo mostrar la búsqueda de crédito ({0}).", error.GetType().Name);
         }
         finally
         {

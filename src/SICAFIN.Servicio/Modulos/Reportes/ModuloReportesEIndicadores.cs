@@ -34,12 +34,14 @@ public sealed class ModuloReportesEIndicadores : IModuloServicio
         servicios.TryAddSingleton<IExportadorReporte>(sp => new ExportadorReporte(
             reloj: sp.GetRequiredService<TimeProvider>()));
         servicios.TryAddScoped<IReportesEIndicadoresRepositorio, ReportesEIndicadoresRepositorio>();
+        servicios.TryAddScoped<ITableroIndicadoresRepositorio, TableroIndicadoresRepositorio>();
 
         servicios.AddScoped<ServicioConsultarOtrosReportesContables>();
         servicios.AddScoped<ServicioConsultarReportesContablesBasicos>();
         servicios.AddScoped<ServicioEmitirEstadosFinancieros>();
         servicios.AddScoped<ServicioConfigurarEstructurasDeReporte>();
         servicios.AddScoped<ServicioGenerarYRegistrarEnvioDeEstructura>();
+        servicios.AddScoped<ServicioObtenerResumenTableroPorRol>();
     }
 
     /// <inheritdoc />
@@ -47,6 +49,8 @@ public sealed class ModuloReportesEIndicadores : IModuloServicio
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         endpoints.MapGrpcService<ReportesEIndicadoresGrpc>()
+            .RequireRateLimiting(ServidorGrpc.PoliticaTasaCriticos);
+        endpoints.MapGrpcService<TableroIndicadoresGrpc>()
             .RequireRateLimiting(ServidorGrpc.PoliticaTasaCriticos);
     }
 }

@@ -84,7 +84,8 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 SELECT @retirado, persona_id, '002-P', '2026-01-02', 'RETIRADO', 0 FROM per_persona WHERE identificacion = '0102030429'
                 UNION ALL
                 SELECT @fallecido, persona_id, '003-P', '2026-01-03', 'FALLECIDO', 0 FROM per_persona WHERE identificacion = '0102030437';
-                UPDATE per_persona SET tipo_identificacion = 'R', identificacion = '0102030429001' WHERE identificacion = '0102030429';
+                UPDATE per_persona SET tipo_identificacion = 'R', identificacion = '0102030429001', nombres = 'Álvaro', apellidos = 'Núñez'
+                WHERE identificacion = '0102030429';
                 UPDATE per_persona SET tipo_identificacion = 'P', identificacion = 'PAS-0437' WHERE identificacion = '0102030437';
                 INSERT INTO per_persona_contacto (contacto_id, persona_id, tipo, valor, principal)
                 VALUES (@correo, @persona, 'EMAIL', 'ana@ejemplo.ec', 1),
@@ -160,6 +161,17 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 Assert.Equal(1, filtrada.TotalRegistros);
                 Assert.Equal(3, filtrada.TotalPadron);
                 Assert.Equal(ana.SocioId, Assert.Single(filtrada.Socios).SocioId);
+            }
+
+            solicitud.Estado = "retirado";
+            foreach (string texto in new[] { "álvaro NÚÑEZ", "núñez ÁLVARO" })
+            {
+                solicitud.Busqueda = texto;
+                var filtrada = await grpc.ListarPadronSocios(solicitud, contexto);
+                Assert.True(filtrada.Exito);
+                Assert.Equal(1, filtrada.TotalRegistros);
+                Assert.Equal(3, filtrada.TotalPadron);
+                Assert.Equal("002-P", Assert.Single(filtrada.Socios).NumeroSocio);
             }
 
             solicitud.Estado = string.Empty;

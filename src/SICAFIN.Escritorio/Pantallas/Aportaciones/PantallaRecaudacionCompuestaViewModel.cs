@@ -291,7 +291,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
             TipoIdentificacionSocio,
             IdentificacionSocioBusqueda,
             Plazo(15),
-            ct).ConfigureAwait(false);
+            ct);
 
         if (ct.IsCancellationRequested || !EsSesionVigente(version))
         {
@@ -340,19 +340,19 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
             TipoTransaccionFondoSeleccionado ??= TiposTransaccionDisponibles[0];
         }
 
-        await ListarPoliticasActivasAsync(ct).ConfigureAwait(false);
+        await ListarPoliticasActivasAsync(ct);
         if (ct.IsCancellationRequested || !EsSesionVigente(version))
         {
             return;
         }
 
-        await ListarProductosAportacionAsync(ct).ConfigureAwait(false);
+        await ListarProductosAportacionAsync(ct);
         if (ct.IsCancellationRequested || !EsSesionVigente(version))
         {
             return;
         }
 
-        await ListarFondosAsync(ct).ConfigureAwait(false);
+        await ListarFondosAsync(ct);
     }
 
     public string Titulo => "Recaudación compuesta y fondos";

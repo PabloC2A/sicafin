@@ -119,6 +119,39 @@ public sealed class ListadoCreditoEscritorioPruebas
         Assert.Equal(2, transporte.Consultas);
     }
 
+    [Fact]
+    public Task BorrarBusquedaAntesDe300MsRecuperaElListadoSinFiltro() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var reloj = new FakeTimeProvider();
+            using var transporte = new TransporteDebounceListado();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj)
+                .ConCapacidades(CatalogoPermisos.ConcederCredito);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaListadoCreditoViewModel(canal));
+            await modelo.BuscarCommand.ExecuteAsync(null).WaitAsync(ct);
+            Assert.Equal("OP-203", Assert.Single(modelo.Filas).Referencia);
+
+            modelo.Busqueda = "Ana";
+            Assert.Empty(modelo.Filas);
+            reloj.Advance(TimeSpan.FromMilliseconds(299));
+            modelo.Busqueda = string.Empty;
+            var recargada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            modelo.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(modelo.Cargando) && !modelo.Cargando && modelo.HayFilas)
+                {
+                    recargada.TrySetResult();
+                }
+            };
+
+            reloj.Advance(TimeSpan.FromMilliseconds(300));
+            await recargada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            Assert.Equal(2, transporte.Consultas);
+            Assert.Equal("OP-203", Assert.Single(modelo.Filas).Referencia);
+        });
+
     private sealed class TransporteDebounceListado : HttpMessageHandler
     {
         private readonly Lock _sincronizacion = new();
@@ -156,7 +189,13 @@ public sealed class ListadoCreditoEscritorioPruebas
                     _esperas.Dequeue().TrySetResult();
                 }
             }
-            return Task.FromResult(ContratosGrpcPrueba.Enmarcar(new ListarCreditoYSolicitudesRespuesta { Exito = true }));
+            var respuesta = new ListarCreditoYSolicitudesRespuesta { Exito = true, TotalRegistros = 1 };
+            respuesta.Filas.Add(new FilaCreditoYSolicitud
+            {
+                CreditoId = Guid.CreateVersion7().ToString("D"),
+                NumeroOperacion = "OP-203",
+            });
+            return Task.FromResult(ContratosGrpcPrueba.Enmarcar(respuesta));
         }
     }
 

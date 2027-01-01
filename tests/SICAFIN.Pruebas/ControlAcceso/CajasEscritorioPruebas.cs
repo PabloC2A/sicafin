@@ -256,7 +256,10 @@ public sealed class CajasEscritorioPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
                 Button Boton(string nombre) => Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == nombre);
-                var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Boton("ConsultarCajas").Command);
+                var recargar = Boton("BotonRecargarPagina");
+                Assert.True(recargar.IsEffectivelyVisible);
+                Assert.True(recargar.IsEffectivelyEnabled);
+                var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(recargar.Command);
                 Assert.True(Boton("NuevaCaja").IsEffectivelyEnabled);
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
@@ -273,6 +276,7 @@ public sealed class CajasEscritorioPruebas
                 var drawer = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), d => d.Name == "PanelFormularioFlotante");
                 Assert.True(drawer.IsVisible);
                 Assert.False(drawer.Lateral);
+                Assert.False(recargar.IsEffectivelyVisible);
                 Assert.True(tabla.IsVisible);
                 Assert.Contains(ventana.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "Oficina institucional");
                 Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "TipoCaja").SelectedIndex = 1;

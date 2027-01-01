@@ -80,6 +80,11 @@ public sealed class CoberturaVisualEscritorioPruebas
                 && typeof(IPantalla).IsAssignableFrom(tipo))
             .ToHashSet();
         var registradas = catalogo.Pantallas.Select(static pantalla => pantalla.GetType()).ToHashSet();
+        // Inicio pertenece a la carcasa, no al menú de módulos.
+        using var inicio = new PantallaInicioViewModel(canal);
+        var localizador = new LocalizadorVistas();
+        Assert.True(localizador.Match(inicio));
+        Assert.True(registradas.Add(inicio.GetType()));
         Assert.Equal(implementaciones, registradas);
     }
 

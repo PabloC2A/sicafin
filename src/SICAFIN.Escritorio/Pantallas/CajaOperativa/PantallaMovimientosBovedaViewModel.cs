@@ -1,8 +1,10 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.CajaOperativa;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -12,6 +14,11 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
+    private CancellationTokenSource? _cargaCatalogo;
+    public ObservableCollection<OpcionCodigoCatalogo> TiposDisponibles { get; } = [];
+    [ObservableProperty] public partial OpcionCodigoCatalogo? TipoSeleccionado { get; set; }
+    partial void OnTipoSeleccionadoChanged(OpcionCodigoCatalogo? value) => CodigoTipoTransaccion = value?.Codigo ?? string.Empty;
+
     /// <inheritdoc />
     public string Titulo => "Movimientos con bóveda";
 
@@ -67,7 +74,51 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
         PrecargarDesdeSesion();
+        var version = VersionSesion;
+        using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _cargaCatalogo = carga;
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ListarCajasYTiposTransaccionAsync(new ListarCajasYTiposTransaccionSolicitud(),
+                    deadline: Plazo(), cancellationToken: carga.Token);
+            var respuesta = await llamada.ResponseAsync;
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            TiposDisponibles.Clear();
+            if (respuesta.Exito)
+            {
+                foreach (var tipo in respuesta.TiposTransaccion.OrderBy(static t => t.Codigo, StringComparer.Ordinal))
+                {
+                    TiposDisponibles.Add(new OpcionCodigoCatalogo(tipo.Codigo, $"{tipo.Codigo} ({tipo.Naturaleza})"));
+                }
+            }
+        }
+        catch (RpcException)
+        {
+            // El catálogo puede no estar disponible para este rol.
+        }
+        catch (OperationCanceledException) when (carga.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            if (ReferenceEquals(_cargaCatalogo, carga))
+            {
+                _cargaCatalogo = null;
+            }
+        }
+
         var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
+
         BovedasDisponibles.Clear();
         BovedasDisponibles.Add(new OpcionCajaCatalogo(string.Empty, "Bóveda predeterminada de la oficina", true));
         foreach (var caja in cajas.Where(static c => c.EsFondo))
@@ -78,6 +129,11 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
         BovedaSeleccionada = BovedasDisponibles[0];
 
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
+
         SupervisoresDisponibles.Clear();
         SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
         foreach (var usuario in usuarios)
@@ -171,7 +227,19 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
             ct);
     }
 
-    protected override void AlLiberar() => base.AlLiberar();
+    protected override void AlCambiarUsuario()
+    {
+        _cargaCatalogo?.Cancel();
+        TipoSeleccionado = null;
+        TiposDisponibles.Clear();
+        base.AlCambiarUsuario();
+    }
+
+    protected override void AlLiberar()
+    {
+        _cargaCatalogo?.Cancel();
+        base.AlLiberar();
+    }
 
     protected override void LimpiarFormulario()
     {

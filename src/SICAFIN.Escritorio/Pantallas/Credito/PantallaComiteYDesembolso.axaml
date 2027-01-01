@@ -17,10 +17,6 @@
                                Titulo="Comité, concesión y desembolso"
                                RutaNavegacion="Inicio › Institución › Créditos › Comité, concesión y desembolso"
                                Subtitulo="Presenta y resuelve solicitudes en comité, formaliza el pagaré con tabla de amortización y ejecuta el desembolso o anulación.">
-        <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-        </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" AutomationProperties.Name="Procesando comité y desembolso" AutomationProperties.LiveSetting="Polite"
                          Width="24" Height="24" IsVisible="{Binding Ocupado}" />

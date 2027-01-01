@@ -52,13 +52,19 @@ public sealed partial class MainWindowViewModel
 {
     /// <summary>Portada de navegación abierta en la región de contenido.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MostrarPantallaActiva), nameof(ComandoGuiaPagina))]
+    [NotifyPropertyChangedFor(nameof(MostrarPantallaActiva), nameof(MostrarDashboardInicio), nameof(MostrarPortadaSeccion), nameof(ComandoGuiaPagina))]
     [NotifyPropertyChangedFor(nameof(EsModuloInstitucion), nameof(EsModuloContabilidad), nameof(EsModuloReportes), nameof(EsModuloAdministracion))]
     [NotifyPropertyChangedFor(nameof(AccesosRapidosBarraLateral), nameof(ElementosMenuLateral))]
     public partial PortadaSeccion? SeccionAbierta { get; private set; }
 
     /// <summary>Indica si se muestra la vista funcional en lugar de la portada.</summary>
     public bool MostrarPantallaActiva => SeccionAbierta is null;
+
+    /// <summary>Inicio usa el tablero dinámico; las demás secciones mantienen su portada de navegación.</summary>
+    public bool MostrarDashboardInicio => SeccionAbierta?.Titulo == "Inicio" && PantallaInicio is not null;
+
+    /// <summary>Indica que debe mostrarse la portada de navegación, no el tablero.</summary>
+    public bool MostrarPortadaSeccion => !MostrarPantallaActiva && !MostrarDashboardInicio;
 
     private static readonly Dictionary<string, string> PadresSeccion = new(StringComparer.Ordinal)
     {

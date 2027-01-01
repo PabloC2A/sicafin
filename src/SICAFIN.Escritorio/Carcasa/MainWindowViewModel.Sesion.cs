@@ -94,14 +94,17 @@ public sealed partial class MainWindowViewModel
 
         if (MostrarDialogoConexion)
         {
-            _revisionConexion++;
-            ReintentarConexionCommand.Cancel();
-            if (_canal?.HayComandoEscrituraSinResolver == true)
+            if (HayComandoEscrituraSinResolver)
             {
                 MensajeConexion = "Hay una operación de escritura sin resolver. Verifique su resultado antes de cerrar sesión.";
                 return;
             }
+
+            _revisionConexion++;
+            ReintentarConexionCommand.Cancel();
         }
+
+        var generacion = _generacionInactividad;
 
         if (_canal is not null)
         {
@@ -120,9 +123,12 @@ public sealed partial class MainWindowViewModel
             }
         }
 
-        VolverAlAcceso(
-            null,
-            (TipoNotificacion.Exito, "Sesión cerrada", "Sesión cerrada correctamente."));
+        if (generacion == _generacionInactividad && Volatile.Read(ref _liberado) == 0)
+        {
+            VolverAlAcceso(
+                null,
+                (TipoNotificacion.Exito, "Sesión cerrada", "Sesión cerrada correctamente."));
+        }
     }
 
     private void VolverAlAcceso(
@@ -169,6 +175,7 @@ public sealed partial class MainWindowViewModel
 
         EjecutarEnHiloUi(() =>
         {
+            _contextoBusquedaGlobal = contexto;
             foreach (var pantalla in _pantallasDeCaptura)
             {
                 pantalla.CambiarUsuario(contexto.UsuarioId);
@@ -176,6 +183,7 @@ public sealed partial class MainWindowViewModel
             }
 
             EstaAutenticado = true;
+            IniciarControlInactividad();
             UsuarioAutenticado = contexto.NombreUsuario;
             MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
             Pantallas = pantallasAutorizadas;

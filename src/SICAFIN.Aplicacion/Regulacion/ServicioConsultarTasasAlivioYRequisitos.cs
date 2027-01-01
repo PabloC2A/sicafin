@@ -26,7 +26,7 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
     private static readonly string[] PermisosLectura =
     [
         ServicioVersionarParametroNormativo.PermisoVersionarParametroNormativo,
-        "institucion.configurar_capacidades",
+        PermisosSistema.ConfigurarCapacidades,
     ];
 
     private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;

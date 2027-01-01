@@ -241,11 +241,12 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
 
     private Task SeleccionarPropietariaAsync(OpcionBusquedaSocio opcion)
     {
-        if (string.IsNullOrWhiteSpace(opcion.PersonaId))
+        if (!PuedeEditar || string.IsNullOrWhiteSpace(opcion.PersonaId))
         {
             return Task.CompletedTask;
         }
 
+        CancelarBusquedaPropietaria();
         _textoPropietariaConfirmado = opcion.Identificacion;
         BuscadorPropietaria.Texto = opcion.Identificacion;
         IdentificacionPropietariaBusqueda = opcion.Identificacion;

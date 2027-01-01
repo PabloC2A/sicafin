@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:graficos="using:SICAFIN.Escritorio.Controles.Graficos"
+             x:Class="SICAFIN.Escritorio.Controles.Graficos.GraficoDona"
+             AutomationProperties.Name="Dona del período">
+  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20" MinHeight="225" VerticalAlignment="Center">
+    <Grid Width="196" Height="196" VerticalAlignment="Center">
+      <graficos:VisualGraficoNativo x:Name="Plot" Width="196" Height="196"
+                                    Acento="{DynamicResource ColorPrimario}"
+                                    AutomationProperties.Name="Visualización del gráfico">
+        <graficos:VisualGraficoNativo.Transitions>
+          <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+          </Transitions>
+        </graficos:VisualGraficoNativo.Transitions>
+      </graficos:VisualGraficoNativo>
+      <Canvas x:Name="PuntosTooltips" IsHitTestVisible="True" />
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="1" IsHitTestVisible="False" MaxWidth="116">
+        <TextBlock x:Name="TextoCentroBloque" FontFeatures="tnum" FontWeight="Bold" FontSize="16"
+                   Foreground="{DynamicResource ColorTextoPrimario}"
+                   TextAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock x:Name="SubCentroBloque" Classes="texto-secundario" FontSize="11.5"
+                   TextAlignment="Center" TextWrapping="Wrap" />
+      </StackPanel>
+    </Grid>
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+      <TextBlock x:Name="EstadoVacio" Text="Sin datos registrados en el período."
+                 Classes="texto-secundario" TextWrapping="Wrap" IsVisible="False" />
+      <ItemsControl x:Name="Leyenda" AutomationProperties.Name="Leyenda del gráfico">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="graficos:ItemLeyendaDona">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" Margin="0,4">
+              <Ellipse Width="10" Height="10" Fill="{Binding Color}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Etiqueta}" TextTrimming="CharacterEllipsis"
+                         VerticalAlignment="Center" FontSize="12.5" FontWeight="Medium" />
+              <TextBlock Grid.Column="2" Text="{Binding Porcentaje}" FontFeatures="tnum"
+                         Classes="texto-secundario" VerticalAlignment="Center" FontSize="12.5" />
+              <TextBlock Grid.Column="3" Text="{Binding Valor}" FontFeatures="tnum" FontWeight="SemiBold"
+                         VerticalAlignment="Center" FontSize="12.5" TextAlignment="Right" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </Grid>
+</UserControl>

@@ -7,6 +7,7 @@ public sealed class DebouncerConsulta : IDisposable
 {
     private readonly TimeProvider _reloj;
     private readonly TimeSpan _espera;
+    private readonly Lock _lock = new();
     private CancellationTokenSource? _cts;
     private int _version;
     private bool _liberado;
@@ -14,73 +15,136 @@ public sealed class DebouncerConsulta : IDisposable
     /// <summary>Inicializa el debouncer con el reloj de la sesión y la espera configurada.</summary>
     public DebouncerConsulta(TimeProvider reloj, TimeSpan? espera = null)
     {
+        ArgumentNullException.ThrowIfNull(reloj);
         _reloj = reloj;
         _espera = espera ?? TimeSpan.FromMilliseconds(300);
+        ArgumentOutOfRangeException.ThrowIfNegative(_espera.Ticks, nameof(espera));
     }
 
     /// <summary>Programa la acción y cancela cualquier programación anterior pendiente.</summary>
     public void Programar(Func<Task> accion)
     {
-        if (_liberado)
+        ArgumentNullException.ThrowIfNull(accion);
+        CancellationTokenSource? anterior;
+        CancellationTokenSource cts;
+        CancellationToken token;
+        int version;
+        lock (_lock)
         {
-            return;
+            if (_liberado)
+            {
+                return;
+            }
+
+            anterior = _cts;
+            cts = new CancellationTokenSource();
+            token = cts.Token;
+            _cts = cts;
+            version = ++_version;
         }
 
-        Cancelar();
-        var version = ++_version;
-        var cts = new CancellationTokenSource();
-        _cts = cts;
-        _ = EsperarAsync(version, cts, accion);
+        CancelarYLiberar(anterior);
+        _ = EsperarAsync(version, cts, accion, token);
     }
 
     /// <summary>Cancela la programación pendiente sin liberar el debouncer.</summary>
     public void Cancelar()
     {
-        _version++;
-        var anterior = _cts;
-        _cts = null;
-        anterior?.Cancel();
+        CancellationTokenSource? anterior;
+        lock (_lock)
+        {
+            anterior = _cts;
+            _cts = null;
+            _version++;
+        }
+
+        CancelarYLiberar(anterior);
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_liberado)
+        CancellationTokenSource? anterior;
+        lock (_lock)
         {
-            return;
+            if (_liberado)
+            {
+                return;
+            }
+
+            _liberado = true;
+            anterior = _cts;
+            _cts = null;
+            _version++;
         }
 
-        _liberado = true;
-        Cancelar();
+        CancelarYLiberar(anterior);
     }
 
-    private async Task EsperarAsync(int version, CancellationTokenSource cts, Func<Task> accion)
+    private async Task EsperarAsync(int version, CancellationTokenSource cts, Func<Task> accion, CancellationToken cancellationToken)
     {
-        using (cts)
+        var liberar = false;
+        try
         {
-            try
+            await Task.Delay(_espera, _reloj, cancellationToken);
+            lock (_lock)
             {
-                await Task.Delay(_espera, _reloj, cts.Token);
-                if (version != _version || _liberado || cts.IsCancellationRequested)
+                if (version != _version || _liberado || !ReferenceEquals(_cts, cts))
                 {
                     return;
                 }
 
+                // Quien retira la fuente es su único dueño. La acción ya no está pendiente.
                 _cts = null;
-                await accion();
+                liberar = true;
             }
-            catch (OperationCanceledException)
+
+            await accion();
+        }
+        catch (OperationCanceledException)
+        {
+            // La programación o la consulta fue cancelada.
+        }
+        catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Se canceló la fuente mientras se registraba la espera.
+        }
+        catch (Exception error)
+        {
+            Trace.TraceWarning("No se pudo ejecutar la consulta diferida ({0}).", error.GetType().Name);
+        }
+        finally
+        {
+            lock (_lock)
             {
-                // La programación fue reemplazada o cancelada antes de vencer.
+                if (ReferenceEquals(_cts, cts))
+                {
+                    _cts = null;
+                    liberar = true;
+                }
             }
-            catch (ObjectDisposedException)
+
+            if (liberar)
             {
-                // La pantalla se liberó mientras la espera estaba pendiente.
+                cts.Dispose();
             }
-            catch (Exception error)
-            {
-                Trace.TraceWarning("No se pudo ejecutar la consulta diferida ({0}).", error.GetType().Name);
-            }
+        }
+    }
+
+    private static void CancelarYLiberar(CancellationTokenSource? anterior)
+    {
+        if (anterior is null)
+        {
+            return;
+        }
+
+        try
+        {
+            anterior.Cancel();
+        }
+        finally
+        {
+            anterior.Dispose();
         }
     }
 }

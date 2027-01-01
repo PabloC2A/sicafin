@@ -1,6 +1,7 @@
 ﻿using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
 
@@ -159,4 +160,97 @@ public sealed class DivisionTerritorialPresentacionPruebas
             },
             ancho: 850,
             alto: 640);
+    [Fact]
+    public Task AltaYLapizDistinguenElModoDelFormulario() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var canal = new SICAFIN.Escritorio.Servicios.CanalServicio(new HttpClientHandler());
+            canal.EstablecerSesion("sesion-territorial");
+            using var modelo = new PantallaDivisionTerritorialViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.TipoElemento = "TIPO_RELACION";
+            modelo.NuevoElementoCommand.Execute(null);
+            Assert.False(modelo.EsEdicion);
+            Assert.Equal("Nuevo tipo de relación", modelo.TituloFormulario);
+            Assert.Equal("2", modelo.GradoMaximoTexto);
+            Assert.Empty(modelo.TipoRelacionCodigo);
+            modelo.CerrarFormularioFlotanteCommand.Execute(null);
+
+            var fila = new FilaTexto("CONYUGE", "3", Id: Guid.CreateVersion7().ToString("D"));
+            modelo.TablaTiposRelacion.Cargar([fila]);
+            modelo.EditarRelacionCommand.Execute(fila);
+            Assert.True(modelo.EsEdicion);
+            Assert.Equal("Editar tipo de relación", modelo.TituloFormulario);
+            Assert.Equal("CONYUGE", modelo.TipoRelacionCodigo);
+            Assert.Equal("3", modelo.GradoMaximoTexto);
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public async Task GuardarConfirmadoRecargaCatalogoYCierraFormulario()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var servidor = new ServidorGrpcSimulado()
+            .Registrar<MantenerDivisionTerritorialYTiposRelacionSolicitud, MantenerDivisionTerritorialYTiposRelacionRespuesta>(
+                "/MantenerDivisionTerritorialYTiposRelacion",
+                solicitud =>
+                {
+                    Assert.Equal("CONYUGE", solicitud.TipoRelacion.Codigo);
+                    Assert.Equal(2, solicitud.TipoRelacion.GradoMaximo);
+                    return new MantenerDivisionTerritorialYTiposRelacionRespuesta { Exito = true };
+                })
+            .Registrar<ListarDivisionTerritorialYTiposRelacionSolicitud, ListarDivisionTerritorialYTiposRelacionRespuesta>(
+                "/ListarDivisionTerritorialYTiposRelacion",
+                _ => new ListarDivisionTerritorialYTiposRelacionRespuesta
+                {
+                    Exito = true,
+                    TiposRelacion = { new TipoRelacionDatosContrato { Codigo = "CONYUGE", GradoMaximo = 2, TipoRelacionId = Guid.CreateVersion7().ToString("D") } },
+                });
+        using var canal = new SICAFIN.Escritorio.Servicios.CanalServicio(servidor);
+        canal.EstablecerSesion("sesion-territorial");
+        using var modelo = new PantallaDivisionTerritorialViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        modelo.TipoElemento = "TIPO_RELACION";
+        modelo.NuevoElementoCommand.Execute(null);
+        modelo.TipoRelacionCodigo = "CONYUGE";
+
+        await modelo.GuardarElementoCommand.ExecuteAsync(null);
+
+        Assert.False(modelo.MostrarFormularioFlotante);
+        Assert.Equal("CONYUGE", Assert.Single(modelo.TablaTiposRelacion.Paginador.Elementos).C1);
+        Assert.Collection(servidor.Llamadas,
+            llamada => Assert.EndsWith("/MantenerDivisionTerritorialYTiposRelacion", llamada.Ruta, StringComparison.Ordinal),
+            llamada => Assert.EndsWith("/ListarDivisionTerritorialYTiposRelacion", llamada.Ruta, StringComparison.Ordinal));
+        ct.ThrowIfCancellationRequested();
+    }
+
+    [Fact]
+    public Task FormularioBloqueaTipoSoloAlEditarYNoOfrecePreparacionDuplicada() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var canal = new SICAFIN.Escritorio.Servicios.CanalServicio(new HttpClientHandler());
+            canal.EstablecerSesion("sesion-territorial");
+            using var modelo = new PantallaDivisionTerritorialViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.TipoElemento = "TIPO_RELACION";
+            modelo.NuevoElementoCommand.Execute(null);
+            var panel = new PanelDivisionTerritorial { DataContext = new FormularioDivisionTerritorial(modelo) };
+            AsistentePresentacionAvalonia.EnVentana(panel, () =>
+            {
+                var tipo = Assert.Single(panel.GetVisualDescendants().OfType<ComboBox>(),
+                    selector => AutomationProperties.GetLabeledBy(selector) is TextBlock { Text: "Tipo de registro *" });
+                Assert.True(tipo.IsEnabled);
+                Assert.DoesNotContain(panel.GetVisualDescendants().OfType<Button>(),
+                    boton => Equals(boton.Content, "Preparar nuevo tipo de relación"));
+                Assert.Contains(panel.GetVisualDescendants().OfType<TextBox>(),
+                    entrada => entrada.PlaceholderText == "Ej: CONYUGE, PADRE, HIJO");
+
+                var fila = new FilaTexto("CONYUGE", "3", Id: Guid.CreateVersion7().ToString("D"));
+                modelo.TablaTiposRelacion.Cargar([fila]);
+                modelo.EditarRelacionCommand.Execute(fila);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.False(tipo.IsEnabled);
+            }, 850, 640);
+            return Task.CompletedTask;
+        });
 }

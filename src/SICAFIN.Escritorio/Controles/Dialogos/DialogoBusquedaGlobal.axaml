@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:pr="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Controles.Dialogos.DialogoBusquedaGlobal"
+             x:DataType="local:BusquedaGlobalViewModel"
+             MaxWidth="680">
+  <Grid Margin="{DynamicResource Espacio24}" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SeparacionLg}">
+    <TextBox x:Name="EntradaBusqueda" Grid.Row="1" Text="{Binding Consulta, Mode=TwoWay}"
+             MaxLength="100" PlaceholderText="Buscar en SICAFIN"
+             AutomationProperties.Name="Buscar en SICAFIN" />
+    <local:EncabezadoDialogo Grid.Row="0"
+                             Titulo="Búsqueda global"
+                             Subtitulo="Pantallas, socios, créditos y cuentas autorizadas."
+                             ComandoCerrar="{Binding CerrarCommand}" />
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+      <TextBlock Text="Escriba al menos dos caracteres para buscar." IsVisible="{Binding MostrarGuia}"
+                 Classes="texto-secundario" VerticalAlignment="Center" />
+      <ui:FAProgressRing IsActive="{Binding Buscando}" IsVisible="{Binding Buscando}" Width="18" Height="18"
+                         AutomationProperties.Name="Buscando" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <Grid Grid.Row="3">
+      <pr:EstadoVacio Titulo="Sin coincidencias" Mensaje="Pruebe con otro término."
+                       IsVisible="{Binding SinResultados}" />
+      <ListBox x:Name="ListaResultados" ItemsSource="{Binding Resultados}" MaxHeight="440"
+               AutomationProperties.Name="Resultados de búsqueda">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="local:ResultadoBusquedaGlobal">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="4,6">
+              <material:MaterialIcon Kind="{Binding Icono}" Width="24" Height="24" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Subtitulo}" Classes="texto-secundario" TextWrapping="Wrap" />
+              </StackPanel>
+              <material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="18" Height="18" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+  </Grid>
+</UserControl>

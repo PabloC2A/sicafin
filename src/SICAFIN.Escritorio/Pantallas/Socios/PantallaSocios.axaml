@@ -18,6 +18,7 @@
                                  RutaNavegacion="{Binding RutaVistaSocios}"
                                  Subtitulo="{Binding SubtituloVistaSocios}"
                                  ComandoRecargar="{Binding ActualizarPadronCommand}"
+                                 MostrarRecarga="{Binding MostrarPadron}"
                                  EstaRecargando="{Binding CargandoPadron}">
           <diseno:EncabezadoPagina.AccionesAdicionales>
             <WrapPanel ItemSpacing="10" LineSpacing="8">

@@ -17,11 +17,6 @@
                                Subtitulo="Registra, responde y atiende exportaciones de portabilidad bajo la LOPDP.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-secundario"
-                    Content="Precargar desde sesión"
-                    AutomationProperties.Name="Precargar socio y solicitud desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}"
-                    IsEnabled="{Binding PuedeEscribir}" />
             <Button Classes="boton-primario"
                     Content="Registrar solicitud"
                     AutomationProperties.Name="Registrar solicitud LOPDP"

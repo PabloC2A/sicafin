@@ -16,6 +16,7 @@ public sealed class ContextoSesionCliente
         ArgumentNullException.ThrowIfNull(sesion);
         UsuarioId = sesion.UsuarioId;
         NombreUsuario = sesion.NombreUsuario;
+        Roles = Array.AsReadOnly(sesion.Roles.ToArray());
         Capacidades = new HashSet<string>(sesion.Capacidades ?? sesion.Permisos, StringComparer.Ordinal);
     }
 
@@ -24,6 +25,9 @@ public sealed class ContextoSesionCliente
 
     /// <summary>Nombre visible del usuario autenticado.</summary>
     public string NombreUsuario { get; }
+
+    /// <summary>Roles principales entregados por el servidor, solo para presentación contextual.</summary>
+    public IReadOnlyList<string> Roles { get; }
 
     /// <summary>Conjunto de capacidades efectivas otorgadas por el servidor para la sesión vigente.</summary>
     public IReadOnlySet<string> Capacidades { get; }

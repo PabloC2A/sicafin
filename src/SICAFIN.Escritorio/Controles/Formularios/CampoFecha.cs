@@ -109,6 +109,7 @@ public sealed class CampoFecha : CalendarDatePicker
             _calendario.AddHandler(PointerPressedEvent, AlPulsarCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
             _calendario.AddHandler(PointerReleasedEvent, AlPulsarCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
             _calendario.AddHandler(KeyDownEvent, AlPulsarTeclaCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
+            _calendario.AddHandler(PointerCaptureLostEvent, AlPerderCapturaCalendario, handledEventsToo: true);
             _calendario.DisplayModeChanged += AlCambiarModoCalendario;
         }
         if (_entrada is not null)
@@ -135,6 +136,7 @@ public sealed class CampoFecha : CalendarDatePicker
             _calendario.RemoveHandler(PointerPressedEvent, AlPulsarCalendario);
             _calendario.RemoveHandler(PointerReleasedEvent, AlPulsarCalendario);
             _calendario.RemoveHandler(KeyDownEvent, AlPulsarTeclaCalendario);
+            _calendario.RemoveHandler(PointerCaptureLostEvent, AlPerderCapturaCalendario);
             _calendario.DisplayModeChanged -= AlCambiarModoCalendario;
         }
         if (_entrada is not null)
@@ -223,8 +225,12 @@ public sealed class CampoFecha : CalendarDatePicker
         });
     }
 
+    private void AlPerderCapturaCalendario(object? sender, PointerCaptureLostEventArgs e) =>
+        _punteroCalendarioPresionado = false;
+
     private void AlCerrarCalendario(object? sender, EventArgs e)
     {
+        _punteroCalendarioPresionado = false;
         if (!_navegacionPendiente || _calendario is null)
         {
             return;

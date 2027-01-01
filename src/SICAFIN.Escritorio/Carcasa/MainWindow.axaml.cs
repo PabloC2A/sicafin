@@ -1,6 +1,9 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform;
+using Avalonia.VisualTree;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 
@@ -10,11 +13,17 @@ namespace SICAFIN.Escritorio;
 public sealed partial class MainWindow : Window
 {
     private PixelRect? _ultimaPantalla;
+    private readonly CapaBloqueoSesion _capaSesion;
 
     /// <summary>Crea la ventana principal.</summary>
     public MainWindow()
     {
         InitializeComponent();
+        _capaSesion = this.FindControl<CapaBloqueoSesion>("CapaSesion")
+            ?? throw new InvalidOperationException("No se encontró la capa de bloqueo.");
+        AddHandler(KeyDownEvent, AlPresionarTecla, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerPressedEvent, AlPresionarPuntero, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerWheelChangedEvent, AlGirarRueda, RoutingStrategies.Tunnel, handledEventsToo: true);
         PositionChanged += AlCambiarPosicion;
     }
 
@@ -82,7 +91,53 @@ public sealed partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         PositionChanged -= AlCambiarPosicion;
+        RemoveHandler(KeyDownEvent, AlPresionarTecla);
+        RemoveHandler(PointerPressedEvent, AlPresionarPuntero);
+        RemoveHandler(PointerWheelChangedEvent, AlGirarRueda);
         base.OnClosed(e);
+    }
+
+    private bool DentroDeBloqueo(object? origen) =>
+        ReferenceEquals(origen, _capaSesion)
+        || origen is Visual visual && _capaSesion.IsVisualAncestorOf(visual);
+
+    private void AlPresionarTecla(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm)
+        {
+            return;
+        }
+
+        vm.RegistrarActividad();
+        if (vm.SesionBloqueada && (!DentroDeBloqueo(e.Source)
+            || (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.K)))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void AlPresionarPuntero(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+        {
+            vm.RegistrarActividad();
+            if (vm.SesionBloqueada && !DentroDeBloqueo(e.Source))
+            {
+                e.Handled = true;
+            }
+        }
+    }
+
+    private void AlGirarRueda(object? sender, PointerWheelEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+        {
+            vm.RegistrarActividad();
+            if (vm.SesionBloqueada && !DentroDeBloqueo(e.Source))
+            {
+                e.Handled = true;
+            }
+        }
     }
 
     private void AlCambiarPosicion(object? sender, PixelPointEventArgs e)

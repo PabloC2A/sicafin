@@ -313,14 +313,14 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
 
     private Task SeleccionarPersonaEntidadAsync(OpcionBusquedaSocio opcion)
     {
-        if (_desconectada || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        if (_desconectada || !PuedeEditar || string.IsNullOrWhiteSpace(opcion.PersonaId))
         {
             return Task.CompletedTask;
         }
 
         _versionBusquedaEntidad++;
-        BuscadorPersonaEntidad.Texto = opcion.Identificacion;
         _textoPersonaEntidadConfirmado = opcion.Identificacion;
+        BuscadorPersonaEntidad.Texto = opcion.Identificacion;
         IdentificacionPersonaEntidad = opcion.Identificacion;
         PersonaEntidadId = opcion.PersonaId;
         NombrePersonaEntidad = opcion.NombreCompleto;
@@ -338,14 +338,14 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
 
     private Task SeleccionarPersonaNuevaEntidadAsync(OpcionBusquedaSocio opcion)
     {
-        if (_desconectada || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        if (_desconectada || !PuedeEditar || string.IsNullOrWhiteSpace(opcion.PersonaId))
         {
             return Task.CompletedTask;
         }
 
         _versionBusquedaCuenta++;
-        BuscadorPersonaNuevaEntidad.Texto = opcion.Identificacion;
         _textoPersonaNuevaEntidadConfirmado = opcion.Identificacion;
+        BuscadorPersonaNuevaEntidad.Texto = opcion.Identificacion;
         IdentificacionPersonaNuevaEntidad = opcion.Identificacion;
         PersonaNuevaEntidadId = opcion.PersonaId;
         NombrePersonaNuevaEntidad = opcion.NombreCompleto;
@@ -439,9 +439,9 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
     {
         if (PuedeEditar && !Ocupado)
         {
+            LimpiarBuscadoresPersonas();
             ErrorFormulario = null;
-            EntidadExistenteId = PersonaEntidadId = IdentificacionPersonaEntidad =
-                NombrePersonaEntidad = CodigoEntidad = string.Empty;
+            EntidadExistenteId = CodigoEntidad = string.Empty;
             TipoEntidad = "BANCO";
             AbrirModalFlotante(new FormularioEntidadSfn(this), 680);
         }
@@ -455,6 +455,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
     {
         if (fila is not null && PuedeEditar && !Ocupado)
         {
+            LimpiarBuscadoresPersonas();
             ErrorFormulario = null;
             EntidadSeleccionada = fila;
             EntidadExistenteId = fila.EntidadSfnId;
@@ -471,6 +472,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
     {
         if (PuedeEditar && !Ocupado)
         {
+            LimpiarBuscadoresPersonas();
             ErrorFormulario = null;
             AbrirModalFlotante(new FormularioCuentaInstitucional(this), 720);
         }
@@ -657,17 +659,22 @@ public sealed partial class PantallaEntidadesYCuentasViewModel
         base.AlLiberar();
     }
 
-    protected override void LimpiarFormulario()
+    private void LimpiarBuscadoresPersonas()
     {
         InvalidarBusquedas();
         _textoPersonaEntidadConfirmado = null;
         _textoPersonaNuevaEntidadConfirmado = null;
         BuscadorPersonaEntidad.Texto = string.Empty;
         BuscadorPersonaNuevaEntidad.Texto = string.Empty;
+        PersonaEntidadId = IdentificacionPersonaEntidad = NombrePersonaEntidad = string.Empty;
+        PersonaNuevaEntidadId = IdentificacionPersonaNuevaEntidad = NombrePersonaNuevaEntidad = string.Empty;
+    }
+
+    protected override void LimpiarFormulario()
+    {
+        LimpiarBuscadoresPersonas();
         ErrorFormulario = null;
-        PersonaEntidadId = IdentificacionPersonaEntidad = NombrePersonaEntidad = CodigoEntidad =
-            EntidadExistenteId = ResumenEntidad = EntidadCuentaId = PersonaNuevaEntidadId =
-            IdentificacionPersonaNuevaEntidad = NombrePersonaNuevaEntidad = CodigoNuevaEntidad =
+        CodigoEntidad = EntidadExistenteId = ResumenEntidad = EntidadCuentaId = CodigoNuevaEntidad =
             NumeroCuenta = FirmasAutorizadas = CuentaContableId = ResumenCuenta = string.Empty;
         TipoEntidad = "BANCO";
         TipoNuevaEntidad = "BANCO";

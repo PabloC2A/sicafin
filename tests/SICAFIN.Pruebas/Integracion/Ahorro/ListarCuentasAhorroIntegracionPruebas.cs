@@ -145,7 +145,7 @@ public sealed class ListarCuentasAhorroIntegracionPruebas : BaseDePrueba
         Assert.Empty(fuera.Pagina.Cuentas);
 
         await cn.ExecuteAsync(new CommandDefinition("""
-            UPDATE per_persona SET apellidos = 'Peña' WHERE persona_id = @persona;
+            UPDATE per_persona SET apellidos = 'Núñez' WHERE persona_id = @persona;
             INSERT INTO per_persona (persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
               fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
               actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en)
@@ -175,8 +175,8 @@ public sealed class ListarCuentasAhorroIntegracionPruebas : BaseDePrueba
             segunda = Guid.CreateVersion7(),
             tercera = Guid.CreateVersion7()
         }, cancellationToken: ct));
-        var paginaUno = await servicio.ListarAsync(filtro with { Busqueda = "PEÑA", Pagina = 1, TamanoPagina = 2 }, ct);
-        var paginaDos = await servicio.ListarAsync(filtro with { Busqueda = "peña", Pagina = 2, TamanoPagina = 2 }, ct);
+        var paginaUno = await servicio.ListarAsync(filtro with { Busqueda = "NÚÑEZ", Pagina = 1, TamanoPagina = 2 }, ct);
+        var paginaDos = await servicio.ListarAsync(filtro with { Busqueda = "núñez", Pagina = 2, TamanoPagina = 2 }, ct);
         Assert.NotNull(paginaUno.Pagina);
         Assert.NotNull(paginaDos.Pagina);
         Assert.Equal(3, paginaUno.Pagina.TotalRegistros);

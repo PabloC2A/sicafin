@@ -129,7 +129,7 @@ public sealed partial class PantallaSociosViewModel : PantallaEscrituraViewModel
     protected override void AlCambiarUsuario()
     {
         _generacion++;
-        _debouncePadron.Cancelar();
+        CancelarDebouncePadron();
         if (Canal.ComandoPendienteId is null)
         {
             _altaPendiente = null;
@@ -139,7 +139,8 @@ public sealed partial class PantallaSociosViewModel : PantallaEscrituraViewModel
     protected override void AlLiberar()
     {
         _generacion++;
-        _debouncePadron.Cancelar();
+        _textoPadronPendiente = null;
+        _debouncePadron.Dispose();
         Buscador.PropertyChanged -= AlCambiarBuscador;
     }
 

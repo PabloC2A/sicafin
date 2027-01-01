@@ -6,6 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Aplicacion.Regulacion;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
@@ -63,6 +64,8 @@ public sealed class TasasAlivioYRequisitosIntegracionPruebas : BaseDePrueba
         var noDisponible = await sinServicio.ConsultarTasasAlivioYRequisitos(solicitud, contexto);
         Assert.False(noDisponible.Exito);
         Assert.Equal("E-REG-TASAS-SERVICIO", noDisponible.Error.Codigo);
+        Assert.Equal("Consulta de tasas, alivio y requisitos no disponible.", noDisponible.Error.Mensaje);
+        Assert.Equal(TipoError.Tecnico, noDisponible.Error.Tipo);
 
         var servicio = scope.ServiceProvider.GetRequiredService<ServicioConsultarTasasAlivioYRequisitos>();
         var grpc = new NormasYParametrosGrpc(productoAhorro, consultaTasasAlivioYRequisitos: servicio);
@@ -145,11 +148,12 @@ public sealed class TasasAlivioYRequisitosIntegracionPruebas : BaseDePrueba
         {
             cn.Execute(
                 """
-                INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
+                INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha'), ('01', 'Azuay');
+                INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
                 INSERT INTO cre_medida_alivio (medida_id, norma_id, codigo_reporte, aplicable_desde, aplicable_hasta, reportar_hasta)
                 VALUES (@medidaId, @normaId, 'ALIVIO-TERRITORIO', '2026-11-01', '2026-12-31', '2027-01-15');
                 INSERT INTO cre_medida_alivio_territorio (medida_id, provincia_id, canton_id, parroquia_id)
-                VALUES (@medidaId, '17', NULL, NULL);
+                VALUES (@medidaId, '17', NULL, NULL), (@medidaId, '17', '1701', NULL), (@medidaId, '01', NULL, NULL);
                 """,
                 new { medidaId = medidaId.ToString("D"), normaId = NormaBceId });
         }
@@ -169,8 +173,8 @@ public sealed class TasasAlivioYRequisitosIntegracionPruebas : BaseDePrueba
         Assert.Equal("2026-11-01", medida.AplicableDesde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Assert.Equal(new DateOnly(2026, 12, 31), medida.AplicableHasta);
         Assert.Equal(new DateOnly(2027, 1, 15), medida.ReportarHasta);
-        Assert.Equal(1, medida.TerritoriosCount);
-        Assert.Equal("Pichincha", medida.TerritoriosResumen);
+        Assert.Equal(3, medida.TerritoriosCount);
+        Assert.Equal("Azuay, Pichincha", medida.TerritoriosResumen);
         Assert.False(string.IsNullOrWhiteSpace(medida.NumeroNorma));
 
         var requisito = respuesta.Datos.RequisitosCargo[0];

@@ -213,14 +213,15 @@ public sealed class CarcasaPrincipalPruebas
 
             var barraLateral = ventana.GetLogicalDescendants().OfType<BarraLateral>().SingleOrDefault();
             var barraSuperior = ventana.GetLogicalDescendants().OfType<BarraSuperior>().SingleOrDefault();
-            var ultimoContentControl = ventana.GetLogicalDescendants().OfType<ContentControl>().Last();
+            var contenidoPantalla = Assert.Single(ventana.GetLogicalDescendants().OfType<ContentControl>(),
+                contenido => contenido.Name == "ContenidoPantalla");
             var elementosMenu = ventana.GetLogicalDescendants().OfType<MenuItem>().ToArray();
             var menus = elementosMenu.Select(m => m.Header as string).ToArray();
             var acercaDe = elementosMenu.Single(m => m.Header as string == "_Acerca de SICAFIN");
             var colorAcercaDe = Assert.IsType<SolidColorBrush>(acercaDe.Foreground).Color;
 
             ventana.Close();
-            return (barraLateral is not null, barraSuperior is not null, ultimoContentControl.Name, menus, colorAcercaDe);
+            return (barraLateral is not null, barraSuperior is not null, contenidoPantalla.Name, menus, colorAcercaDe);
         });
 
         Assert.True(resultado.Item1);

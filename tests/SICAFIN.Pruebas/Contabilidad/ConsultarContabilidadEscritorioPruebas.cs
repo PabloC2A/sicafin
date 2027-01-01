@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -125,14 +126,97 @@ public sealed class ConsultarContabilidadEscritorioPruebas
                 Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, importar.HorizontalAlignment);
             });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DebounceContable_ReemplazaElFiltroAunqueHayaUnaConsultaActiva(bool matriz) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var reloj = new FakeTimeProvider();
+            var iniciada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var liberar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var recargada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var llamadas = 0;
+            using var transporte = new TransporteContabilidad
+            {
+                AntesDeResponder = async cancellationToken =>
+                {
+                    if (Interlocked.Increment(ref llamadas) == 1)
+                    {
+                        iniciada.TrySetResult();
+                        await liberar.Task.WaitAsync(cancellationToken);
+                    }
+                },
+            };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj);
+            using var canal = sesion.ConstruirCanal();
+            using var pantalla = sesion.PrepararPantalla(new PantallaContabilidadViewModel(canal));
+            pantalla.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(pantalla.Ocupado) && !pantalla.Ocupado
+                    && Volatile.Read(ref llamadas) == 2)
+                {
+                    recargada.TrySetResult();
+                }
+            };
+
+            var comando = matriz ? pantalla.BuscarMatrizContableCommand : pantalla.BuscarPlanCuentasCommand;
+            Task consulta = comando.ExecuteAsync(null);
+            try
+            {
+                await iniciada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+                Assert.False(comando.CanExecute(null));
+                if (matriz)
+                {
+                    pantalla.BusquedaMatrizContable = "  Nuevo  ";
+                    pantalla.ModuloFiltroMatriz = "AHO";
+                }
+                else
+                {
+                    pantalla.BusquedaPlanCuentas = "  Nuevo  ";
+                    pantalla.SoloMovimientoPlan = true;
+                }
+
+                reloj.Advance(TimeSpan.FromMilliseconds(300));
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                liberar.TrySetResult();
+            }
+
+            await consulta.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            await recargada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            List<IMessage> solicitudes = matriz ? transporte.ConsultasMatriz : transporte.ConsultasPlan;
+            var vigente = solicitudes[^1];
+            Assert.Equal("Nuevo", ContratosGrpcPrueba.Campo<string>(vigente, "filtro_texto"));
+            if (matriz)
+            {
+                Assert.Equal("AHO", ContratosGrpcPrueba.Campo<string>(vigente, "modulo"));
+                Assert.NotEmpty(pantalla.PaginadorMatrizContable.Elementos);
+            }
+            else
+            {
+                Assert.True(ContratosGrpcPrueba.Campo<bool>(vigente, "solo_movimiento"));
+                Assert.NotEmpty(pantalla.PaginadorPlanCuentas.Elementos);
+            }
+        });
+
     private sealed class TransporteContabilidad : HttpMessageHandler
     {
         public List<IMessage> ConsultasPlan { get; } = [];
         public List<IMessage> ConsultasMatriz { get; } = [];
+        public Func<CancellationToken, Task>? AntesDeResponder { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var payload = await request.Content!.ReadAsByteArrayAsync(ct);
+            if (AntesDeResponder is { } antesDeResponder)
+            {
+                await antesDeResponder(ct);
+            }
+
             if (request.RequestUri!.AbsolutePath.EndsWith("/ConsultarPlanCuentas", StringComparison.Ordinal))
             {
                 ConsultasPlan.Add(ContratosGrpcPrueba.LeerSolicitud("Contabilidad.ConsultarPlanCuentasSolicitud", payload));

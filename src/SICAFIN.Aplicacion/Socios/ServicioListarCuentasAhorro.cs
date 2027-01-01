@@ -23,6 +23,9 @@ public sealed class ServicioListarCuentasAhorro(IUnidadDeTrabajo unidadDeTrabajo
         ServicioTransferirEntreCuentas.PermisoTransferirEntreCuentas, ServicioAplicarOrdenJudicialACuenta.PermisoAplicarOrdenJudicial];
     private static readonly PoliticaAutorizacion Politica = PoliticaAutorizacion.AlgunoDe(
         "No tiene permiso para consultar cuentas de ahorro.", ["AUDITOR"], Permisos, excluirSoloAuditor: false);
+    private static readonly PoliticaAutorizacion PoliticaIdentificacion = PoliticaAutorizacion.AlgunoDe(
+        "No tiene permiso para consultar identificaciones.", ["AUDITOR", "ADMINISTRADOR_SISTEMA"],
+        [ServicioRegistrarPersona.PermisoRegistrarPersona]);
 
     public async Task<RespuestaListadoCuentasAhorro> ListarAsync(FiltroListadoCuentasAhorro filtro, CancellationToken ct)
     {
@@ -72,10 +75,7 @@ public sealed class ServicioListarCuentasAhorro(IUnidadDeTrabajo unidadDeTrabajo
             }
             var consultaAutorizada = consulta with
             {
-                BuscarIdentificacion = PoliticaAutorizacion.AlgunoDe(
-                    "No tiene permiso para consultar identificaciones.",
-                    ["AUDITOR", "ADMINISTRADOR_SISTEMA"],
-                    [ServicioRegistrarPersona.PermisoRegistrarPersona]).Evaluar(roles).EsExito,
+                BuscarIdentificacion = PoliticaIdentificacion.Evaluar(roles).EsExito,
             };
             var pagina = await repositorio.ListarAsync(tx, consultaAutorizada, ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);

@@ -670,8 +670,9 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal("Socios", Assert.Single(ventana.GetVisualDescendants().OfType<EncabezadoPagina>(),
                     e => e.IsEffectivelyVisible).Titulo);
                 PulsarRuta("Inicio");
-                Assert.Equal("Inicio", Assert.Single(ventana.GetVisualDescendants().OfType<EncabezadoPagina>(),
-                    e => e.IsEffectivelyVisible).Titulo);
+                var inicio = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaInicio>(),
+                    vista => vista.IsEffectivelyVisible);
+                Assert.Equal("Inicio", Avalonia.Automation.AutomationProperties.GetName(inicio));
 
 
                 var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
@@ -926,31 +927,56 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Contains("E-AUD-019", modelo.MensajeNotificacion);
                 Assert.True(modelo.HayNotificacionAbierta);
                 Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
-                var cierreNotificacion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                System.ComponentModel.PropertyChangedEventHandler alCambiar = (_, e) =>
+                reloj.Advance(TimeSpan.FromSeconds(3));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(tarjeta.IsVisible);
+                modelo.CerrarNotificacionCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(tarjeta.IsVisible);
+
+                rolesVm.PublicarAviso(TipoNotificacion.Exito, "Rol creado correctamente.");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(TipoNotificacion.Exito, modelo.TipoNotificacionActual);
+                Assert.True(tarjeta.IsVisible);
+                await VerificarAutocierreAsync();
+
+                foreach (var tipo in new[] { TipoNotificacion.Informacion, TipoNotificacion.Advertencia })
                 {
-                    if (e.PropertyName == nameof(MainWindowViewModel.HayNotificacionAbierta) && !modelo.HayNotificacionAbierta)
-                    {
-                        cierreNotificacion.TrySetResult();
-                    }
-                };
-                modelo.PropertyChanged += alCambiar;
-                try
-                {
-                    reloj.Advance(TimeSpan.FromMilliseconds(2999));
+                    rolesVm.PublicarAviso(tipo, "Aviso de prueba.");
                     Dispatcher.UIThread.RunJobs();
-                    Assert.True(modelo.HayNotificacionAbierta);
-                    reloj.Advance(TimeSpan.FromMilliseconds(1));
-                    await cierreNotificacion.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-                    Dispatcher.UIThread.RunJobs();
-                }
-                finally
-                {
-                    modelo.PropertyChanged -= alCambiar;
+                    Assert.Equal(tipo, modelo.TipoNotificacionActual);
+                    Assert.True(tarjeta.IsVisible);
+                    await VerificarAutocierreAsync();
                 }
 
-                Assert.False(modelo.HayNotificacionAbierta);
-                Assert.False(tarjeta.IsVisible);
+                async Task VerificarAutocierreAsync()
+                {
+                    var cierreNotificacion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    System.ComponentModel.PropertyChangedEventHandler alCambiar = (_, e) =>
+                    {
+                        if (e.PropertyName == nameof(MainWindowViewModel.HayNotificacionAbierta) && !modelo.HayNotificacionAbierta)
+                        {
+                            cierreNotificacion.TrySetResult();
+                        }
+                    };
+                    modelo.PropertyChanged += alCambiar;
+                    try
+                    {
+                        reloj.Advance(TimeSpan.FromMilliseconds(2999));
+                        Dispatcher.UIThread.RunJobs();
+                        Assert.True(modelo.HayNotificacionAbierta);
+                        reloj.Advance(TimeSpan.FromMilliseconds(1));
+                        await cierreNotificacion.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                        Dispatcher.UIThread.RunJobs();
+                    }
+                    finally
+                    {
+                        modelo.PropertyChanged -= alCambiar;
+                    }
+
+                    Assert.False(modelo.HayNotificacionAbierta);
+                    Assert.False(tarjeta.IsVisible);
+                }
             }
             finally
             {

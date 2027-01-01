@@ -31,8 +31,8 @@ public sealed class ListadoCuentasAhorroRepositorio : IListadoCuentasAhorroRepos
             SELECT * FROM datos
             WHERE (@Estado = '' OR Estado = @Estado)
               AND (@Busqueda = '' OR NumeroCuenta LIKE @Patron ESCAPE '!'
-                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(TitularNombre, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@Busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
-                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NombreInvertido, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@Busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(TitularNombre, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), @BusquedaNombre) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NombreInvertido, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), @BusquedaNombre) > 0
                    OR (@BuscarIdentificacion = 1 AND Identificacion = @Busqueda))
         )
         """;
@@ -46,6 +46,7 @@ public sealed class ListadoCuentasAhorroRepositorio : IListadoCuentasAhorroRepos
         var parametros = new
         {
             filtro.Busqueda,
+            BusquedaNombre = NormalizacionBusquedaSqlite.Normalizar(filtro.Busqueda),
             filtro.Estado,
             filtro.BuscarIdentificacion,
             Patron = patron,

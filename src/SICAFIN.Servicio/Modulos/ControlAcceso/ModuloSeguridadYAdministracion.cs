@@ -43,7 +43,21 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<IUsuarioAccesoRepositorio>(sp => sp.GetRequiredService<UsuarioRepositorio>());
         servicios.AddScoped<IRolRepositorio, RolRepositorio>();
         servicios.AddScoped<ISuplenciaRolRepositorio, SuplenciaRolRepositorio>();
-        servicios.AddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.AddScoped<SesionUsuarioRepositorio>();
+        servicios.AddScoped<ISesionUsuarioRepositorio>(sp => sp.GetRequiredService<SesionUsuarioRepositorio>());
+        servicios.AddScoped<IRepositorioDesbloqueoSesion>(sp => sp.GetRequiredService<SesionUsuarioRepositorio>());
+        servicios.AddSingleton<IActividadDesbloqueoSesion>(sp => sp.GetRequiredService<ValidadorSesion>());
+        servicios.AddScoped(sp => new ServicioDesbloquearSesion(
+            sp.GetRequiredService<IUnidadDeTrabajo>(),
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<ISesionUsuarioRepositorio>(),
+            sp.GetRequiredService<IRepositorioDesbloqueoSesion>(),
+            sp.GetRequiredService<IActividadDesbloqueoSesion>(),
+            sp.GetRequiredService<IDerivadorClaves>(),
+            sp.GetRequiredService<ISesion>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos,
+            sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MinutosExpiracionAbsoluta));
         servicios.AddScoped<IInstitucionRepositorio, InstitucionRepositorio>();
         servicios.AddScoped<ICapacidadInstitucionalRepositorio, CapacidadInstitucionalRepositorio>();
         servicios.AddScoped<EvaluadorCapacidadInstitucional>();

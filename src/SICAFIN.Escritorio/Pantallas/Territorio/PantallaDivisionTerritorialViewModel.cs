@@ -178,7 +178,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
 
     // Elemento a mantener
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EsProvincia), nameof(EsCanton), nameof(EsParroquia), nameof(EsTipoRelacion), nameof(TipoElementoSeleccionado))]
+    [NotifyPropertyChangedFor(nameof(EsProvincia), nameof(EsCanton), nameof(EsParroquia), nameof(EsTipoRelacion), nameof(TipoElementoSeleccionado), nameof(TituloFormulario))]
     public partial string TipoElemento { get; set; } = "PROVINCIA";
 
     [ObservableProperty] public partial string ProvinciaId { get; set; } = string.Empty;
@@ -193,16 +193,32 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     [ObservableProperty] public partial string ParroquiaNombre { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? TipoParroquia { get; set; }
 
-    [NotifyPropertyChangedFor(nameof(ResumenTipoRelacion))]
     [ObservableProperty] public partial string TipoRelacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoRelacionCodigo { get; set; } = string.Empty;
     [ObservableProperty] public partial string GradoMaximoTexto { get; set; } = "2";
-    [ObservableProperty] public partial string ResumenElemento { get; private set; } = string.Empty;
 
     public bool EsProvincia => TipoElemento == "PROVINCIA";
     public bool EsCanton => TipoElemento == "CANTON";
     public bool EsParroquia => TipoElemento == "PARROQUIA";
     public bool EsTipoRelacion => TipoElemento == "TIPO_RELACION";
+
+    /// <summary>Indica si el formulario corresponde a una fila existente.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TituloFormulario))]
+    public partial bool EsEdicion { get; private set; }
+
+    /// <summary>Título del formulario según el registro y la operación.</summary>
+    public string TituloFormulario => (TipoElemento, EsEdicion) switch
+    {
+        ("PROVINCIA", true) => "Editar provincia",
+        ("PROVINCIA", false) => "Nueva provincia",
+        ("CANTON", true) => "Editar cantón",
+        ("CANTON", false) => "Nuevo cantón",
+        ("PARROQUIA", true) => "Editar parroquia",
+        ("PARROQUIA", false) => "Nueva parroquia",
+        (_, true) => "Editar tipo de relación",
+        _ => "Nuevo tipo de relación",
+    };
 
     [RelayCommand]
     private void AbrirFormularioElemento()
@@ -231,7 +247,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             return;
         }
 
-        PrepararEdicion("PROVINCIA");
+        PrepararEdicion("PROVINCIA", esEdicion: true);
         ProvinciaId = id;
         ProvinciaNombre = fila.C2;
         AbrirFormularioElemento();
@@ -252,7 +268,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             return;
         }
 
-        PrepararEdicion("CANTON");
+        PrepararEdicion("CANTON", esEdicion: true);
         CantonId = id;
         ProvinciaPadreSeleccionada = provincia;
         CantonNombre = fila.C3;
@@ -275,7 +291,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             return;
         }
 
-        PrepararEdicion("PARROQUIA");
+        PrepararEdicion("PARROQUIA", esEdicion: true);
         ParroquiaId = id;
         CantonPadreSeleccionado = canton;
         ParroquiaNombre = fila.C3;
@@ -291,15 +307,16 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             return;
         }
 
-        PrepararEdicion("TIPO_RELACION");
+        PrepararEdicion("TIPO_RELACION", esEdicion: true);
         TipoRelacionId = id;
         TipoRelacionCodigo = fila.C1;
         GradoMaximoTexto = fila.C2;
         AbrirFormularioElemento();
     }
 
-    private void PrepararEdicion(string tipo)
+    private void PrepararEdicion(string tipo, bool esEdicion = false)
     {
+        EsEdicion = esEdicion;
         ProvinciaId = ProvinciaNombre = CantonId = CantonProvinciaId = CantonNombre =
             ParroquiaId = ParroquiaCantonId = ParroquiaNombre = TipoRelacionId = TipoRelacionCodigo = string.Empty;
         ProvinciaPadreSeleccionada = CantonPadreSeleccionado = null;
@@ -309,18 +326,25 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     }
 
     [RelayCommand]
-    private Task ListarCatalogosAsync(CancellationToken ct)
+    private Task ListarCatalogosAsync(CancellationToken ct) => CargarCatalogosAsync(trasConfirmacion: false, ct);
+
+    private Task CargarCatalogosAsync(bool trasConfirmacion, CancellationToken ct)
     {
         ErrorConsultaTerritorial = null;
-        return LeerAsync(
-            token => Cliente.ListarDivisionTerritorialYTiposRelacionAsync(
-                new ListarDivisionTerritorialYTiposRelacionSolicitud
-                {
-                    ProvinciaId = FiltroProvinciaId.Trim(),
-                    CantonId = FiltroCantonId.Trim(),
-                },
-                deadline: Plazo(),
-                cancellationToken: token),
+        return EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && (!Ocupado || trasConfirmacion),
+            async token =>
+            {
+                using var llamada = Cliente.ListarDivisionTerritorialYTiposRelacionAsync(
+                    new ListarDivisionTerritorialYTiposRelacionSolicitud
+                    {
+                        ProvinciaId = FiltroProvinciaId.Trim(),
+                        CantonId = FiltroCantonId.Trim(),
+                    },
+                    deadline: Plazo(),
+                    cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
             static r => r.Exito,
             static r => r.Error,
             r =>
@@ -365,9 +389,10 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                 SincronizarSelectoresTerritorio();
                 AvisarExito($"Provincias: {r.Provincias.Count} · Cantones: {r.Cantones.Count} · Parroquias: {r.Parroquias.Count} · Relaciones: {r.TiposRelacion.Count}.");
             },
+            LimpiarConsulta,
+            () => false,
             "No se pudo listar la división territorial y tipos de relación.",
             ct,
-            LimpiarConsulta,
             mostrarErrorEnVista: aviso => ErrorConsultaTerritorial = aviso);
     }
 
@@ -379,6 +404,8 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             ["PARROQUIA"] = new EstrategiaParroquia(),
             ["TIPO_RELACION"] = new EstrategiaTipoRelacion(),
         }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    private const string OperacionGuardar = "D13.MantenerDivisionTerritorialYTiposRelacion";
 
     [RelayCommand]
     private async Task GuardarElementoAsync(CancellationToken ct)
@@ -396,8 +423,9 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             return;
         }
 
+        var confirmado = false;
         await EscribirAsync(
-            "D13.MantenerDivisionTerritorialYTiposRelacion",
+            OperacionGuardar,
             (id, token) =>
             {
                 solicitud.ComandoId = id;
@@ -406,11 +434,26 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo guardar el registro."),
             r =>
             {
-                ResumenElemento = "Registro guardado. Actualice el catálogo para ver los cambios.";
+                confirmado = true;
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Registro territorial o de relación guardado.");
             },
             ct);
+
+        if (confirmado)
+        {
+            await CargarCatalogosAsync(trasConfirmacion: false, ct);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct)
+    {
+        if (operacion == OperacionGuardar)
+        {
+            CerrarFormularioFlotanteAlExito();
+            await CargarCatalogosAsync(trasConfirmacion: true, ct);
+        }
     }
 
     private interface IEstrategiaElementoTerritorial
@@ -488,7 +531,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                 || string.IsNullOrWhiteSpace(modelo.TipoRelacionCodigo)
                 || !FormatosOperativos.TryParseEntero(modelo.GradoMaximoTexto, 0, 10, out var grado))
             {
-                return "Indique código de tipo de relación, grado máximo (0-10) e identificador opcional si actualiza.";
+                return "Indique un código de relación y un grado máximo entre 0 y 10.";
             }
 
             solicitud.TipoRelacion = new TipoRelacionDatosContrato
@@ -531,7 +574,8 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     {
         FiltroProvinciaId = FiltroCantonId = ProvinciaId = ProvinciaNombre = CantonId = CantonProvinciaId =
             CantonNombre = ParroquiaId = ParroquiaCantonId = ParroquiaNombre = TipoRelacionId =
-            TipoRelacionCodigo = ResumenElemento = string.Empty;
+            TipoRelacionCodigo = string.Empty;
+        EsEdicion = false;
         TipoElemento = "PROVINCIA";
         GradoMaximoTexto = "2";
         TipoParroquia = null;
@@ -540,19 +584,5 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
 
     protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
         ListarCatalogosCommand.CanExecute(null) ? ListarCatalogosCommand.ExecuteAsync(null) : Task.CompletedTask;
-
-    /// <summary>Resumen de la referencia usada en la operación.</summary>
-    public string ResumenTipoRelacion => string.IsNullOrWhiteSpace(TipoRelacionId)
-        ? "Se registra un tipo de relación nuevo."
-        : "Se actualiza el tipo de relación seleccionado.";
-
-
-    [RelayCommand]
-    private void PrepararTipoRelacionNuevo()
-    {
-        TablaTiposRelacion.Seleccionada = null;
-        TipoRelacionId = string.Empty;
-        TipoRelacionCodigo = GradoMaximoTexto = string.Empty;
-    }
 
 }

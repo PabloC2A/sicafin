@@ -1,4 +1,4 @@
-<UserControl xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos" xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios" xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -58,7 +58,10 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaTipo" Text="Código de tipo de transacción (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <TextBox Text="{Binding CodigoTipoTransaccion}" AutomationProperties.LabeledBy="{Binding #EtiquetaTipo}" />
+                <form:SelectorBuscable Elementos="{Binding TiposDisponibles}"
+                                      ElementoSeleccionado="{Binding TipoSeleccionado, Mode=TwoWay}"
+                                      MarcadorPosicion="Seleccione o busque un tipo"
+                                      AutomationProperties.LabeledBy="{Binding #EtiquetaTipo}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaSoporte" Text="Documento de soporte" Classes="etiqueta-campo" />

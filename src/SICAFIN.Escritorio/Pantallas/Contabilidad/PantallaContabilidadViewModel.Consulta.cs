@@ -58,6 +58,9 @@ public sealed partial class PantallaContabilidadViewModel
     private readonly DebouncerConsulta _debouncePlanCuentas;
     private readonly DebouncerConsulta _debounceMatrizContable;
     private bool _omitiendoDebounceContable;
+    private int _revisionDebouncePlan;
+    private int _revisionDebounceMatriz;
+    private Task _consultaContableEnCurso = Task.CompletedTask;
 
     /// <summary>Paginador de cuentas contables consultadas (8 filas por hoja).</summary>
     public PaginadorLista<FilaPlanCuentaTabla> PaginadorPlanCuentas { get; } = new(8);
@@ -151,41 +154,54 @@ public sealed partial class PantallaContabilidadViewModel
     partial void OnBusquedaMatrizContableChanged(string value) => ProgramarConsultaMatrizPorCambio();
     partial void OnModuloFiltroMatrizChanged(string value) => ProgramarConsultaMatrizPorCambio();
 
+    private bool PuedeProgramarConsultaContable() =>
+        !_omitiendoDebounceContable && UsuarioActualId is not null && CapturaHabilitada;
+
     private void ProgramarConsultaPlanPorCambio()
     {
-        if (_omitiendoDebounceContable || !PuedeConsultarContabilidad())
+        if (PuedeProgramarConsultaContable())
         {
-            return;
+            var revision = ++_revisionDebouncePlan;
+            var generacion = GeneracionConsultaActual;
+            _debouncePlanCuentas.Programar(() => ReconsultarPorDebounceAsync(
+                BuscarPlanCuentasCommand, generacion, () => revision == _revisionDebouncePlan));
         }
-
-        _debouncePlanCuentas.Programar(async () =>
-        {
-            if (BuscarPlanCuentasCommand.CanExecute(null))
-            {
-                await BuscarPlanCuentasCommand.ExecuteAsync(null);
-            }
-        });
     }
 
     private void ProgramarConsultaMatrizPorCambio()
     {
-        if (_omitiendoDebounceContable || !PuedeConsultarContabilidad())
+        if (PuedeProgramarConsultaContable())
         {
+            var revision = ++_revisionDebounceMatriz;
+            var generacion = GeneracionConsultaActual;
+            _debounceMatrizContable.Programar(() => ReconsultarPorDebounceAsync(
+                BuscarMatrizContableCommand, generacion, () => revision == _revisionDebounceMatriz));
+        }
+    }
+
+    private async Task ReconsultarPorDebounceAsync(IAsyncRelayCommand comando, int generacion, Func<bool> esFiltroVigente)
+    {
+        while (generacion == GeneracionConsultaActual && esFiltroVigente())
+        {
+            if (_consultaContableEnCurso is { IsCompleted: false } consulta)
+            {
+                await consulta;
+                continue;
+            }
+
+            if (PuedeConsultarContabilidad() && comando.CanExecute(null))
+            {
+                await comando.ExecuteAsync(null);
+            }
+
             return;
         }
-
-        _debounceMatrizContable.Programar(async () =>
-        {
-            if (BuscarMatrizContableCommand.CanExecute(null))
-            {
-                await BuscarMatrizContableCommand.ExecuteAsync(null);
-            }
-        });
     }
 
     [RelayCommand]
     private Task BuscarPlanCuentasAsync(CancellationToken ct)
     {
+        _revisionDebouncePlan++;
         _debouncePlanCuentas.Cancelar();
         return ConsultarPlanCuentasAsync(BusquedaPlanCuentas.Trim(), SoloVigentesPlan, SoloMovimientoPlan, ct);
     }
@@ -194,10 +210,13 @@ public sealed partial class PantallaContabilidadViewModel
     {
         if (BuscarPlanCuentasCommand.CanExecute(null))
         {
-            await BuscarPlanCuentasCommand.ExecuteAsync(null);
+            await BuscarPlanCuentasAsync(ct);
         }
 
-        await CargarCatalogosFormularioAsync(ct);
+        if (!ct.IsCancellationRequested)
+        {
+            await CargarCatalogosFormularioAsync(ct);
+        }
     }
 
     [RelayCommand]
@@ -220,6 +239,7 @@ public sealed partial class PantallaContabilidadViewModel
             _omitiendoDebounceContable = false;
         }
 
+        _revisionDebouncePlan++;
         _debouncePlanCuentas.Cancelar();
         return ConsultarPlanCuentasAsync(string.Empty, soloVigentes: true, soloMovimiento: false, ct);
     }
@@ -227,6 +247,7 @@ public sealed partial class PantallaContabilidadViewModel
     [RelayCommand]
     private Task BuscarMatrizContableAsync(CancellationToken ct)
     {
+        _revisionDebounceMatriz++;
         _debounceMatrizContable.Cancelar();
         return ConsultarMatrizContableAsync(BusquedaMatrizContable.Trim(), ModuloFiltroMatriz.Trim(), ct);
     }
@@ -250,11 +271,22 @@ public sealed partial class PantallaContabilidadViewModel
             _omitiendoDebounceContable = false;
         }
 
+        _revisionDebounceMatriz++;
         _debounceMatrizContable.Cancelar();
         return ConsultarMatrizContableAsync(string.Empty, string.Empty, ct);
     }
 
     private bool PuedeConsultarContabilidad() => UsuarioActualId is not null && PuedeEditar;
+
+    private Task RastrearConsultaContable(Task consulta)
+    {
+        if (!consulta.IsCompleted)
+        {
+            _consultaContableEnCurso = consulta;
+        }
+
+        return consulta;
+    }
 
     private Task ConsultarPlanCuentasAsync(
         string filtro,
@@ -262,7 +294,7 @@ public sealed partial class PantallaContabilidadViewModel
         bool soloMovimiento,
         CancellationToken ct,
         string? mensajeConfirmacionPrevio = null) =>
-        EjecutarConsultaAsync(
+        RastrearConsultaContable(EjecutarConsultaAsync(
             PuedeConsultarContabilidad,
             async token =>
             {
@@ -295,14 +327,14 @@ public sealed partial class PantallaContabilidadViewModel
             () => _planCuentasEnTabla.Count > 0,
             "No se pudo consultar el plan de cuentas. Intente nuevamente.",
             ct,
-            mensajeConfirmacionPrevio);
+            mensajeConfirmacionPrevio));
 
     private Task ConsultarMatrizContableAsync(
         string filtro,
         string modulo,
         CancellationToken ct,
         string? mensajeConfirmacionPrevio = null) =>
-        EjecutarConsultaAsync(
+        RastrearConsultaContable(EjecutarConsultaAsync(
             PuedeConsultarContabilidad,
             async token =>
             {
@@ -333,7 +365,7 @@ public sealed partial class PantallaContabilidadViewModel
             () => _matrizEnTabla.Count > 0,
             "No se pudo consultar la matriz contable. Intente nuevamente.",
             ct,
-            mensajeConfirmacionPrevio);
+            mensajeConfirmacionPrevio));
 
     private async Task EjecutarYReconsultarContabilidadAsync(
         string operacion,

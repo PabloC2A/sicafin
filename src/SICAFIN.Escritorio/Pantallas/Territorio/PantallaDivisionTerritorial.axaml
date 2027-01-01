@@ -59,8 +59,6 @@
               <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Listar catálogos"
                       Command="{Binding ListarCatalogosCommand}" />
             </diseno:GrillaCamposAdaptativa>
-            <SelectableTextBlock Text="{Binding ResumenElemento}" TextWrapping="Wrap"
-                                 IsVisible="{Binding ResumenElemento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>
         <TabControl AutomationProperties.Name="Catálogos territoriales">

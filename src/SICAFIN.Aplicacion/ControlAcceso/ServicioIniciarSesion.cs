@@ -248,7 +248,7 @@ public sealed class ServicioIniciarSesion
                     propiedadTransferida = true;
                     return await _unidadDeTrabajo.EjecutarSecuencialTrasRechazo(
                         tx,
-                        (txSecuencial, ctSecuencial) => RegistrarFalloOBloqueo(comando, validacion.Error, txSecuencial, ctSecuencial),
+                        (txSecuencial, ctSecuencial) => IntentosSesion.RegistrarFalloOBloqueo<SesionIniciada>(_usuarios, _sesiones, _reloj, _maxIntentosFallidos, comando.NombreUsuario, comando.Ip, comando.Dispositivo, validacion.Error, txSecuencial, ctSecuencial),
                         ct).ConfigureAwait(false);
                 }
 
@@ -352,77 +352,6 @@ public sealed class ServicioIniciarSesion
             recuperado.Permisos,
             recuperado.InicioUtc,
             capacidades);
-    }
-
-    private async Task<Resultado<SesionIniciada>> RegistrarFalloOBloqueo(
-        IniciarSesionComando comando,
-        Error errorCredenciales,
-        ITransaccionUnidadDeTrabajo txSecuencial,
-        CancellationToken ctSecuencial)
-    {
-        var usuarioActual = await _usuarios.ObtenerPorNombreUsuario(
-            txSecuencial,
-            comando.NombreUsuario,
-            ctSecuencial).ConfigureAwait(false);
-        if (usuarioActual is null)
-        {
-            await txSecuencial.Deshacer(ctSecuencial).ConfigureAwait(false);
-            return errorCredenciales;
-        }
-
-        if (usuarioActual.EsCuentaTecnica || usuarioActual.Estado != EstadoUsuario.Activo || usuarioActual.FechaBaja is not null)
-        {
-            await txSecuencial.Deshacer(ctSecuencial).ConfigureAwait(false);
-            return usuarioActual.IniciarSesion(claveValida: false).Error;
-        }
-
-        var fallosPrevios = await _sesiones.ContarIntentosFallidosRecientes(
-            txSecuencial,
-            usuarioActual.UsuarioId,
-            ctSecuencial).ConfigureAwait(false);
-
-        var ahora = _reloj.GetUtcNow();
-        var eventoId = Guid.CreateVersion7();
-
-        if (fallosPrevios + 1 >= _maxIntentosFallidos)
-        {
-            var bloqueo = usuarioActual.Bloquear();
-            if (bloqueo.EsFallo)
-            {
-                await txSecuencial.Deshacer(ctSecuencial).ConfigureAwait(false);
-                return bloqueo.Error;
-            }
-
-            await _usuarios.ActualizarEstado(txSecuencial, usuarioActual, ctSecuencial).ConfigureAwait(false);
-            var sesionBloqueo = SesionUsuario.CrearBloqueo(eventoId, usuarioActual.UsuarioId, ahora, comando.Ip, comando.Dispositivo);
-            if (sesionBloqueo.EsFallo)
-            {
-                await txSecuencial.Deshacer(ctSecuencial).ConfigureAwait(false);
-                return sesionBloqueo.Error;
-            }
-
-            await _sesiones.Insertar(txSecuencial, sesionBloqueo.Valor, ctSecuencial).ConfigureAwait(false);
-            var confirmadoBloqueo = await txSecuencial.Confirmar(ctSecuencial).ConfigureAwait(false);
-            if (confirmadoBloqueo.EsFallo)
-            {
-                return confirmadoBloqueo.Error;
-            }
-
-            return Error.Funcional(
-                "E-SEG-USUARIO-BLOQUEADO",
-                "El usuario fue bloqueado tras superar el número máximo de intentos fallidos.");
-        }
-
-        var sesionFallo = SesionUsuario.CrearFallida(eventoId, usuarioActual.UsuarioId, ahora, comando.Ip, comando.Dispositivo);
-        if (sesionFallo.EsFallo)
-        {
-            await txSecuencial.Deshacer(ctSecuencial).ConfigureAwait(false);
-            return sesionFallo.Error;
-        }
-
-        await _sesiones.Insertar(txSecuencial, sesionFallo.Valor, ctSecuencial).ConfigureAwait(false);
-        var confirmadoFallo = await txSecuencial.Confirmar(ctSecuencial).ConfigureAwait(false);
-        return confirmadoFallo.EsFallo ? confirmadoFallo.Error : errorCredenciales;
     }
 
     private static string GenerarTokenOpaco(Guid sesionId)

@@ -7,7 +7,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PanelDivisionTerritorial"
              x:DataType="pan:FormularioDivisionTerritorial">
   <dialogos:DialogoFormulario
-                              Titulo="Registrar o actualizar catálogo territorial"
+                              Titulo="{Binding Pantalla.TituloFormulario}"
                               Subtitulo="Seleccione el tipo de registro INEC o relación familiar y complete sus datos."
                               TextoAceptar="Guardar elemento"
                               ComandoAceptar="{Binding Pantalla.GuardarElementoCommand}"
@@ -19,6 +19,7 @@
         <StackPanel Spacing="4">
           <TextBlock x:Name="EtiquetaTipoRegistro" Text="Tipo de registro *" Classes="etiqueta-campo" />
           <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedItem="{Binding Pantalla.TipoElementoSeleccionado, Mode=TwoWay}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTerritorioCatalogo}"
+                    IsEnabled="{Binding !Pantalla.EsEdicion}"
                     HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EtiquetaTipoRegistro}" />
         </StackPanel>
 
@@ -61,15 +62,7 @@
         </diseno:GrillaCamposAdaptativa>
 
         <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsTipoRelacion}" AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <Border Classes="resumen-operacion">
-            <StackPanel Spacing="6">
-              <TextBlock Text="{Binding Pantalla.ResumenTipoRelacion}" TextWrapping="Wrap" />
-              <Button Content="Preparar nuevo tipo de relación"
-                      Command="{Binding Pantalla.PrepararTipoRelacionNuevoCommand}"
-                      AutomationProperties.Name="Preparar nuevo tipo de relación" />
-            </StackPanel>
-          </Border>
-          <form:CampoTexto Etiqueta="Código de relación *" Texto="{Binding Pantalla.TipoRelacionCodigo}" />
+          <form:CampoTexto Etiqueta="Código de relación *" Texto="{Binding Pantalla.TipoRelacionCodigo}" Marcador="Ej: CONYUGE, PADRE, HIJO" />
           <form:CampoTexto Etiqueta="Grado máximo (0-10) *" Texto="{Binding Pantalla.GradoMaximoTexto}" />
         </diseno:GrillaCamposAdaptativa>
       </StackPanel>

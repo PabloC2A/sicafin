@@ -29,6 +29,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
     private string _busquedaAplicada = string.Empty;
     private string _estadoAplicado = string.Empty;
     private bool _suprimirConsultaEstado;
+    private string? _textoPadronPendiente;
 
     public IReadOnlyList<Opcion> EstadosPadron { get; } =
         [new("", "Todos los estados"), new("ACTIVO", "Activo"), new("RETIRADO", "Retirado"),
@@ -136,18 +137,35 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
     private Task BuscarPadronTextoAsync(string texto)
     {
-        _debouncePadron.Cancelar();
+        CancelarDebouncePadron();
         BusquedaPadron = texto;
         return ConsultarPadronCommand.ExecuteAsync(null);
     }
 
     private Task BuscarPadronPorDebounceAsync(string texto)
     {
+        if (!string.Equals(texto, BusquedaPadron, StringComparison.Ordinal))
+        {
+            return Task.CompletedTask;
+        }
+
+        if (CargandoPadron)
+        {
+            _textoPadronPendiente = texto;
+            return Task.CompletedTask;
+        }
+
         var estado = EstadoPadron?.Codigo ?? string.Empty;
         return string.Equals(texto.Trim(), _busquedaAplicada, StringComparison.Ordinal)
             && string.Equals(estado, _estadoAplicado, StringComparison.Ordinal)
             ? Task.CompletedTask
             : BuscarPadronTextoAsync(texto);
+    }
+
+    private void CancelarDebouncePadron()
+    {
+        _textoPadronPendiente = null;
+        _debouncePadron.Cancelar();
     }
 
     partial void OnBusquedaPadronChanged(string value)
@@ -199,7 +217,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
     private Task AbrirFichaSugeridaAsync(OpcionBusquedaSocio opcion)
     {
-        _debouncePadron.Cancelar();
+        CancelarDebouncePadron();
         return PuedeGestionarPersona && !MostrarAltaPersona && PuedeEditar
             ? NavegarAsync(DestinoSocios.Ficha, opcion) : Task.CompletedTask;
     }
@@ -216,7 +234,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
             return;
         }
 
-        _debouncePadron.Cancelar();
+        CancelarDebouncePadron();
         var version = VersionSesion;
         CargandoPadron = true;
         ErrorPadron = null;
@@ -266,6 +284,11 @@ public sealed partial class PantallaSociosViewModel : IPaginable
             if (EsSesionVigente(version))
             {
                 CargandoPadron = false;
+                if (_textoPadronPendiente is { } texto)
+                {
+                    _textoPadronPendiente = null;
+                    await BuscarPadronPorDebounceAsync(texto);
+                }
             }
         }
     }
@@ -292,7 +315,6 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
     private void ReiniciarPadron()
     {
-        _debouncePadron.Cancelar();
         _suprimirConsultaEstado = true;
         try
         {
@@ -306,6 +328,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
         finally
         {
             _suprimirConsultaEstado = false;
+            CancelarDebouncePadron();
         }
     }
 

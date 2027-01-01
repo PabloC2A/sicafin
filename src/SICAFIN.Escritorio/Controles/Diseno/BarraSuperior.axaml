@@ -199,7 +199,7 @@
         </Button>
         <Button x:Name="AbrirBusquedaGlobal" Classes="boton-accion-fila" IsVisible="{Binding EstaAutenticado}"
                 AutomationProperties.Name="Búsqueda global" ToolTip.Tip="Buscar en SICAFIN (Ctrl+K)"
-                Command="{Binding AbrirBusquedaAyudaCommand}">
+                Command="{Binding AbrirBusquedaGlobalCommand}">
           <material:MaterialIcon Kind="Magnify" Width="20" Height="20" Foreground="{DynamicResource ColorSobrePrimario}" />
         </Button>
         <Menu Classes="menu-barra-superior" VerticalAlignment="Center">

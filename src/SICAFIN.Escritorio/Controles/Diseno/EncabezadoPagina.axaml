@@ -82,11 +82,21 @@
               Command="{Binding #Raiz.ComandoGuia}" />
       <Button x:Name="BotonRecargarPagina"
               Classes="boton-secundario"
-              IsVisible="{Binding #Raiz.ComandoRecargar, Converter={x:Static ObjectConverters.IsNotNull}}"
-              IsEnabled="{Binding !#Raiz.EstaRecargando}"
               Command="{Binding #Raiz.ComandoRecargar}"
               ToolTip.Tip="Actualizar datos"
               AutomationProperties.Name="Actualizar datos">
+        <Button.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="#Raiz.ComandoRecargar" Converter="{x:Static ObjectConverters.IsNotNull}" />
+            <Binding Path="#Raiz.MostrarRecarga" />
+          </MultiBinding>
+        </Button.IsVisible>
+        <Button.IsEnabled>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="#Raiz.PermitirRecarga" />
+            <Binding Path="!#Raiz.EstaRecargando" />
+          </MultiBinding>
+        </Button.IsEnabled>
         <material:MaterialIcon Kind="Refresh"
                                Width="16"
                                Height="16"

@@ -17,7 +17,7 @@
         MinWidth="800" MinHeight="560"
         WindowStartupLocation="CenterScreen">
   <Window.KeyBindings>
-    <KeyBinding Gesture="Ctrl+K" Command="{Binding AbrirBusquedaAyudaCommand}"
+    <KeyBinding Gesture="Ctrl+K" Command="{Binding AbrirBusquedaGlobalCommand}"
                 CommandParameter="{Binding #CarcasaPrincipal.IsEnabled}" />
   </Window.KeyBindings>
 
@@ -55,6 +55,7 @@
 
   <!-- Ventana principal con menú del catálogo y región de contenido. -->
   <Grid Background="{DynamicResource ColorSuperficiePagina}">
+    <Grid IsEnabled="{Binding !SesionBloqueada}">
     <!-- El velo y la carcasa son hermanos para que el modal cubra toda la ventana. -->
     <dialogos:CapaDialogo x:Name="ModalConexionServidor" AnchoPreferido="520" ZIndex="1300"
                           IsVisible="{Binding MostrarDialogoConexion}">
@@ -163,6 +164,14 @@
                           ComandoCerrar="{Binding CerrarAparienciaCommand}">
       <dialogos:SuperficieModal>
         <vm:DialogoApariencia x:Name="FormularioApariencia" DataContext="{Binding AparienciaModal}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
+    <dialogos:CapaDialogo x:Name="ModalBusquedaGlobal" AnchoPreferido="680"
+                          IsVisible="{Binding MostrarBusquedaGlobal}"
+                          ComandoCerrar="{Binding CerrarBusquedaGlobalCommand}">
+      <dialogos:SuperficieModal>
+        <dialogos:DialogoBusquedaGlobal DataContext="{Binding BusquedaGlobal}" MaxWidth="680" />
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
@@ -361,7 +370,7 @@
         <Grid x:Name="RegionContenido"
               Grid.Row="2"
               Classes.autenticado="{Binding EstaAutenticado}">
-          <ContentControl Content="{Binding SeccionAbierta}" IsVisible="{Binding !MostrarPantallaActiva}"
+          <ContentControl Content="{Binding SeccionAbierta}" IsVisible="{Binding MostrarPortadaSeccion}"
                           HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:PortadaSeccion">
@@ -404,6 +413,10 @@
             </ContentControl.ContentTemplate>
           </ContentControl>
 
+          <ContentControl Content="{Binding PantallaInicio}" IsVisible="{Binding MostrarDashboardInicio}"
+                          IsEnabled="{Binding ContenidoHabilitado}"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+
           <ContentControl x:Name="ContenidoPantalla"
                           Content="{Binding PantallaActiva}"
                           IsVisible="{Binding MostrarPantallaActiva}"
@@ -438,5 +451,20 @@
         </Grid>
       </Grid>
     </Grid>
+      <Border ZIndex="1400" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="12"
+              Background="{DynamicResource ColorSuperficie}"
+              BorderBrush="{DynamicResource ColorBorde}" BorderThickness="1"
+              CornerRadius="8" Padding="14"
+              AutomationProperties.LiveSetting="Polite"
+              IsVisible="{Binding MostrarAvisoInactividad}">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <material:MaterialIcon Kind="ClockAlertOutline" Width="18" Height="18" VerticalAlignment="Center" />
+          <TextBlock Text="Su sesión se bloqueará en" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding TiempoParaBloqueo}" VerticalAlignment="Center" FontWeight="SemiBold" />
+          <Button Classes="boton-primario" Content="Continuar trabajando" Command="{Binding ContinuarTrabajandoCommand}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+    <dialogos:CapaBloqueoSesion x:Name="CapaSesion" ZIndex="2000" />
   </Grid>
 </Window>

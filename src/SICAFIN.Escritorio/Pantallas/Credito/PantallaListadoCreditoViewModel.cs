@@ -87,7 +87,6 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
     private readonly DebouncerConsulta _debounceBusqueda = new(canal.Reloj);
     private int _consulta;
     private CancellationTokenSource? _consultaCts;
-    private string? _ultimaBusquedaSolicitada;
     public string Titulo => "Listado de créditos";
     public string Modulo => "Créditos";
     public IReadOnlyList<string> Permisos { get; } =
@@ -146,16 +145,16 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
     }
 
     partial void OnEstadoSeleccionadoChanged(EstadoListadoCredito? value) => InvalidarResultados();
-    partial void OnBusquedaChanged(string value)
+    partial void OnBusquedaChanged(string oldValue, string newValue)
     {
-        InvalidarResultados();
-        _debounceBusqueda.Programar(ConsultarPorDebounceAsync);
-    }
+        if (string.Equals(oldValue.Trim(), newValue.Trim(), StringComparison.Ordinal))
+        {
+            return;
+        }
 
-    private Task ConsultarPorDebounceAsync() =>
-        string.Equals(Busqueda.Trim(), _ultimaBusquedaSolicitada, StringComparison.Ordinal)
-            ? Task.CompletedTask
-            : BuscarAsync();
+        InvalidarResultados();
+        _debounceBusqueda.Programar(BuscarAsync);
+    }
 
     protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) => ConsultarAsync(1, ct);
     protected override void AlCambiarUsuario()
@@ -165,13 +164,12 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
         Busqueda = string.Empty;
         TipoSeleccionado = 0;
         EstadoSeleccionado = EstadoListadoCredito.Creditos[0];
-        _ultimaBusquedaSolicitada = null;
         _debounceBusqueda.Cancelar();
     }
 
     protected override void AlLiberar()
     {
-        _debounceBusqueda.Cancelar();
+        _debounceBusqueda.Dispose();
         CancelarConsulta();
     }
 
@@ -289,7 +287,6 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
 
         _debounceBusqueda.Cancelar();
         CancelarConsulta();
-        _ultimaBusquedaSolicitada = Busqueda.Trim();
         using var origen = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _consultaCts = origen;
         ct = origen.Token;

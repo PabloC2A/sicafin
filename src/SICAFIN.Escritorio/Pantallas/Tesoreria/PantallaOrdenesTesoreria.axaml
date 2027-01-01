@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:controles="using:SICAFIN.Escritorio.Controles"
@@ -47,7 +47,13 @@
                     <prim:TextoResumenLinea Text="{Binding ResumenProveedorPago}" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Nombre del beneficiario *" Texto="{Binding BeneficiarioNombre}" />
-                  <form:CampoTexto Etiqueta="Código cuenta contable (opcional)" Texto="{Binding CodigoCuentaPago}" />
+                  <StackPanel Spacing="4">
+                        <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
+                        <form:SelectorBuscable Elementos="{Binding CuentasDisponibles}"
+                                               ElementoSeleccionado="{Binding CuentaPagoSeleccionada, Mode=TwoWay}"
+                                               MarcadorPosicion="Seleccione o busque una cuenta"
+                                               AutomationProperties.Name="Cuenta contable de pago" />
+                      </StackPanel>
                   </diseno:GrillaCamposAdaptativa>
                       <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
                       <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -102,7 +108,13 @@
                     <prim:TextoResumenLinea Text="{Binding ResumenSocioIngreso}" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Nombre de quien entrega *" Texto="{Binding QuienEntregaNombre}" />
-                  <form:CampoTexto Etiqueta="Código cuenta contable (opcional)" Texto="{Binding CodigoCuentaIngreso}" />
+                  <StackPanel Spacing="4">
+                        <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
+                        <form:SelectorBuscable Elementos="{Binding CuentasDisponibles}"
+                                               ElementoSeleccionado="{Binding CuentaIngresoSeleccionada, Mode=TwoWay}"
+                                               MarcadorPosicion="Seleccione o busque una cuenta"
+                                               AutomationProperties.Name="Cuenta contable de ingreso" />
+                      </StackPanel>
                   </diseno:GrillaCamposAdaptativa>
                       <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
                       <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
