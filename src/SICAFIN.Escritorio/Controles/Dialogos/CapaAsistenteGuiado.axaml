@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Escritorio"
+             xmlns:sys="using:System"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Controles.Dialogos.CapaAsistenteGuiado"
+             x:DataType="vm:MainWindowViewModel"
+             KeyboardNavigation.TabNavigation="Cycle"
+             AutomationProperties.Name="Asistente guiado"
+             Focusable="True">
+  <UserControl.Styles>
+    <Style Selector="Border.velo-asistente">
+      <Setter Property="Background" Value="{DynamicResource ColorVeloModal}" />
+    </Style>
+    <Style Selector="TabStripItem">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    </Style>
+    <Style Selector="TabStripItem /template/ ContentPresenter">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.celda-guia">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+  </UserControl.Styles>
+  <Canvas x:Name="LienzoAsistente" Background="Transparent" ClipToBounds="True">
+    <!-- Four disjoint rectangles leave the real control completely undimmed. -->
+    <Border x:Name="VeloSuperior" Classes="velo-asistente" IsHitTestVisible="False" />
+    <Border x:Name="VeloInferior" Classes="velo-asistente" IsHitTestVisible="False" />
+    <Border x:Name="VeloIzquierdo" Classes="velo-asistente" IsHitTestVisible="False" />
+    <Border x:Name="VeloDerecho" Classes="velo-asistente" IsHitTestVisible="False" />
+
+    <Border x:Name="HaloObjetivo" BorderBrush="{DynamicResource ColorSuperficie}"
+            BorderThickness="1.5" CornerRadius="9.5" IsHitTestVisible="False" IsVisible="False" />
+    <Border x:Name="MarcoObjetivo" BorderBrush="{DynamicResource ColorBordeFoco}"
+            BorderThickness="2.5" CornerRadius="8" IsHitTestVisible="False" IsVisible="False" />
+
+    <Border x:Name="TarjetaExplicacion" Width="400" MaxWidth="820" CornerRadius="12"
+            Background="{DynamicResource ColorSuperficie}" BorderBrush="{DynamicResource ColorBorde}"
+            BorderThickness="1" Padding="20" BoxShadow="{DynamicResource SombraTarjeta}" ClipToBounds="True">
+      <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="ASISTENTE GUIADO" FontSize="11" FontWeight="SemiBold"
+                       Foreground="{DynamicResource ColorTextoSecundario}" IsVisible="{Binding MostrarGuiaAyuda}" />
+            <TextBlock Text="{Binding TituloAyuda}" FontSize="22" FontWeight="SemiBold"
+                       Foreground="{DynamicResource ColorTextoPrimario}" TextWrapping="Wrap"
+                       AutomationProperties.HeadingLevel="2" />
+            <TextBlock Text="Consulte la pantalla actual o elija una guía por módulo."
+                       Foreground="{DynamicResource ColorTextoSecundario}" TextWrapping="Wrap"
+                       IsVisible="{Binding MostrarListaAyuda}" />
+          </StackPanel>
+          <Button x:Name="CerrarAsistente" Grid.Column="1" Classes="boton-secundario"
+                  Width="36" Height="36" Padding="0" VerticalAlignment="Top"
+                  Command="{Binding CerrarAyudaCommand}"
+                  AutomationProperties.Name="Cerrar asistente" ToolTip.Tip="Cerrar (Esc)">
+            <material:MaterialIcon Kind="Close" Width="18" Height="18" />
+          </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="16" Margin="0,0,4,0">
+            <StackPanel Spacing="16" IsVisible="{Binding MostrarListaAyuda}">
+              <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoColapso="560" AnchoMinimoColumna="220" ColumnSpacing="8" RowSpacing="8">
+                <Button Classes="boton-primario"
+                        IsVisible="{Binding ComandoGuiaPagina, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Command="{Binding AbrirGuiaPantallaActivaCommand}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        VerticalAlignment="Stretch" MinHeight="48">
+                  <TextBlock Text="Guía de esta pantalla" TextWrapping="Wrap" TextAlignment="Center" />
+                </Button>
+                <Button Classes="boton-secundario" Command="{Binding AbrirRecorridoAsistenteCommand}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        VerticalAlignment="Stretch" MinHeight="48">
+                  <TextBlock Text="{Binding TextoRecorridoAsistente}" TextWrapping="Wrap" TextAlignment="Center" />
+                </Button>
+                <Button Classes="boton-secundario" Command="{Binding AbrirCajaAsistenteCommand}"
+                        IsVisible="{Binding PuedeAbrirCajaAsistente}" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" VerticalAlignment="Stretch" MinHeight="48">
+                  <TextBlock Text="Preparar y operar una caja" TextWrapping="Wrap" TextAlignment="Center" />
+                </Button>
+              </diseno:GrillaCamposAdaptativa>
+              <Border Background="{DynamicResource ColorSuperficieAtenuada}" CornerRadius="8" Padding="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
+                  <StackPanel Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="Progreso de las guías" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ColorTextoPrimario}" />
+                    <ProgressBar Minimum="0" Maximum="100" Height="6" Value="{Binding ProgresoGlobalAsistente}"
+                                 AutomationProperties.Name="Progreso global de las guías" />
+                    <TextBlock Text="El avance se guarda por usuario en este equipo."
+                               Foreground="{DynamicResource ColorTextoSecundario}" TextWrapping="Wrap" FontSize="12" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding SugerenciasAsistente, Mode=TwoWay}"
+                                AutomationProperties.Name="Sugerencias de pantalla">
+                    <ToggleSwitch.OnContent>
+                      <TextBlock Text="Sugerencias de pantalla" TextWrapping="Wrap" />
+                    </ToggleSwitch.OnContent>
+                    <ToggleSwitch.OffContent>
+                      <TextBlock Text="Sugerencias de pantalla" TextWrapping="Wrap" />
+                    </ToggleSwitch.OffContent>
+                  </ToggleSwitch>
+                </Grid>
+              </Border>
+              <StackPanel Spacing="8">
+                <TextBlock Text="Guías por módulo" FontSize="16" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ColorTextoPrimario}" AutomationProperties.HeadingLevel="3" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <TabStrip ItemsSource="{Binding ModulosAsistente}" SelectedItem="{Binding ModuloAsistente, Mode=TwoWay}"
+                            AutomationProperties.Name="Módulos de ayuda">
+                    <TabStrip.ItemTemplate>
+                      <DataTemplate x:DataType="sys:String">
+                        <TextBlock Text="{Binding}" Foreground="{DynamicResource ColorTextoPrimario}" FontSize="16" FontWeight="Medium" />
+                      </DataTemplate>
+                    </TabStrip.ItemTemplate>
+                  </TabStrip>
+                </ScrollViewer>
+                <ItemsControl ItemsSource="{Binding GruposAsistente}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="2" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TarjetaGuiaAsistente">
+                      <Border Classes="celda-guia">
+                        <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+                          <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                     Foreground="{DynamicResource ColorTextoPrimario}" />
+                          <TextBlock Grid.Row="1" Text="{Binding Descripcion}" TextWrapping="Wrap"
+                                     Foreground="{DynamicResource ColorTextoSecundario}" />
+                          <StackPanel Grid.Row="2" Spacing="4">
+                            <TextBlock Text="{Binding Progreso}" FontSize="12"
+                                       Foreground="{DynamicResource ColorTextoSecundario}" TextWrapping="Wrap" />
+                            <ProgressBar Minimum="0" Maximum="100" Height="4" Value="{Binding Porcentaje}"
+                                         AutomationProperties.Name="{Binding Titulo}" />
+                          </StackPanel>
+                          <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <Button Classes="boton-secundario" Content="Abrir guía"
+                                    HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Titulo}"
+                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).AbrirGrupoAsistenteCommand}"
+                                    CommandParameter="{Binding Id}" />
+                            <Button Grid.Column="1" Content="Reiniciar" Classes="boton-secundario"
+                                    IsVisible="{Binding TieneAvance}" FontSize="12" ToolTip.Tip="Reiniciar el avance de esta guía"
+                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ReiniciarGrupoAsistenteCommand}"
+                                    CommandParameter="{Binding Id}" />
+                          </Grid>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="10" IsVisible="{Binding MostrarGuiaAyuda}">
+              <TextBlock Text="{Binding ProgresoAyuda}" FontSize="13" FontWeight="SemiBold"
+                         Foreground="{DynamicResource ColorBordeFoco}" AutomationProperties.LiveSetting="Polite" />
+              <TextBlock Text="{Binding TituloPasoAyuda}" FontSize="18" FontWeight="SemiBold"
+                         Foreground="{DynamicResource ColorTextoPrimario}" TextWrapping="Wrap"
+                         AutomationProperties.LiveSetting="Polite" />
+              <TextBlock Text="{Binding DetallePasoAyuda}" Foreground="{DynamicResource ColorTextoPrimario}"
+                         TextWrapping="Wrap" LineHeight="21" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding MostrarGuiaAyuda}">
+          <Button Content="Atrás" Classes="boton-secundario" HorizontalAlignment="Left"
+                  IsEnabled="{Binding AyudaPuedeRetroceder}" Command="{Binding RetrocederPasoAyudaCommand}" />
+          <Button Grid.Column="1" x:Name="AvanzarAsistente" Classes="boton-primario" Content="Siguiente →"
+                  IsVisible="{Binding AyudaPuedeAvanzar}" Command="{Binding AvanzarPasoAyudaCommand}" />
+          <Button Grid.Column="2" x:Name="FinalizarAsistente" Classes="boton-primario" Content="Finalizar"
+                  IsVisible="{Binding !AyudaPuedeAvanzar}" Command="{Binding FinalizarGuiaAsistenteCommand}" />
+        </Grid>
+      </Grid>
+    </Border>
+    <Polygon x:Name="FlechaAsistente" Fill="{DynamicResource ColorSuperficie}"
+             IsHitTestVisible="False" IsVisible="False" />
+  </Canvas>
+</UserControl>

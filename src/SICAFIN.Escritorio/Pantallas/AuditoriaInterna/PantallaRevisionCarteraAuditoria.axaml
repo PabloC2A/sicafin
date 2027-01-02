@@ -29,7 +29,7 @@
                    TextWrapping="Wrap" />
       </Border>
       <TabControl>
-        <TabItem Header="Muestreo y dictamen">
+        <TabItem AutomationProperties.Name="Muestreo y dictamen" Header="Muestreo y dictamen">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -45,7 +45,7 @@
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Tamaño de muestra (opcional)" Texto="{Binding TamanoMuestraTexto}" />
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Seleccionar muestra"
+                <Button x:Name="GuiaSeleccionarMuestraCartera" HorizontalAlignment="Right" Classes="boton-secundario" Content="Seleccionar muestra"
                         Command="{Binding SeleccionarMuestraCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenMuestra}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenMuestra, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -85,14 +85,14 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <tablas:PaginacionControl DataContext="{Binding PaginadorEvaluaciones}" />
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar revisión"
+                <Button x:Name="GuiaRegistrarRevisionCartera" HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar revisión"
                         Command="{Binding SolicitarRevisionCommand}" />
               </StackPanel>
             </Border>
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Consultar revisión">
+        <TabItem x:Name="GuiaPestanaConsultarRevisionCartera" Header="Consultar revisión">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">

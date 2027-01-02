@@ -68,7 +68,7 @@
       <Border Classes="tarjeta" IsVisible="{Binding Catalogos.Count}">
         <StackPanel Spacing="12">
           <TextBlock Text="Catálogos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-          <tablas:TablaEstandar AnchoMinimoContenido="700">
+          <tablas:TablaEstandar x:Name="TablaCatalogosExternos" AnchoMinimoContenido="700">
             <tablas:TablaEstandar.Encabezado>
               <Grid ColumnDefinitions="1.4*,1.4*,95,105,130" ColumnSpacing="12">
                 <TextBlock Text="CATÁLOGO" Classes="encabezado-lista-entidad" />

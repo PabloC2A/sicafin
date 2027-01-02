@@ -36,7 +36,7 @@ public sealed class InactividadSesionPruebas
         Dispatcher.UIThread.RunJobs();
         Assert.True(vm.SesionBloqueada);
         vm.AbrirBusquedaGlobalCommand.Execute(true);
-        vm.AbrirBusquedaAyudaCommand.Execute(true);
+        vm.AbrirAsistenteCommand.Execute(null);
         Assert.False(vm.MostrarBusquedaGlobal);
         Assert.False(vm.MostrarAyudaEscritorio);
         await Task.CompletedTask;
@@ -101,7 +101,7 @@ public sealed class InactividadSesionPruebas
             ventana.Show();
             Dispatcher.UIThread.RunJobs();
             vm.IniciarControlInactividad();
-            vm.AbrirBusquedaAyudaCommand.Execute(true);
+            vm.AbrirAsistenteCommand.Execute(null);
             vm.MostrarNotificacion(TipoNotificacion.Error, "Dato financiero");
             Assert.True(vm.MostrarAyudaEscritorio);
             Assert.True(vm.HayNotificacionAbierta);

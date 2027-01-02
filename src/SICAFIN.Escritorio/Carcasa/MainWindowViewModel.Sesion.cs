@@ -109,6 +109,7 @@ public sealed partial class MainWindowViewModel
             ReintentarConexionCommand.Cancel();
         }
 
+        CerrarAyuda();
         var generacion = Volatile.Read(ref _generacionInactividad);
 
         if (_canal is not null)
@@ -182,11 +183,13 @@ public sealed partial class MainWindowViewModel
 
         EjecutarEnHiloUi(() =>
         {
+            CambiarUsuarioAsistente(contexto);
             _contextoBusquedaGlobal = contexto;
             EstaAutenticado = true;
             UsuarioAutenticado = contexto.NombreUsuario;
             MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
             Pantallas = pantallasAutorizadas;
+            ActualizarMenuAsistente();
             PantallaActiva = pantallasAutorizadas.FirstOrDefault(p => p is not PantallaBajaSocioViewModel);
             foreach (var pantalla in _pantallasDeCaptura)
             {

@@ -19,7 +19,7 @@
                                ComandoRecargar="{Binding ConsultarPoliticasCommand}"
                                EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-primario" Content="Nueva política / regla"
+          <Button x:Name="BotonNuevaPoliticaRiesgo" Classes="boton-primario" Content="Nueva política / regla"
                   ToolTip.Tip="Registrar banda de calificación, política de provisión o regla de cumplimiento"
                   Command="{Binding AbrirFijarPoliticaCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
@@ -70,10 +70,10 @@
       </Border>
       <Border Classes="tarjeta">
         <TabControl x:Name="PestanasPoliticas">
-          <TabItem Header="Bandas de calificación">
+          <TabItem Header="Bandas de calificación" AutomationProperties.Name="Bandas de calificación">
             <StackPanel Spacing="12" Margin="0,12,0,0">
               <TextBlock Text="Bandas de calificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-              <reg:TablaRegulacion Columnas="110,130,1*,150,120" ColumnaNumerica="3" AnchoMinimo="760" DataContext="{Binding TablaBandas}" />
+              <reg:TablaRegulacion x:Name="TablaBandasCalificacion" Columnas="110,130,1*,150,120" ColumnaNumerica="3" AnchoMinimo="760" DataContext="{Binding TablaBandas}" />
             </StackPanel>
           </TabItem>
           <TabItem Header="Políticas de provisión">

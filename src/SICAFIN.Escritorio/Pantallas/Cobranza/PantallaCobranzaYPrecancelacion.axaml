@@ -36,7 +36,7 @@
         <SelectableTextBlock Text="{Binding ResumenDiferimiento}" TextWrapping="Wrap" />
       </Border>
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Mora y cobranza" IsVisible="{Binding PuedeVerCobranza}">
+        <TabItem Header="Mora y cobranza" AutomationProperties.Name="Mora y cobranza" IsVisible="{Binding PuedeVerCobranza}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoColapso="700" ColumnSpacing="12" RowSpacing="12">
               <tarjetas:TarjetaKpi Etiqueta="Créditos en mora" Valor="{Binding TotalCreditosEnMora}"
@@ -50,7 +50,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cartera en mora" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsEnabled="{Binding PuedeConsultarMora}">
+                <Grid x:Name="GuiaFiltroMora" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsEnabled="{Binding PuedeConsultarMora}">
                   <TextBox Text="{Binding BusquedaMora, Mode=TwoWay}" PlaceholderText="Operación, nombre o número de socio"
                            AutomationProperties.Name="Buscar créditos en mora por operación o socio">
                     <TextBox.KeyBindings>
@@ -73,7 +73,7 @@
                     <Button Content="Reintentar" Command="{Binding ConsultarMoraCommand}" />
                   </ui:FAInfoBar.ActionButton>
                 </ui:FAInfoBar>
-                <tablas:TablaEstandar AnchoMinimoContenido="960" IsVisible="{Binding !PaginadorMora.Vacio}">
+                <tablas:TablaEstandar x:Name="GuiaTablaCarteraMora" AnchoMinimoContenido="960" IsVisible="{Binding !PaginadorMora.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="118,*,92,92,48,56,88,92,128" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="OPERACIÓN" Classes="encabezado-lista-entidad" />
@@ -148,7 +148,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Precancelación" IsVisible="{Binding PuedeVerPrecancelacion}">
+        <TabItem Header="Precancelación" AutomationProperties.Name="Precancelación" IsVisible="{Binding PuedeVerPrecancelacion}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -169,7 +169,7 @@
                   <form:CampoTexto Etiqueta="Monto abono a capital (USD, si es parcial)" Texto="{Binding MontoAbonoCapitalTexto}" Marcador="0.00" IsEnabled="{Binding !PrecancelacionTotal}" />
                   <CheckBox VerticalAlignment="Bottom" Content="Precancelación total del saldo pendiente" IsChecked="{Binding PrecancelacionTotal}" />
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Simular precancelación"
+                <Button x:Name="GuiaSimularPrecancelacion" HorizontalAlignment="Right" Classes="boton-secundario" Content="Simular precancelación"
                         Command="{Binding SimularPrecancelacionCommand}" />
               </StackPanel>
             </Border>
@@ -233,7 +233,7 @@
                     <form:CampoTexto Etiqueta="Destino de fondos (licitud)" Texto="{Binding DestinoFondosLicitud}" />
                   </diseno:GrillaCamposAdaptativa>
                 </Expander>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Confirmar precancelación"
+                <Button x:Name="GuiaConfirmarPrecancelacion" HorizontalAlignment="Right" Classes="boton-primario" Content="Confirmar precancelación"
                         Command="{Binding PrecancelarCreditoCommand}"
                         IsEnabled="{Binding TieneSimulacionVigente}" />
                 <Border Classes="resumen-operacion"

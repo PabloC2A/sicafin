@@ -28,13 +28,13 @@
                          AutomationProperties.Name="Procesando bloqueos de cuenta" AutomationProperties.LiveSetting="Polite"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
       <StackPanel Spacing="16">
-        <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCuenta, Mode=TwoWay}"
+        <diseno:BarraFiltros x:Name="GuiaFiltroCuentaBloqueos" TextoBusqueda="{Binding BusquedaCuenta, Mode=TwoWay}"
                              MarcadorBusqueda="Número o código de cuenta de ahorro"
                              ComandoBuscar="{Binding BuscarBloqueosCommand}"
                              ComandoLimpiar="{Binding LimpiarBloqueosCommand}" />
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Bloqueos consultados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock x:Name="GuiaEncabezadoBloqueosConsultados" Text="Bloqueos consultados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <prim:TextoResumenLinea Text="{Binding ResumenCuenta}"
                     IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <tablas:TablaEstandar AnchoMinimoContenido="860" IsVisible="{Binding !PaginadorBloqueos.Vacio}">

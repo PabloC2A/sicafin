@@ -57,7 +57,7 @@
           <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaEstadoEnvioRos" Text="Estado de envío" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding FiltrosEnvio}" SelectedItem="{Binding FiltroEnvio}" HorizontalAlignment="Stretch"
+              <ComboBox x:Name="GuiaEstadoEnvioRos" ItemsSource="{Binding FiltrosEnvio}" SelectedItem="{Binding FiltroEnvio}" HorizontalAlignment="Stretch"
                         AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoEnvioRos}" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>

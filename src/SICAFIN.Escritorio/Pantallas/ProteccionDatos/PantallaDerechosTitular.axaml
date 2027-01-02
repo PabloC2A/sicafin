@@ -85,7 +85,7 @@
           <TextBlock Text="Solicitudes LOPDP registradas"
                      Classes="encabezado-tarjeta"
                      AutomationProperties.HeadingLevel="2" />
-          <tablas:TablaEstandar AnchoMinimoContenido="820"
+          <tablas:TablaEstandar x:Name="GuiaTablaSolicitudesTitular" AnchoMinimoContenido="820"
                                 IsVisible="{Binding !TablaSolicitudes.Paginador.Vacio}">
             <tablas:TablaEstandar.Encabezado>
               <Grid ColumnDefinitions="1.1*,1.5*,1.2*,0.9*,0.9*,96" ColumnSpacing="12">

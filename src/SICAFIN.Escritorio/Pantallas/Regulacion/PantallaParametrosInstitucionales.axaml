@@ -18,7 +18,7 @@
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          AutomationProperties.Name="Consultando parámetros institucionales"
                          AutomationProperties.LiveSetting="Polite" />
-      <diseno:BarraFiltros Modo="Explicito"
+      <diseno:BarraFiltros x:Name="FiltrosParametrosInstitucionales" Modo="Explicito"
                            TextoBusqueda="{Binding InstFiltroCodigo, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar por código de parámetro…"
                            ComandoBuscar="{Binding ConsultarParametrosInstitucionalesCommand}"
@@ -28,7 +28,7 @@
           <TextBlock Text="Parámetros institucionales versionados"
                      Classes="encabezado-tarjeta"
                      AutomationProperties.HeadingLevel="2" />
-          <reg:TablaRegulacion Columnas="1.4*,140,145,120,120"
+          <reg:TablaRegulacion x:Name="TablaParametrosInstitucionalesVersionados" Columnas="1.4*,140,145,120,120"
                                ColumnaNumerica="1"
                                AnchoMinimo="700"
                                DataContext="{Binding TablaParametrosInstitucionales}" />

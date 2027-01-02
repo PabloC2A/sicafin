@@ -74,7 +74,8 @@
                                        AutomationProperties.Name="Cuenta contable (opcional)" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Right"
+            <Button x:Name="BotonConsultarEjecucion"
+                    HorizontalAlignment="Right"
                     Classes="boton-primario"
                     Content="Consultar ejecución"
                     Command="{Binding ConsultarEjecucionPresupuestoCommand}" />
@@ -118,7 +119,7 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Partidas de ejecución" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <TextBlock x:Name="EncabezadoPartidasEjecucion" Text="Partidas de ejecución" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <tablas:TablaEstandar x:Name="TablaEjecucionPresupuesto"
                                   AnchoMinimoContenido="880"
                                   IsVisible="{Binding !PaginadorEjecucion.Vacio}">

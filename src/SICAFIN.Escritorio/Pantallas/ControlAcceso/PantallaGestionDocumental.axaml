@@ -19,7 +19,7 @@
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario" Content="Registrar versión firmada"
                     Command="{Binding AbrirModalVersionFirmadaCommand}" IsEnabled="{Binding PuedeEscribir}" />
-            <Button Classes="boton-primario" Content="Registrar documento"
+            <Button x:Name="AbrirRegistroDocumento" Classes="boton-primario" Content="Registrar documento"
                     Command="{Binding AbrirModalRegistrarDocumentoCommand}" IsEnabled="{Binding PuedeEscribir}" />
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
@@ -63,14 +63,14 @@
                   <TextBlock Text="{Binding ResumenSocioExpediente}" TextWrapping="Wrap" />
                 </Border>
                 <Button HorizontalAlignment="Right" Classes="boton-secundario"
-                        Content="Consultar expediente" Command="{Binding ListarExpedienteCommand}" />
+                        x:Name="ConsultarExpedienteDocumental" Content="Consultar expediente" Command="{Binding ListarExpedienteCommand}" />
                 <tablas:TablaTexto DataContext="{Binding TablaDocumentos}" />
               </StackPanel>
             </Border>
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Políticas institucionales versionadas">
+        <TabItem Header="Políticas institucionales versionadas" AutomationProperties.Name="Políticas institucionales versionadas">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -118,7 +118,7 @@
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
                   <Button Classes="boton-secundario" Content="Registrar nueva versión"
                           Command="{Binding RegistrarVersionPoliticaCommand}" />
-                  <Button Classes="boton-primario" Content="Registrar nueva política"
+                  <Button x:Name="RegistrarNuevaPolitica" Classes="boton-primario" Content="Registrar nueva política"
                           Command="{Binding RegistrarPoliticaInstitucionalCommand}" />
                 </WrapPanel>
               </StackPanel>

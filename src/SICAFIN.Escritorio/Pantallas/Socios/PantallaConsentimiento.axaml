@@ -49,7 +49,7 @@
               <TextBlock Text="Adjunte el archivo firmado al otorgar el consentimiento. Para revocar, el respaldo es opcional."
                          TextWrapping="Wrap" Classes="texto-secundario" />
               <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
-                <Button Classes="boton-secundario" Content="Elegir archivo" Command="{Binding ElegirArchivoCommand}" />
+                <Button x:Name="GuiaAccionElegirRespaldoConsentimiento" Classes="boton-secundario" Content="Elegir archivo" Command="{Binding ElegirArchivoCommand}" />
                 <Button Classes="boton-secundario" Content="Quitar archivo" Command="{Binding QuitarArchivoCommand}"
                         IsVisible="{Binding NombreArchivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </WrapPanel>

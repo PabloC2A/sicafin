@@ -22,12 +22,12 @@
       <ui:FAProgressRing IsActive="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud de crédito" AutomationProperties.LiveSetting="Polite"
                          Width="24" Height="24" IsVisible="{Binding Ocupado}" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Recibir solicitud" IsVisible="{Binding PuedeRecibirSolicitud}">
+        <TabItem AutomationProperties.Name="Recibir solicitud" Header="Recibir solicitud" IsVisible="{Binding PuedeRecibirSolicitud}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
                 <TextBlock Text="1. Socio solicitante *" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocio}" />
+                <controles:BuscadorSocioPredictivo x:Name="GuiaBuscadorSocioSolicitante" Modelo="{Binding BuscadorSocio}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding SocioEncontrado, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
@@ -50,7 +50,7 @@
               <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                   <TextBlock Text="2. Línea de crédito, monto y plazo *" Classes="encabezado-tarjeta" VerticalAlignment="Center"  AutomationProperties.HeadingLevel="2"/>
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Cargar productos vigentes"
+                  <Button x:Name="GuiaCargarProductosCredito" Grid.Column="1" Classes="boton-secundario" Content="Cargar productos vigentes"
                           Command="{Binding CargarProductosCatalogoCommand}" />
                 </Grid>
                 <StackPanel Spacing="6" IsVisible="{Binding ProductosDisponibles.Count}">
@@ -139,7 +139,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Expediente documental" IsVisible="{Binding PuedeCompletarExpediente}">
+        <TabItem AutomationProperties.Name="Expediente documental" Header="Expediente documental" IsVisible="{Binding PuedeCompletarExpediente}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <diseno:BarraFiltros TextoBusqueda="{Binding SolicitudExpedienteId, Mode=TwoWay}"
                                  MarcadorBusqueda="Código de la solicitud de crédito"
@@ -262,14 +262,14 @@
                                      AutomationProperties.LiveSetting="Polite" />
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button Classes="boton-secundario" Content="Elegir documento" Command="{Binding ElegirDocumentoExpedienteCommand}" />
-                  <Button Classes="boton-primario" Content="Adjuntar al expediente" Command="{Binding AdjuntarDocumentoCommand}" />
+                  <Button x:Name="GuiaAdjuntarExpedienteCredito" Classes="boton-primario" Content="Adjuntar al expediente" Command="{Binding AdjuntarDocumentoCommand}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Análisis 5C y desistimiento" IsVisible="{Binding PuedeAnalizarCapacidad}">
+        <TabItem x:Name="GuiaPestanaAnalisisCredito" Header="Análisis 5C y desistimiento" IsVisible="{Binding PuedeAnalizarCapacidad}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">

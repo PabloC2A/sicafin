@@ -26,13 +26,13 @@
       <Border Classes="tarjeta">
         <StackPanel Spacing="10">
           <TextBlock Text="Socio de operación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <socios:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocio}" />
+          <socios:BuscadorSocioPredictivo x:Name="GuiaFiltroSocioRecaudacion" Modelo="{Binding BuscadorSocio}" />
           <prim:TextoResumenLinea Text="{Binding ResumenSocioSeleccionado}" />
         </StackPanel>
       </Border>
 
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Recaudación compuesta">
+        <TabItem x:Name="GuiaPestanaRecaudacionCompuesta" Header="Recaudación compuesta">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -86,7 +86,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Aportaciones patrimoniales">
+        <TabItem x:Name="GuiaPestanaAportacionesPatrimoniales" Header="Aportaciones patrimoniales">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -179,7 +179,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Fondos institucionales">
+        <TabItem x:Name="GuiaPestanaFondosInstitucionales" Header="Fondos institucionales">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">

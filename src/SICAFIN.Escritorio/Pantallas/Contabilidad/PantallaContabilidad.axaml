@@ -20,9 +20,9 @@
                   AutomationProperties.Name="Secciones de cuentas contables"
                   IsEnabled="{Binding !Ocupado}"
                   SelectedIndex="{Binding IndiceSeccion, Mode=TwoWay}">
-        <TabItem Header="Plan de cuentas">
+        <TabItem Header="Plan de cuentas" AutomationProperties.Name="Plan de cuentas">
           <StackPanel Spacing="16" Margin="0,12,0,0">
-            <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+            <diseno:BarraFiltros x:Name="FiltrosPlanCuentas" Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                                  TextoBusqueda="{Binding BusquedaPlanCuentas, Mode=TwoWay}"
                                  MarcadorBusqueda="Buscar cuenta por código o nombre…"
                                  ComandoBuscar="{Binding BuscarPlanCuentasCommand}"
@@ -110,9 +110,9 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Matriz contable">
+        <TabItem Header="Matriz contable" AutomationProperties.Name="Matriz contable">
           <StackPanel Spacing="16" Margin="0,12,0,0">
-            <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+            <diseno:BarraFiltros x:Name="FiltrosMatrizContable" Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                                  TextoBusqueda="{Binding BusquedaMatrizContable, Mode=TwoWay}"
                                  MarcadorBusqueda="Buscar por tipo, cuenta o componente…"
                                  ComandoBuscar="{Binding BuscarMatrizContableCommand}"
@@ -198,7 +198,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Conceptos de nómina">
+        <TabItem Header="Conceptos de nómina" AutomationProperties.Name="Conceptos de nómina">
           <StackPanel Spacing="16" Margin="0,12,0,0">
             <Border x:Name="FormularioNomina" Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="16">
@@ -315,7 +315,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Importar plan de cuentas">
+        <TabItem Header="Importar plan de cuentas" AutomationProperties.Name="Importar plan de cuentas">
           <Border x:Name="FormularioImportacion" Classes="tarjeta" Margin="0,12,0,0" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
               <TextBlock Text="1. Preparar el archivo CSV" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

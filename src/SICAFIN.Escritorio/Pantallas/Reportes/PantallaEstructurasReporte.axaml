@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
@@ -22,7 +22,7 @@
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana, Mode=TwoWay}">
-        <TabItem Header="Catálogo de estructuras" IsVisible="{Binding PuedeListar}">
+        <TabItem Header="Catálogo de estructuras" AutomationProperties.Name="Catálogo de estructuras" IsVisible="{Binding PuedeListar}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="superficie-tabla" Padding="16,12">
               <diseno:GrillaCamposAdaptativa AnchoColapso="900" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
@@ -268,7 +268,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Preparar y enviar" IsVisible="{Binding PuedePrepararYEnviar}">
+        <TabItem Header="Preparar y enviar" AutomationProperties.Name="Preparar y enviar" IsVisible="{Binding PuedePrepararYEnviar}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="8">
@@ -346,7 +346,7 @@
                   </tablas:TablaEstandar.Filas>
                 </tablas:TablaEstandar>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
-                  <Button Classes="boton-primario" Content="Preparar estructura" Command="{Binding PrepararEstructuraCommand}" />
+                  <Button x:Name="GuiaPrepararEstructuraReporte" Classes="boton-primario" Content="Preparar estructura" Command="{Binding PrepararEstructuraCommand}" />
                   <Button Classes="boton-secundario" Content="Guardar archivo generado"
                           Command="{Binding GuardarArchivoEstructuraCommand}" IsVisible="{Binding TieneArchivoGenerado}" />
                 </WrapPanel>
@@ -388,7 +388,7 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="3. Registrar el envío y su acuse" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock x:Name="GuiaEnvioManualYAcuse" Text="3. Registrar el envío y su acuse" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <TextBlock Text="Registre aquí el envío y el acuse después de remitir el archivo por el canal correspondiente." TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">

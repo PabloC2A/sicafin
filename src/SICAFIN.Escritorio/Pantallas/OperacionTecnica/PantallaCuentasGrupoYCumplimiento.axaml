@@ -31,7 +31,7 @@
             </StackPanel>
             <TextBlock Grid.Row="1" Classes="texto-secundario" TextWrapping="Wrap"
                        Text="Evalúa las cuentas de ahorro sin movimiento hasta una fecha de corte y aplica el estado correspondiente." />
-            <Button Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Marcar inactivas"
+            <Button x:Name="BotonMarcarCuentasInactivas" Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Marcar inactivas"
                     Command="{Binding AbrirCuentasInactivasCommand}" />
           </Grid>
         </Border>
@@ -57,7 +57,7 @@
             </StackPanel>
             <TextBlock Grid.Row="1" Classes="texto-secundario" TextWrapping="Wrap"
                        Text="Ejecuta las reglas automáticas vigentes para el momento seleccionado y genera alertas ante incumplimientos." />
-            <Button Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Evaluar reglas"
+            <Button x:Name="BotonEvaluarReglasCumplimiento" Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Evaluar reglas"
                     Command="{Binding AbrirEvaluarReglasCommand}" />
           </Grid>
         </Border>
@@ -66,7 +66,7 @@
       <Border Classes="tarjeta" IsVisible="{Binding TablaEvaluaciones.Paginador.HayResultados}">
         <StackPanel Spacing="12">
           <TextBlock Text="Última evaluación de reglas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <tablas:TablaTexto DataContext="{Binding TablaEvaluaciones}" />
+          <tablas:TablaTexto x:Name="TablaEvaluacionesCumplimiento" DataContext="{Binding TablaEvaluaciones}" />
         </StackPanel>
       </Border>
 

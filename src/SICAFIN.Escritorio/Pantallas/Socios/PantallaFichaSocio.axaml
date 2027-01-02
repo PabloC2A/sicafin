@@ -19,7 +19,7 @@
           </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <socios:BuscadorSocioPredictivo Modelo="{Binding Buscador}" IsEnabled="{Binding PuedeBuscarPersona}" />
+      <socios:BuscadorSocioPredictivo x:Name="GuiaFiltroFichaSocio" Modelo="{Binding Buscador}" IsEnabled="{Binding PuedeBuscarPersona}" />
       <ui:FAProgressRing AutomationProperties.Name="Cargando ficha del socio" AutomationProperties.LiveSetting="Polite"
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                            Width="28" Height="28" HorizontalAlignment="Left" />
@@ -277,7 +277,7 @@
                       </StackPanel>
                     </Border>
           </TabItem>
-          <TabItem>
+          <TabItem x:Name="GuiaPestanaContactos">
             <TabItem.Header>
               <prim:EtiquetaIcono Icono="PhoneOutline" Texto="Contactos" Separacion="8" TamanoIcono="16" />
             </TabItem.Header>

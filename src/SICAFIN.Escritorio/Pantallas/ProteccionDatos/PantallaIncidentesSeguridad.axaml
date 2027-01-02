@@ -63,7 +63,7 @@
           <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaAlcanceIncidentes" Text="Alcance" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding FiltrosDatosPersonales}"
+              <ComboBox x:Name="GuiaAlcanceIncidentes" ItemsSource="{Binding FiltrosDatosPersonales}"
                         SelectedItem="{Binding FiltroTipoDatos}"
                         HorizontalAlignment="Stretch"
                         AutomationProperties.LabeledBy="{Binding #EtiquetaAlcanceIncidentes}" />
@@ -82,7 +82,7 @@
           <TextBlock Text="Incidentes registrados"
                      Classes="encabezado-tarjeta"
                      AutomationProperties.HeadingLevel="2" />
-          <tablas:TablaEstandar AnchoMinimoContenido="860"
+          <tablas:TablaEstandar x:Name="GuiaTablaIncidentes" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !TablaIncidentes.Paginador.Vacio}">
             <tablas:TablaEstandar.Encabezado>
               <Grid ColumnDefinitions="1.1*,1.3*,1.1*,0.9*,0.7*,160" ColumnSpacing="12">

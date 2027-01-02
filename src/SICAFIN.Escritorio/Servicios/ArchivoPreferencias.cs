@@ -12,7 +12,7 @@ internal static class ArchivoPreferencias
         MaxDepth = 4,
     };
 
-    public static T? Leer<T>(string ruta, int tamanoMaximoBytes = TamanoMaximoBytes)
+    public static T? Leer<T>(string ruta, int tamanoMaximoBytes = TamanoMaximoBytes, JsonSerializerOptions? opcionesJson = null)
     {
         var origen = Path.GetFullPath(ruta);
         ValidarSinVinculoSimbolico(origen);
@@ -28,10 +28,10 @@ internal static class ArchivoPreferencias
         }
 
         using var flujo = new FileStream(origen, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return JsonSerializer.Deserialize<T>(flujo, OpcionesJson);
+        return JsonSerializer.Deserialize<T>(flujo, opcionesJson ?? OpcionesJson);
     }
 
-    public static void Guardar<T>(string ruta, T preferencia)
+    public static void Guardar<T>(string ruta, T preferencia, JsonSerializerOptions? opcionesJson = null)
     {
         var destino = Path.GetFullPath(ruta);
         var directorio = Path.GetDirectoryName(destino);
@@ -48,7 +48,7 @@ internal static class ArchivoPreferencias
         {
             Directory.CreateDirectory(directorio);
             ValidarSinVinculoSimbolico(directorio);
-            File.WriteAllText(temporal, JsonSerializer.Serialize(preferencia, OpcionesJson));
+            File.WriteAllText(temporal, JsonSerializer.Serialize(preferencia, opcionesJson ?? OpcionesJson));
             File.Move(temporal, destino, overwrite: true);
         }
         finally

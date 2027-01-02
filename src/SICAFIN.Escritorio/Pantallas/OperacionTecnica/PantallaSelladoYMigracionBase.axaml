@@ -50,7 +50,7 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Consultar sellos de bitácora" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <form:CampoBusqueda Grid.Column="0"
+              <form:CampoBusqueda x:Name="FiltroFechaSellos" Grid.Column="0"
                                   TextoBusqueda="{Binding FiltroFechaSellos, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}"
                                   LongitudMaxima="10"
                                   MarcadorPosicion="Fecha (DD/MM/AAAA, vacío para todos)"
@@ -127,7 +127,7 @@
                        TextWrapping="Wrap" />
           </Border>
           <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-            <form:CampoTexto Etiqueta="Versión objetivo de esquema *" Texto="{Binding VersionObjetivoTexto}" />
+            <form:CampoTexto x:Name="VersionObjetivoMigracion" Etiqueta="Versión objetivo de esquema *" Texto="{Binding VersionObjetivoTexto}" />
             <Button VerticalAlignment="Bottom" HorizontalAlignment="Right"
                     Classes="boton-primario" Content="Actualizar versión y migrar"
                     Command="{Binding SolicitarMigracionCommand}" />

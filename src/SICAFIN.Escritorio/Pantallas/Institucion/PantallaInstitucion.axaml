@@ -56,8 +56,8 @@
                 <StackPanel Spacing="2"><TextBlock Text="Vínculo vigente" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TextoVinculoVigenteFicha}" TextWrapping="Wrap" /></StackPanel>
               </diseno:GrillaCamposAdaptativa>
               <WrapPanel>
-                <Button Content="Editar oficina" Classes="boton-secundario" Command="{Binding AbrirOficinaCommand}" IsEnabled="{Binding PuedeEditarOficina}" Margin="0,0,8,0" />
-                <Button Content="Cambiar vínculo" Classes="boton-secundario" Command="{Binding AbrirCambioVinculoCommand}" IsEnabled="{Binding PuedeCambiarVinculo}" />
+                <Button Content="Editar oficina" Classes="boton-secundario" Command="{Binding AbrirOficinaCommand}" IsEnabled="{Binding PuedeEditarOficina}" Margin="0,0,8,0" AutomationProperties.Name="Editar oficina" />
+                <Button Content="Cambiar vínculo" Classes="boton-secundario" Command="{Binding AbrirCambioVinculoCommand}" IsEnabled="{Binding PuedeCambiarVinculo}" AutomationProperties.Name="Cambiar vínculo" />
               </WrapPanel>
             </StackPanel>
           </Border>

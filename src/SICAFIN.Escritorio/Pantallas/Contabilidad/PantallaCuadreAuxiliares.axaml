@@ -57,7 +57,7 @@
             </diseno:GrillaCamposAdaptativa>
             <WrapPanel x:Name="AccionesCuadreAuxiliares" HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
               <Button Classes="boton-secundario" Content="Limpiar" Command="{Binding LimpiarCuadreCommand}" />
-              <Button Classes="boton-primario" Content="Ejecutar cuadre" Command="{Binding CuadrarAuxiliaresCommand}" />
+              <Button x:Name="BotonEjecutarCuadre" Classes="boton-primario" Content="Ejecutar cuadre" Command="{Binding CuadrarAuxiliaresCommand}" />
             </WrapPanel>
             <prim:TextoResumenLinea Text="{Binding ResumenCuadre}"
                                  IsVisible="{Binding ResumenCuadre, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

@@ -62,7 +62,7 @@
                                         ColumnSpacing="16" RowSpacing="12">
             <StackPanel Spacing="4">
               <TextBlock Text="Código externo" Classes="etiqueta-campo" />
-              <SelectableTextBlock Text="{Binding Resultado.CodigoExterno}" FontWeight="SemiBold"
+              <SelectableTextBlock x:Name="CodigoExternoResultado" Text="{Binding Resultado.CodigoExterno}" FontWeight="SemiBold"
                                    TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
             <StackPanel Spacing="4">

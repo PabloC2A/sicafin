@@ -39,7 +39,7 @@
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaFechaReferencia" Text="Fecha de referencia (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <form:CampoBusqueda Grid.Column="0"
+                <form:CampoBusqueda x:Name="FiltroFechaManualCredito" Grid.Column="0"
                                     TextoBusqueda="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}"
                                     LongitudMaxima="10"
                                     MarcadorPosicion="{Binding #EtiquetaFechaReferencia.Text}"
@@ -66,11 +66,11 @@
           </StackPanel>
         </Border>
         <TabControl>
-          <TabItem Header="Versión vigente">
+          <TabItem Header="Versión vigente" AutomationProperties.Name="Versión vigente">
             <StackPanel Spacing="12" Margin="0,12,0,0">
               <Border Classes="tarjeta"><StackPanel Spacing="8">
                 <TextBlock Text="Niveles de aprobación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <reg:TablaRegulacion Columnas="125,125,120,*,95" ColumnaNumerica="0" DataContext="{Binding TablaNiveles}" />
+                <reg:TablaRegulacion x:Name="TablaNivelesManualCredito" Columnas="125,125,120,*,95" ColumnaNumerica="0" DataContext="{Binding TablaNiveles}" />
               </StackPanel></Border>
               <Border Classes="tarjeta"><StackPanel Spacing="8">
                 <TextBlock Text="Requisitos documentales" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

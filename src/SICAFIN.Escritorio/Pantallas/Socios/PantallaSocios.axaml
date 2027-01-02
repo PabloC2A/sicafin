@@ -63,7 +63,7 @@
           <Border Classes="superficie-tabla" Padding="16,12" IsEnabled="{Binding !CargandoPadron}">
             <StackPanel Spacing="6">
               <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                <socios:BuscadorSocioPredictivo Grid.Column="0" Modelo="{Binding Buscador}" />
+                <socios:BuscadorSocioPredictivo x:Name="GuiaFiltroPadronSocios" Grid.Column="0" Modelo="{Binding Buscador}" />
                 <ComboBox Grid.Column="1"
                           ItemsSource="{Binding EstadosPadron}"
                           SelectedItem="{Binding EstadoPadron, Mode=TwoWay}"

@@ -57,7 +57,7 @@
             </diseno:GrillaCamposAdaptativa>
             <StackPanel Spacing="6">
               <TextBlock Text="Socios sujetos a la multa *" Classes="etiqueta-campo" />
-              <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocio}" />
+              <controles:BuscadorSocioPredictivo x:Name="GuiaFiltroSociosMulta" Modelo="{Binding BuscadorSocio}" />
               <ItemsControl ItemsSource="{Binding SociosSeleccionados}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="pan:SocioMultaSeleccionado">

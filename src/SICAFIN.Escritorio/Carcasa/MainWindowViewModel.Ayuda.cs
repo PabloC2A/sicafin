@@ -1,222 +1,193 @@
-﻿using System.Globalization;
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Escritorio.Navegacion;
 
 namespace SICAFIN.Escritorio;
 
-/// <summary>Acceso local a una pantalla autorizada o a su guía.</summary>
-public sealed record ResultadoAyuda(IPantalla Pantalla, bool EsGuia)
-{
-    public string Titulo => EsGuia && GuiasEscritorio.Para(Pantalla) is { } guia ? $"Guía: {guia.Titulo}" : Pantalla.Titulo;
-    public string Modulo => Pantalla.Modulo;
-}
-
 public sealed partial class MainWindowViewModel
 {
-    private readonly Dictionary<Type, int> _avanceGuias = [];
+    private GrupoGuia? _guiaActiva;
 
     [ObservableProperty]
     public partial bool MostrarAyudaEscritorio { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TituloAyuda), nameof(MostrarListaAyuda), nameof(MostrarBusquedaAyuda), nameof(AyudaSinResultados))]
+    [NotifyPropertyChangedFor(nameof(TituloAyuda), nameof(MostrarListaAyuda))]
     [NotifyPropertyChangedFor(nameof(AyudaPuedeRetroceder), nameof(AyudaPuedeAvanzar))]
+    [NotifyPropertyChangedFor(nameof(AnclaPasoAsistente), nameof(NombreObjetivoPasoAsistente), nameof(RegionPasoAsistente))]
     public partial bool MostrarGuiaAyuda { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TituloAyuda), nameof(MostrarBusquedaAyuda), nameof(ResultadosAyuda), nameof(AyudaSinResultados))]
-    public partial bool SoloGuiasAyuda { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ResultadosAyuda), nameof(AyudaSinResultados))]
-    public partial string ConsultaAyuda { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TituloPasoAyuda), nameof(DetallePasoAyuda), nameof(ProgresoAyuda))]
     [NotifyPropertyChangedFor(nameof(NumeroPasoAyuda), nameof(AyudaPuedeRetroceder), nameof(AyudaPuedeAvanzar))]
-    public partial int PasoAyuda { get; private set; }
+    [NotifyPropertyChangedFor(nameof(AnclaPasoAsistente), nameof(NombreObjetivoPasoAsistente), nameof(RegionPasoAsistente))]
+    public partial int PasoAyuda { get; private set; } = -1;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TituloAyuda), nameof(TituloPasoAyuda), nameof(DetallePasoAyuda), nameof(ProgresoAyuda))]
-    [NotifyPropertyChangedFor(nameof(TotalPasosAyuda), nameof(NumeroPasoAyuda))]
-    [NotifyPropertyChangedFor(nameof(AyudaPuedeRetroceder), nameof(AyudaPuedeAvanzar), nameof(TextoIrAPantallaAyuda))]
     public partial IPantalla? PantallaGuiaAyuda { get; private set; }
 
-    public string TituloAyuda => MostrarGuiaAyuda
-        ? GuiaActiva?.Titulo ?? "Asistente"
-        : SoloGuiasAyuda ? "Asistente" : "Buscar en SICAFIN";
+    public string TituloAyuda => MostrarGuiaAyuda ? _guiaActiva?.Titulo ?? "Asistente" : "Asistente de SICAFIN";
     public bool MostrarListaAyuda => !MostrarGuiaAyuda;
-    public bool MostrarBusquedaAyuda => MostrarListaAyuda && !SoloGuiasAyuda;
-    public bool AyudaSinResultados => MostrarListaAyuda && ResultadosAyuda.Count == 0;
     public string TituloPasoAyuda => PasoActual?.Titulo ?? string.Empty;
     public string DetallePasoAyuda => PasoActual?.Explicacion ?? string.Empty;
-    public int NumeroPasoAyuda => GuiaActiva is null ? 0 : PasoAyuda + 1;
-    public int TotalPasosAyuda => GuiaActiva?.Pasos.Count ?? 0;
+    public int NumeroPasoAyuda => MostrarGuiaAyuda ? PasoAyuda + 1 : 0;
+    public int TotalPasosAyuda => _guiaActiva?.Pasos.Count ?? 0;
     public string ProgresoAyuda => TotalPasosAyuda > 0 ? $"Paso {NumeroPasoAyuda} de {TotalPasosAyuda}" : string.Empty;
     public bool AyudaPuedeRetroceder => MostrarGuiaAyuda && PasoAyuda > 0;
-    public bool AyudaPuedeAvanzar => MostrarGuiaAyuda && GuiaActiva is { } guia && PasoAyuda + 1 < guia.Pasos.Count;
-    public string TextoIrAPantallaAyuda => PantallaGuiaAyuda is { } pantalla ? $"Ir a {pantalla.Titulo}" : string.Empty;
+    public bool AyudaPuedeAvanzar => MostrarGuiaAyuda && PasoAyuda + 1 < TotalPasosAyuda;
+    public string? AnclaPasoAsistente => MostrarGuiaAyuda ? PasoActual?.Ancla : null;
+    public string? NombreObjetivoPasoAsistente => MostrarGuiaAyuda ? PasoActual?.NombreObjetivo ?? PasoActual?.Titulo : null;
+    public string RegionPasoAsistente => PasoActual switch
+    {
+        { TipoPantalla: not null } => "Contenido",
+        { Ancla: "BotonInicioBarraLateral" } => "Lateral",
+        { } => "Cabecera",
+        _ => "Contenido",
+    };
+
     public ICommand? ComandoGuiaPagina => MostrarPantallaActiva && PantallaActiva is { } pantalla
-        && PuedeMostrarAyudaPara(pantalla) && GuiasEscritorio.Para(pantalla) is not null
+        && PuedeMostrarAyudaPara(pantalla) && BuscarGuia(GuiasEscritorio.IdGuiaPantalla(pantalla.GetType())) is not null
             ? AbrirGuiaPantallaActivaCommand
             : null;
 
-    private GuiaEscritorio? GuiaActiva => PantallaGuiaAyuda is { } pantalla && PuedeMostrarAyudaPara(pantalla)
-        ? GuiasEscritorio.Para(pantalla)
+    private PasoGuia? PasoActual => _guiaActiva is { } grupo && PasoAyuda >= 0 && PasoAyuda < grupo.Pasos.Count
+        ? grupo.Pasos[PasoAyuda]
         : null;
-    private PasoGuia? PasoActual => GuiaActiva?.Pasos.ElementAtOrDefault(PasoAyuda);
 
-    public IReadOnlyList<ResultadoAyuda> ResultadosAyuda
-    {
-        get
-        {
-            if (!EstaAutenticado)
-            {
-                return [];
-            }
-
-            var terminos = ConsultaAyuda.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var operativas = Pantallas.Where(pantalla => !ReferenceEquals(pantalla, _pantallaLogin));
-            var guias = operativas.Where(pantalla => GuiasEscritorio.Para(pantalla) is not null)
-                .Select(pantalla => new ResultadoAyuda(pantalla, EsGuia: true));
-            if (SoloGuiasAyuda)
-            {
-                return guias.Where(resultado => CoincideAyuda(resultado, terminos)).ToArray();
-            }
-
-            return guias.Concat(operativas.Select(pantalla => new ResultadoAyuda(pantalla, EsGuia: false)))
-                .Where(resultado => CoincideAyuda(resultado, terminos))
-                .Take(20)
-                .ToArray();
-        }
-    }
+    private bool PuedeAbrirAsistente => EstaAutenticado && !SesionBloqueada && !MostrarDialogoConexion
+        && !MostrarBusquedaGlobal && Volatile.Read(ref _liberado) == 0;
 
     private bool PuedeMostrarAyudaPara(IPantalla pantalla) =>
-        EstaAutenticado && !ReferenceEquals(pantalla, _pantallaLogin)
-        && Pantallas.Any(autorizada => ReferenceEquals(autorizada, pantalla));
-
-    private static bool CoincideAyuda(ResultadoAyuda resultado, string[] terminos)
-    {
-        var temas = resultado.EsGuia ? GuiasEscritorio.Para(resultado.Pantalla)?.Temas : null;
-        var texto = $"{resultado.Titulo} {resultado.Modulo} {temas}";
-        return terminos.All(termino => CultureInfo.InvariantCulture.CompareInfo.IndexOf(
-            texto, termino, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
-    }
-
-    [RelayCommand]
-    private void AbrirBusquedaAyuda(bool? carcasaHabilitada)
-    {
-        if (!EstaAutenticado || SesionBloqueada || carcasaHabilitada == false)
-        {
-            return;
-        }
-
-        AbrirListaAyuda(soloGuias: false);
-    }
+        EstaAutenticado && _contextoGuias is { } contexto
+        && RegistroDescriptoresPantallas.Obtener(pantalla.GetType()) is { ModuloMenu: not ModuloMenuSuperior.Ninguno }
+        && Pantallas.Any(autorizada => ReferenceEquals(autorizada, pantalla))
+        && RegistroDescriptoresPantallas.PuedeAcceder(pantalla, contexto);
 
     [RelayCommand]
     private void AbrirAsistente()
     {
-        if (!EstaAutenticado || SesionBloqueada)
+        if (!PuedeAbrirAsistente)
         {
             return;
         }
 
-        if (ComandoGuiaPagina is not null)
-        {
-            AbrirGuiaPantallaActiva();
-            return;
-        }
-
-        AbrirListaAyuda(soloGuias: true);
-    }
-
-    private void AbrirListaAyuda(bool soloGuias)
-    {
-        ConsultaAyuda = string.Empty;
-        SoloGuiasAyuda = soloGuias;
         MostrarGuiaAyuda = false;
+        _guiaActiva = null;
+        PasoAyuda = -1;
         PantallaGuiaAyuda = null;
+        ActualizarMenuAsistente();
         MostrarAyudaEscritorio = true;
     }
 
     [RelayCommand]
     private void AbrirGuiaPantallaActiva()
     {
-        if (MostrarPantallaActiva)
+        if (PuedeAbrirAsistente && ComandoGuiaPagina is not null && PantallaActiva is { } pantalla)
         {
-            AbrirGuia(PantallaActiva);
+            AbrirGrupo(BuscarGuia(GuiasEscritorio.IdGuiaPantalla(pantalla.GetType())));
         }
-    }
-
-    private void AbrirGuia(IPantalla? pantalla)
-    {
-        if (pantalla is null || !PuedeMostrarAyudaPara(pantalla) || GuiasEscritorio.Para(pantalla) is null)
-        {
-            return;
-        }
-
-        PantallaGuiaAyuda = pantalla;
-        PasoAyuda = _avanceGuias.GetValueOrDefault(pantalla.GetType());
-        MostrarGuiaAyuda = true;
-        MostrarAyudaEscritorio = true;
     }
 
     [RelayCommand]
-    private void ElegirResultadoAyuda(ResultadoAyuda? resultado)
+    private void RetrocederPasoAyuda()
     {
-        if (resultado is null || !PuedeMostrarAyudaPara(resultado.Pantalla))
+        if (PuedeAbrirAsistente && AyudaPuedeRetroceder)
+        {
+            MostrarPaso(PasoAyuda - 1);
+        }
+    }
+
+    [RelayCommand]
+    private void AvanzarPasoAyuda()
+    {
+        if (PuedeAbrirAsistente && AyudaPuedeAvanzar)
+        {
+            MostrarPaso(PasoAyuda + 1);
+        }
+    }
+
+    [RelayCommand]
+    private void FinalizarGuiaAsistente()
+    {
+        if (PuedeAbrirAsistente && MostrarGuiaAyuda && !AyudaPuedeAvanzar && _guiaActiva is { } grupo)
+        {
+            _progresoGuias.Visitar(IdProgreso(grupo), PasoAyuda, finalizado: true);
+            AbrirAsistente();
+        }
+    }
+
+    private void AbrirGrupo(GrupoGuia? grupo)
+    {
+        if (!PuedeAbrirAsistente || grupo is null || grupo.Pasos.Count == 0)
         {
             return;
         }
 
-        if (resultado.EsGuia)
+        var progreso = _progresoGuias.Obtener(IdProgreso(grupo));
+        _guiaActiva = grupo;
+        MostrarGuiaAyuda = true;
+        var pasoInicial = progreso.Finalizado ? 0 : Math.Clamp(progreso.UltimoPaso, 0, grupo.Pasos.Count - 1);
+        MostrarPaso(pasoInicial);
+        if (_guiaActiva is not null)
         {
-            AbrirGuia(resultado.Pantalla);
+            MostrarAyudaEscritorio = true;
+        }
+    }
+
+    private void MostrarPaso(int indice)
+    {
+        if (_guiaActiva is not { } grupo || indice < 0 || indice >= grupo.Pasos.Count)
+        {
+            return;
+        }
+
+        var paso = grupo.Pasos[indice];
+        if (paso.TipoPantalla is { } tipo)
+        {
+            var pantalla = Pantallas.FirstOrDefault(p => p.GetType() == tipo && PuedeMostrarAyudaPara(p));
+            if (pantalla is null)
+            {
+                CerrarAyuda();
+                return;
+            }
+
+            if (!ReferenceEquals(pantalla, PantallaActiva) || !MostrarPantallaActiva)
+            {
+                AbrirPantalla(pantalla);
+            }
+            PantallaGuiaAyuda = pantalla;
         }
         else
         {
-            CerrarAyuda();
-            AbrirPantalla(resultado.Pantalla);
+            PantallaGuiaAyuda = null;
         }
+
+        // AbrirPantalla puede provocar una consulta inicial y una desconexión.
+        if (!PuedeAbrirAsistente || !ReferenceEquals(_guiaActiva, grupo))
+        {
+            return;
+        }
+
+        PasoAyuda = indice;
+        NotificarPasoAsistente();
+        _progresoGuias.Visitar(IdProgreso(grupo), indice);
     }
 
-    [RelayCommand]
-    private void IrAPantallaDesdeAyuda()
+    private void NotificarPasoAsistente()
     {
-        if (MostrarGuiaAyuda && PantallaGuiaAyuda is { } pantalla && PuedeMostrarAyudaPara(pantalla))
-        {
-            CerrarAyuda();
-            AbrirPantalla(pantalla);
-        }
-    }
-
-    partial void OnPasoAyudaChanged(int value)
-    {
-        if (PantallaGuiaAyuda is { } pantalla)
-        {
-            _avanceGuias[pantalla.GetType()] = value;
-        }
-    }
-
-    [RelayCommand]
-    private void RetrocederAyuda()
-    {
-        if (AyudaPuedeRetroceder)
-        {
-            PasoAyuda--;
-        }
-    }
-
-    [RelayCommand]
-    private void AvanzarAyuda()
-    {
-        if (AyudaPuedeAvanzar)
-        {
-            PasoAyuda++;
-        }
+        // El mismo índice puede pertenecer a una guía diferente.
+        OnPropertyChanged(nameof(TituloAyuda));
+        OnPropertyChanged(nameof(TituloPasoAyuda));
+        OnPropertyChanged(nameof(DetallePasoAyuda));
+        OnPropertyChanged(nameof(TotalPasosAyuda));
+        OnPropertyChanged(nameof(NumeroPasoAyuda));
+        OnPropertyChanged(nameof(ProgresoAyuda));
+        OnPropertyChanged(nameof(AyudaPuedeRetroceder));
+        OnPropertyChanged(nameof(AyudaPuedeAvanzar));
+        OnPropertyChanged(nameof(AnclaPasoAsistente));
+        OnPropertyChanged(nameof(NombreObjetivoPasoAsistente));
+        OnPropertyChanged(nameof(RegionPasoAsistente));
     }
 
     [RelayCommand]
@@ -224,18 +195,16 @@ public sealed partial class MainWindowViewModel
     {
         MostrarAyudaEscritorio = false;
         MostrarGuiaAyuda = false;
+        _guiaActiva = null;
+        PasoAyuda = -1;
         PantallaGuiaAyuda = null;
-        ConsultaAyuda = string.Empty;
+        NotificarPasoAsistente();
     }
 
     private void ActualizarAyudaAlCambiarPantallas()
     {
-        if (PantallaGuiaAyuda is { } pantalla && !PuedeMostrarAyudaPara(pantalla))
-        {
-            CerrarAyuda();
-        }
-
-        NotificarDisponibilidadAyuda();
+        CerrarAyuda();
+        ActualizarMenuAsistente();
     }
 
     partial void OnEstaAutenticadoChanged(bool value)
@@ -246,17 +215,9 @@ public sealed partial class MainWindowViewModel
             CerrarBusquedaGlobal();
             _contextoBusquedaGlobal = null;
             CerrarAyuda();
-            _avanceGuias.Clear();
-            PasoAyuda = 0;
+            CambiarUsuarioAsistente(null);
         }
 
-        NotificarDisponibilidadAyuda();
-    }
-
-    private void NotificarDisponibilidadAyuda()
-    {
-        OnPropertyChanged(nameof(ResultadosAyuda));
-        OnPropertyChanged(nameof(AyudaSinResultados));
-        OnPropertyChanged(nameof(ComandoGuiaPagina));
+        ActualizarMenuAsistente();
     }
 }

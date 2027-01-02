@@ -15,11 +15,11 @@
                                Subtitulo="Registra compromisos de corrección sobre hallazgos y documenta su seguimiento con evidencias.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+            <Button x:Name="GuiaPrecargarPlanAccion" Classes="boton-secundario" Content="Precargar desde sesión"
                     Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
-            <Button Classes="boton-secundario" Content="Registrar seguimiento"
+            <Button x:Name="GuiaRegistrarSeguimientoAuditoria" Classes="boton-secundario" Content="Registrar seguimiento"
                     Command="{Binding AbrirRegistrarSeguimientoCommand}" IsEnabled="{Binding PuedeEscribir}" />
-            <Button Classes="boton-primario" Content="Comprometer plan"
+            <Button x:Name="GuiaComprometerPlanAccion" Classes="boton-primario" Content="Comprometer plan"
                     Command="{Binding AbrirComprometerPlanCommand}" IsEnabled="{Binding PuedeEscribir}" />
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>

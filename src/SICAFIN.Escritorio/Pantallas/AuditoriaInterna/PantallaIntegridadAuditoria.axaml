@@ -28,7 +28,7 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Parámetros de verificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding EventoDesdeTexto}" />
+              <form:CampoTexto x:Name="GuiaEventoDesdeIntegridad" Etiqueta="Evento desde (opcional)" Texto="{Binding EventoDesdeTexto}" />
               <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding EventoHastaTexto}" />
               <form:CampoTexto Etiqueta="Tamaño de la muestra de documentos (opcional)" Texto="{Binding TamanoMuestraTexto}" />
             </diseno:GrillaCamposAdaptativa>
@@ -48,7 +48,7 @@
               </StackPanel>
             </Border>
             <CheckBox Content="Verificar sellos criptográficos" IsChecked="{Binding VerificarSellos}" />
-            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar verificación"
+            <Button x:Name="GuiaEjecutarVerificacionIntegridad" HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar verificación"
                     Command="{Binding VerificarIntegridadCommand}" />
           </StackPanel>
         </Border>
@@ -75,7 +75,7 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Documentos verificados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaDocumentos}" />
+            <tablas:TablaTexto x:Name="GuiaTablaDocumentosVerificados" DataContext="{Binding TablaDocumentos}" />
           </StackPanel>
         </Border>
 

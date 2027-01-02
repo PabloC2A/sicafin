@@ -26,7 +26,7 @@
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          AutomationProperties.Name="Procesando supervisión de caja" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Doble firma" IsVisible="{Binding PuedeDobleFirma}">
+        <TabItem AutomationProperties.Name="Doble firma" Header="Doble firma" IsVisible="{Binding PuedeDobleFirma}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border x:Name="TarjetaConsultaDobleFirma" Classes="superficie-tabla" Padding="16,12">
               <StackPanel Spacing="12">
@@ -55,7 +55,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Arqueo sorpresivo" IsVisible="{Binding PuedeArqueoSorpresivo}">
+        <TabItem AutomationProperties.Name="Arqueo sorpresivo" Header="Arqueo sorpresivo" IsVisible="{Binding PuedeArqueoSorpresivo}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border x:Name="TarjetaConteoSorpresivo" Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -106,7 +106,7 @@
                     </ItemsControl>
                   </tablas:TablaEstandar.Filas>
                 </tablas:TablaEstandar>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Previsualizar arqueo sorpresivo"
+                <Button x:Name="GuiaPrevisualizarArqueoSorpresivo" HorizontalAlignment="Right" Classes="boton-secundario" Content="Previsualizar arqueo sorpresivo"
                         Command="{Binding PrevisualizarSorpresivoCommand}" />
                 <prim:TextoResumenLinea Text="{Binding ResumenArqueoSorpresivo}"
                                      IsVisible="{Binding ResumenArqueoSorpresivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -149,7 +149,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Reversos y anulación" IsVisible="{Binding PuedeVerReversosOAnulacion}">
+        <TabItem x:Name="GuiaPestanaReversosCaja" Header="Reversos y anulación" IsVisible="{Binding PuedeVerReversosOAnulacion}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="Verifique la transacción o el crédito vinculado en esta sesión antes de confirmar el reverso o la anulación."

@@ -18,7 +18,7 @@
                                Subtitulo="Consulta las emisiones históricas, emite estados financieros y gestiona firmas y versiones."
                                ComandoRecargar="{Binding RecargarEmisionesCommand}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-primario" Content="Emitir estado financiero"
+          <Button x:Name="GuiaEmitirEstadoFinanciero" Classes="boton-primario" Content="Emitir estado financiero"
                   Command="{Binding AbrirFormularioEmisionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
@@ -34,7 +34,7 @@
       </diseno:GrillaCamposAdaptativa>
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
-          <TextBlock Text="Historial de emisiones financieras" TextWrapping="Wrap" VerticalAlignment="Center" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <TextBlock x:Name="GuiaHistorialEmisiones" Text="Historial de emisiones financieras" TextWrapping="Wrap" VerticalAlignment="Center" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
           <prim:TextoResumenLinea Text="{Binding ResumenEmision}"
                                IsVisible="{Binding ResumenEmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="540" ColumnSpacing="12" RowSpacing="8">
@@ -77,7 +77,7 @@
                 <TextBlock Grid.Column="4" Text="VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                 <TextBlock Grid.Column="5" Text="ESTADO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="6" Text="LÍNEAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                <TextBlock Grid.Column="7" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" HorizontalAlignment="Center" />
+                <TextBlock x:Name="GuiaAccionesEmisionesFinancieras" Grid.Column="7" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" HorizontalAlignment="Center" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>

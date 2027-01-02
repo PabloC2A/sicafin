@@ -121,7 +121,7 @@
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Grid.Column="0" Text="Detalle del rol liquidado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <TextBlock x:Name="EncabezadoDetalleRol" Grid.Column="0" Text="Detalle del rol liquidado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <TextBlock Grid.Column="1" Text="{Binding PeriodoRol}" Classes="etiqueta-campo" VerticalAlignment="Center" />
           </Grid>
 

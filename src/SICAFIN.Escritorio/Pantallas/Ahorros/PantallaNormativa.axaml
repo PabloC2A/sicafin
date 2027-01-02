@@ -39,7 +39,7 @@
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
                          AutomationProperties.Name="Procesando normativa de ahorros" AutomationProperties.LiveSetting="Polite"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
-      <tablas:TablaEstandar AnchoMinimoContenido="960"
+      <tablas:TablaEstandar x:Name="TablaProductosAhorro" AnchoMinimoContenido="960"
                             IsVisible="{Binding PaginadorProductos.HayResultados}">
       <tablas:TablaEstandar.Encabezado>
         <Grid ColumnDefinitions="1.5*,115,115,125,2.2*,160" ColumnSpacing="12">

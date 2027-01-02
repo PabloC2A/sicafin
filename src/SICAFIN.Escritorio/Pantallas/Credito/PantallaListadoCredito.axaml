@@ -58,7 +58,7 @@
                         Mensaje="Pruebe otra búsqueda o cambie el estado seleccionado."
                         TextoAccion="Limpiar filtros" ComandoAccion="{Binding LimpiarFiltrosCommand}"
                         IsVisible="{Binding SinFilas}" />
-      <tablas:TablaEstandar AnchoMinimoContenido="850" IsVisible="{Binding HayFilas}">
+      <tablas:TablaEstandar x:Name="GuiaTablaListadoCredito" AnchoMinimoContenido="850" IsVisible="{Binding HayFilas}">
         <tablas:TablaEstandar.Encabezado>
           <Grid ColumnDefinitions="140,2*,150,120,120,140" ColumnSpacing="12">
             <TextBlock Grid.Column="0" Text="{Binding TituloReferencia}" Classes="encabezado-lista-entidad" />

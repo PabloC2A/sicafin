@@ -79,13 +79,13 @@
         </Border>
           </StackPanel>
         </TabItem>
-        <TabItem Header="Cuentas institucionales">
+        <TabItem Header="Cuentas institucionales" AutomationProperties.Name="Pestaña Cuentas institucionales">
           <StackPanel Margin="0,12,0,0" Spacing="12">
-            <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Registrar cuenta institucional"
+            <Button x:Name="GuiaRegistrarCuentaInstitucional" Classes="boton-primario" HorizontalAlignment="Right" Content="Registrar cuenta institucional"
                     Command="{Binding AbrirFormularioCuentaInstitucionalCommand}" IsEnabled="{Binding PuedeEditar}" />
             <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Cuentas institucionales" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <TextBlock x:Name="GuiaListadoCuentasInstitucionales" Text="Cuentas institucionales" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <Border Classes="superficie-tabla" Padding="16,12">
               <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
                 <TextBox Text="{Binding ListadoCuentas.Busqueda, Mode=TwoWay}" PlaceholderText="Entidad o número de cuenta completo" AutomationProperties.Name="Entidad o número de cuenta completo" />

@@ -80,7 +80,7 @@
               <TextBlock Text="El servidor devuelve hasta 500 perfiles. Use el nombre para acotar la consulta."
                          Classes="texto-secundario"
                          TextWrapping="Wrap" />
-              <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+              <diseno:BarraFiltros x:Name="FiltrosRoles" Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                                   TextoBusqueda="{Binding BusquedaRoles, Mode=TwoWay}"
                                   MarcadorBusqueda="Buscar rol por nombre"
                                   ComandoBuscar="{Binding BuscarRolesCommand}"

@@ -24,7 +24,7 @@
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          AutomationProperties.Name="Procesando turno y arqueo" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Apertura de turno" IsVisible="{Binding PuedeAbrirTurno}">
+        <TabItem AutomationProperties.Name="Apertura de turno" Header="Apertura de turno" IsVisible="{Binding PuedeAbrirTurno}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="Si abre un turno o realiza el arqueo, el turno queda disponible en esta sesión de SICAFIN."
@@ -39,7 +39,7 @@
                             HorizontalAlignment="Stretch" PlaceholderText="Cajas cargadas (opcional)"
                             AutomationProperties.LabeledBy="{Binding #EtiquetaCaja}"
                             DisplayMemberBinding="{Binding Descripcion, x:DataType=pan:OpcionCajaVentanilla}" />
-                  <Button Grid.Row="1" Grid.Column="1" Classes="boton-secundario" Content="Cargar cajas"
+                  <Button x:Name="GuiaCargarCajasTurno" Grid.Row="1" Grid.Column="1" Classes="boton-secundario" Content="Cargar cajas"
                           Command="{Binding CargarCajasCommand}" />
                 </Grid>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -49,7 +49,7 @@
                              AutomationProperties.LabeledBy="{Binding #EtiquetaSaldoInicial}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Abrir turno"
+                <Button x:Name="GuiaAbrirTurnoCaja" HorizontalAlignment="Right" Classes="boton-primario" Content="Abrir turno"
                         Command="{Binding AbrirTurnoCommand}" />
                 <prim:TextoResumenLinea Text="{Binding ResumenTurno}" IsVisible="{Binding ResumenTurno, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
@@ -57,7 +57,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Conteo y cierre de caja" IsVisible="{Binding PuedeCerrarTurno}">
+        <TabItem AutomationProperties.Name="Conteo y cierre de caja" Header="Conteo y cierre de caja" IsVisible="{Binding PuedeCerrarTurno}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta" x:Name="TarjetaConteoCaja">
               <StackPanel Spacing="12">
@@ -151,7 +151,7 @@
                   <Button Classes="boton-secundario" Content="Adjuntar acta de arqueo" Command="{Binding ElegirActaCommand}" />
                   <TextBlock Text="{Binding NombreActa}" VerticalAlignment="Center" Classes="texto-secundario" TextWrapping="Wrap" />
                 </WrapPanel>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Cerrar turno con arqueo"
+                <Button x:Name="GuiaCerrarTurnoCaja" HorizontalAlignment="Right" Classes="boton-primario" Content="Cerrar turno con arqueo"
                         Command="{Binding CerrarTurnoConArqueoCommand}" />
               </StackPanel>
             </Border>

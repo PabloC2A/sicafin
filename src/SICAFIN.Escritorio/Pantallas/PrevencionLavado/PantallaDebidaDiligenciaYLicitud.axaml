@@ -82,7 +82,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Formulario Conozca y PEP">
+        <TabItem AutomationProperties.Name="Formulario Conozca y PEP" Header="Formulario Conozca y PEP">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -151,7 +151,7 @@
                 </Border>
                 <form:CampoTexto Etiqueta="Calificaciones de factores (opcional)" Texto="{Binding CalificacionesTexto}" Multilinea="True"
                                  Ayuda="Una línea por factor: factor_uuid|probabilidad_%|impacto_%" />
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar formulario Conozca"
+                <Button x:Name="GuiaRegistrarFormularioConozca" HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar formulario Conozca"
                         Command="{Binding RegistrarConozcaCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenConozca}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenConozca, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -160,7 +160,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Control de efectivo y licitud">
+        <TabItem AutomationProperties.Name="Control de efectivo y licitud" Header="Control de efectivo y licitud">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -206,7 +206,7 @@
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Descripción de operación" Texto="{Binding EvalDescripcion}" />
                 <CheckBox Content="Evaluar también tope RESU" IsChecked="{Binding EvaluarTopeResu}" />
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Evaluar control"
+                <Button x:Name="GuiaEvaluarControlEfectivo" HorizontalAlignment="Right" Classes="boton-primario" Content="Evaluar control"
                         Command="{Binding EvaluarControlEfectivoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenControlEfectivo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenControlEfectivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

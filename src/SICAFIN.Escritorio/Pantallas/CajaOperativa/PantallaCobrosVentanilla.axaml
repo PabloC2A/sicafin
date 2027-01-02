@@ -18,7 +18,7 @@
                                RutaNavegacion="Inicio › Institución › Caja y ventanilla › Cobros de cuotas y cargos"
                                Subtitulo="Consulta cuotas vigentes de crédito o cargos aprobados de socios y registra el cobro en ventanilla.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar turno"
+          <Button x:Name="GuiaPrecargarTurnoCobro" Classes="boton-secundario" Content="Precargar turno"
                   Command="{Binding PrecargarTurnoCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
@@ -26,14 +26,14 @@
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          AutomationProperties.Name="Procesando cobro" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Cuotas de crédito" IsVisible="{Binding PuedeCobrarCuota}">
+        <TabItem x:Name="GuiaPestanaCuotasVentanilla" Header="Cuotas de crédito" IsVisible="{Binding PuedeCobrarCuota}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="superficie-tabla" Padding="16,12">
               <socios:BuscadorCreditoPredictivo Modelo="{Binding BuscadorCredito}" AutomationProperties.Name="Buscar crédito por operación o socio" />
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cuotas pendientes de cobro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock x:Name="GuiaCuotasPendientes" Text="Cuotas pendientes de cobro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <prim:TextoResumenLinea Text="{Binding ResumenCredito}" IsVisible="{Binding ResumenCredito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuotas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
@@ -119,7 +119,7 @@
                               AutomationProperties.Name="Supervisor aprobador (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Cobrar cuota"
+                <Button x:Name="GuiaCobrarCuota" HorizontalAlignment="Right" Classes="boton-primario" Content="Cobrar cuota"
                         Command="{Binding CobrarCuotaCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenPagoCuota}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPagoCuota, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -128,7 +128,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Cargos del socio" IsVisible="{Binding PuedeCobrarCargo}">
+        <TabItem AutomationProperties.Name="Cargos del socio" Header="Cargos del socio" IsVisible="{Binding PuedeCobrarCargo}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <StackPanel Spacing="6">
               <TextBlock Text="Buscar socio para consultar sus cargos pendientes" Classes="etiqueta-campo" />
@@ -221,7 +221,7 @@
                               AutomationProperties.Name="Supervisor aprobador del cargo" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Cobrar cargo"
+                <Button AutomationProperties.Name="Cobrar cargo" HorizontalAlignment="Right" Classes="boton-primario" Content="Cobrar cargo"
                         Command="{Binding CobrarCargoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenPagoCargo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPagoCargo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

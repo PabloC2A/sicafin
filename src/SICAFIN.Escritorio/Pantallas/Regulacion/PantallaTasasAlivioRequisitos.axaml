@@ -19,7 +19,7 @@
                                EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6" IsEnabled="{Binding PuedeEscribir}">
-            <Button Classes="boton-secundario" Content="Fijar tasa máxima"
+            <Button x:Name="BotonFijarTasaMaxima" Classes="boton-secundario" Content="Fijar tasa máxima"
                     Command="{Binding AbrirFijarTasaCommand}" />
             <Button Classes="boton-secundario" Content="Registrar medida de alivio"
                     Command="{Binding AbrirRegistrarAlivioCommand}" />
@@ -40,7 +40,7 @@
       <StackPanel Orientation="Horizontal" Spacing="8"
                   IsVisible="{Binding Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <prim:TextoResumenLinea Text="{Binding Referencias.Aviso}" />
-        <Button Classes="boton-secundario" Content="Recargar catálogos" Command="{Binding Referencias.RecargarCommand}" />
+        <Button x:Name="BotonRecargarCatalogosTasas" Classes="boton-secundario" Content="Recargar catálogos" Command="{Binding Referencias.RecargarCommand}" />
       </StackPanel>
       <Border Classes="tarjeta">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -54,7 +54,7 @@
         </Grid>
       </Border>
       <TabControl>
-        <TabItem Header="Tasas máximas">
+        <TabItem Header="Tasas máximas" AutomationProperties.Name="Tasas máximas">
           <Border Classes="tarjeta" Margin="0,12,0,0">
             <StackPanel Spacing="12">
               <TextBlock Text="Tasas efectivas máximas por segmento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

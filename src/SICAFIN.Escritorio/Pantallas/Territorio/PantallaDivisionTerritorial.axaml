@@ -17,7 +17,7 @@
                                RutaNavegacion="Inicio › Administración › Organización › División territorial y relaciones"
                                Subtitulo="Administra provincias, cantones, parroquias INEC y los tipos de relación entre personas.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-primario" Content="Registrar elemento"
+          <Button x:Name="BotonRegistrarElementoTerritorial" Classes="boton-primario" Content="Registrar elemento"
                   Command="{Binding NuevoElementoCommand}" IsEnabled="{Binding PuedeEscribir}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
@@ -62,7 +62,7 @@
           </StackPanel>
         </Border>
         <TabControl AutomationProperties.Name="Catálogos territoriales">
-        <TabItem Header="Provincias y relaciones">
+        <TabItem Header="Provincias y relaciones" AutomationProperties.Name="Provincias y relaciones">
           <diseno:GrillaCamposAdaptativa x:Name="CatalogosBreves" AnchoColapso="1160" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">

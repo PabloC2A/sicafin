@@ -40,7 +40,7 @@
         <StackPanel Spacing="12">
           <TextBlock Text="Consultar planes de prevención" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
           <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-            <form:CampoTexto Etiqueta="Año (opcional; vacío para todos)" Texto="{Binding FiltroAnioTexto}" LongitudMaxima="4" />
+            <form:CampoTexto x:Name="GuiaAnioConsultaPlanPrevencion" Etiqueta="Año (opcional; vacío para todos)" Texto="{Binding FiltroAnioTexto}" LongitudMaxima="4" />
             <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteTexto}" LongitudMaxima="4" />
           </diseno:GrillaCamposAdaptativa>
         </StackPanel>

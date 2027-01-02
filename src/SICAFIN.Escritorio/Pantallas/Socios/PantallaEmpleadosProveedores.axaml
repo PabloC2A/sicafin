@@ -23,7 +23,7 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Buscar persona" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <socios:BuscadorSocioPredictivo Modelo="{Binding Buscador}" />
+            <socios:BuscadorSocioPredictivo x:Name="BuscarPersonaParaRol" Modelo="{Binding Buscador}" />
             <Border Classes="resumen-operacion"
                     IsVisible="{Binding PersonaEncontradaResumen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
               <SelectableTextBlock Text="{Binding PersonaEncontradaResumen}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
@@ -42,7 +42,7 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de rol" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposRol}" SelectedItem="{Binding TipoRolRegistro}"
+                <ComboBox x:Name="SeleccionarTipoRolOperativo" ItemsSource="{Binding TiposRol}" SelectedItem="{Binding TipoRolRegistro}"
                           HorizontalAlignment="Stretch"
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}"  AutomationProperties.Name="Tipo de rol"/>
               </StackPanel>
@@ -109,7 +109,7 @@
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}"  AutomationProperties.Name="Nuevo estado (si es proveedor)"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Actualizar o terminar rol"
+            <Button x:Name="ActualizarEstadoRolOperativo" HorizontalAlignment="Right" Classes="boton-secundario" Content="Actualizar o terminar rol"
                     Command="{Binding TerminarRolCommand}" />
           </StackPanel>
         </Border>

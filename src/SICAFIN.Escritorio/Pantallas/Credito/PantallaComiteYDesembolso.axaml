@@ -21,7 +21,7 @@
       <ui:FAProgressRing IsActive="{Binding Ocupado}" AutomationProperties.Name="Procesando comité y desembolso" AutomationProperties.LiveSetting="Polite"
                          Width="24" Height="24" IsVisible="{Binding Ocupado}" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Comité de crédito" IsVisible="{Binding PuedeComite}">
+        <TabItem AutomationProperties.Name="Comité de crédito" Header="Comité de crédito" IsVisible="{Binding PuedeComite}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -113,7 +113,7 @@
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Resolver en comité"
+                <Button x:Name="GuiaResolverComiteCredito" HorizontalAlignment="Right" Classes="boton-primario" Content="Resolver en comité"
                         Command="{Binding ResolverEnComiteCommand}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenResolucionComite, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -155,7 +155,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Concesión y tabla" IsVisible="{Binding PuedeConceder}">
+        <TabItem AutomationProperties.Name="Concesión y tabla" Header="Concesión y tabla" IsVisible="{Binding PuedeConceder}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -249,7 +249,7 @@
                   </ListBox.ItemTemplate>
                 </ListBox>
 
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Conceder crédito"
+                <Button x:Name="GuiaConcederCredito" HorizontalAlignment="Right" Classes="boton-primario" Content="Conceder crédito"
                         Command="{Binding ConcederCreditoCommand}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenCreditoConcedido, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -306,7 +306,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Desembolso y anulación" IsVisible="{Binding PuedeDesembolsar}">
+        <TabItem AutomationProperties.Name="Desembolso y anulación" Header="Desembolso y anulación" IsVisible="{Binding PuedeDesembolsar}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -318,7 +318,7 @@
                       <TextBlock Text="{Binding ResumenCreditoDesembolso}" TextWrapping="Wrap" />
                     </Border>
                   </StackPanel>
-                  <StackPanel Spacing="4">
+                  <StackPanel x:Name="GuiaCanalDesembolsoCredito" Spacing="4">
                     <TextBlock Text="Canal de desembolso" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding CanalesDesembolso}" SelectedItem="{Binding CanalDesembolso}"
                               HorizontalAlignment="Stretch"
@@ -386,7 +386,7 @@
                     </StackPanel>
                   </diseno:GrillaCamposAdaptativa>
                 </Expander>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Desembolsar crédito"
+                <Button x:Name="GuiaDesembolsarCredito" HorizontalAlignment="Right" Classes="boton-primario" Content="Desembolsar crédito"
                         Command="{Binding DesembolsarCreditoCommand}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenDesembolso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

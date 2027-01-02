@@ -2,7 +2,9 @@
 
 namespace SICAFIN.Escritorio.Navegacion;
 
-internal sealed record PasoGuia(string Titulo, string Explicacion);
+internal sealed record PasoGuia(string Titulo, string Explicacion, Type? TipoPantalla = null, string? Ancla = null, string? NombreObjetivo = null);
+
+internal sealed record GrupoGuia(string Id, string Seccion, string Titulo, string Descripcion, IReadOnlyList<PasoGuia> Pasos);
 
 internal sealed record GuiaEscritorio(string Titulo, string Temas, IReadOnlyList<PasoGuia> Pasos);
 

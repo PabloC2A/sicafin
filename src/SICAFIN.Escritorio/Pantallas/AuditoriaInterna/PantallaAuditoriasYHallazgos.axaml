@@ -27,7 +27,7 @@
                    TextWrapping="Wrap" />
       </Border>
       <TabControl>
-        <TabItem Header="Consultar auditoría">
+        <TabItem x:Name="GuiaPestanaConsultarAuditoria" Header="Consultar auditoría">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -51,7 +51,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Auditor y apertura">
+        <TabItem AutomationProperties.Name="Auditor y apertura" Header="Auditor y apertura">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -90,7 +90,7 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaTipoAuditoria" Text="Tipo de auditoría *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposAuditoria}" SelectedItem="{Binding TipoAuditoria}" HorizontalAlignment="Stretch"
+                    <ComboBox x:Name="GuiaTipoAuditoriaApertura" ItemsSource="{Binding TiposAuditoria}" SelectedItem="{Binding TipoAuditoria}" HorizontalAlignment="Stretch"
                               AutomationProperties.LabeledBy="{Binding #EtiquetaTipoAuditoria}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -123,7 +123,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Hallazgos e informe">
+        <TabItem AutomationProperties.Name="Hallazgos e informe" Header="Hallazgos e informe">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -135,7 +135,7 @@
                   <form:CampoTexto Etiqueta="Título *" Texto="{Binding HallazgoTitulo}" />
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaNivelRiesgo" Text="Nivel de riesgo *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding HallazgoRiesgo}" HorizontalAlignment="Stretch"
+                    <ComboBox x:Name="GuiaNivelRiesgoHallazgo" ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding HallazgoRiesgo}" HorizontalAlignment="Stretch"
                               AutomationProperties.LabeledBy="{Binding #EtiquetaNivelRiesgo}" />
                   </StackPanel>
                   <Border Classes="resumen-operacion">

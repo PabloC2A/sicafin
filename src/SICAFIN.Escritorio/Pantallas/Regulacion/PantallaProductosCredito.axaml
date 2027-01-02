@@ -29,7 +29,7 @@
       </diseno:EncabezadoPagina>
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <form:CampoBusqueda Grid.Column="0"
+          <form:CampoBusqueda x:Name="FiltroProductosCredito" Grid.Column="0"
                               TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
                               MarcadorPosicion="Buscar por código, nombre o método…"
                               MostrarBotonLimpiar="True"
@@ -43,7 +43,7 @@
                          AutomationProperties.Name="Operación de regulación en curso" AutomationProperties.LiveSetting="Polite" />
       <SelectableTextBlock Text="{Binding ResumenProducto}" TextWrapping="Wrap"
                            IsVisible="{Binding ResumenProducto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <tablas:TablaEstandar AnchoMinimoContenido="940" IsVisible="{Binding PaginasProductos.HayResultados}">
+      <tablas:TablaEstandar x:Name="TablaProductosCredito" AnchoMinimoContenido="940" IsVisible="{Binding PaginasProductos.HayResultados}">
         <tablas:TablaEstandar.Encabezado>
           <Grid ColumnDefinitions="1.6*,120,110,185,115,150" ColumnSpacing="12">
             <TextBlock Grid.Column="0" Text="PRODUCTO" Classes="encabezado-lista-entidad" />

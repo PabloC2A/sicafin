@@ -56,7 +56,7 @@
         <Border Classes="tarjeta" IsVisible="{Binding PaginadorTipos.HayResultados}">
           <StackPanel Spacing="12">
             <TextBlock Text="Tipos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaEstandar AnchoMinimoContenido="920">
+            <tablas:TablaEstandar x:Name="TablaTiposTransaccion" AnchoMinimoContenido="920">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="166,1.1*,1*,84,112,146,88" ColumnSpacing="18">
                   <TextBlock Text="CÓDIGO" Classes="encabezado-lista-entidad" />

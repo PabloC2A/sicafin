@@ -42,7 +42,7 @@
                            ComandoBuscar="{Binding BuscarSuplenciasCommand}"
                            ComandoLimpiar="{Binding LimpiarBusquedaSuplenciasCommand}">
         <diseno:BarraFiltros.Filtros>
-          <CheckBox Content="Solo vigentes"
+          <CheckBox x:Name="FiltroSuplenciasVigentes" Content="Solo vigentes"
                     IsChecked="{Binding SoloVigentes, Mode=TwoWay}"
                     VerticalAlignment="Center" />
         </diseno:BarraFiltros.Filtros>

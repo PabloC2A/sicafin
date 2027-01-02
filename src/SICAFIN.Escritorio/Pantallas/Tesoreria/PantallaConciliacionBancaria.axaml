@@ -25,7 +25,7 @@
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Operación bancaria en curso" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Movimientos bancarios">
+        <TabItem Header="Movimientos bancarios" AutomationProperties.Name="Movimientos bancarios">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="superficie-tabla" Padding="16,12" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="12">
@@ -34,7 +34,7 @@
                   <TextBlock Text="Cuenta bancaria institucional" Classes="etiqueta-campo" />
                   <StackPanel Spacing="6">
                   <TextBox Text="{Binding ListadoCuentas.Busqueda, Mode=TwoWay}" PlaceholderText="Entidad o número completo" AutomationProperties.Name="Entidad o número completo" />
-                  <form:SelectorBuscable Elementos="{Binding ListadoCuentas.Filas}" ElementoSeleccionado="{Binding CuentaMovimientosSeleccionada, Mode=TwoWay}"
+                  <form:SelectorBuscable x:Name="GuiaCuentaExtractoBancario" Elementos="{Binding ListadoCuentas.Filas}" ElementoSeleccionado="{Binding CuentaMovimientosSeleccionada, Mode=TwoWay}"
                                          MarcadorPosicion="Seleccione una cuenta" AutomationProperties.Name="Seleccione una cuenta" />
                   <tablas:PaginacionControl DataContext="{Binding ListadoCuentas}" IsVisible="{Binding HayFilas}" />
                 </StackPanel>
@@ -104,7 +104,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Conciliación bancaria">
+        <TabItem Header="Conciliación bancaria" AutomationProperties.Name="Conciliación bancaria">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="superficie-tabla" Padding="16,12">
               <StackPanel Spacing="12">
@@ -119,7 +119,7 @@
                   <tablas:PaginacionControl DataContext="{Binding ListadoCuentas}" IsVisible="{Binding HayFilas}" />
                 </StackPanel>
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="Período (AAAA-MM)" Texto="{Binding PeriodoConciliacion}" LongitudMaxima="7" Marcador="2026-12" />
+                  <form:CampoTexto x:Name="GuiaPeriodoConciliacionBancaria" Etiqueta="Período (AAAA-MM)" Texto="{Binding PeriodoConciliacion}" LongitudMaxima="7" Marcador="2026-12" />
                   <form:CampoTexto Etiqueta="Saldo del estado de cuenta (USD)" Texto="{Binding SaldoEstadoCuentaTexto}" Marcador="0.00" IsEnabled="{Binding PuedeEditar}" />
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">

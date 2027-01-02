@@ -20,7 +20,7 @@
                                Subtitulo="Registra y revalúa garantías reales, vincula garantes solidarios con bloqueo de ahorro y libera garantías al cancelar.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-primario" Content="Registrar garantía real"
+            <Button x:Name="GuiaRegistrarGarantiaReal" Classes="boton-primario" Content="Registrar garantía real"
                     Command="{Binding AbrirRegistrarGarantiaRealCommand}" IsEnabled="{Binding PuedeEditar}" />
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
@@ -95,7 +95,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Garantes y liberación">
+        <TabItem AutomationProperties.Name="Garantes y liberación" Header="Garantes y liberación">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
               <TextBlock Text="La lista solo muestra los garantes registrados en esta sesión. Desde aquí puede registrar un garante solidario o solicitar la liberación de garantías."
@@ -112,7 +112,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Socio garante" Classes="etiqueta-campo" />
-                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocioGarante}" />
+                    <controles:BuscadorSocioPredictivo x:Name="GuiaBuscadorSocioGarante" Modelo="{Binding BuscadorSocioGarante}" />
                     <TextBlock Text="{Binding ResumenSocioGarante}" Classes="texto-secundario" TextWrapping="Wrap" />
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -167,7 +167,7 @@
               </StackPanel>
             </Border>
 
-            <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Liberar garantías" Command="{Binding AbrirLiberarGarantiasCommand}" />
+            <Button x:Name="GuiaLiberarGarantias" HorizontalAlignment="Right" Classes="boton-secundario" Content="Liberar garantías" Command="{Binding AbrirLiberarGarantiasCommand}" />
           </StackPanel>
         </TabItem>
       </TabControl>

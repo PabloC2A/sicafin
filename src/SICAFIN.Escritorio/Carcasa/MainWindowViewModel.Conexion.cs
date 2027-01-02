@@ -18,6 +18,14 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty]
     public partial bool MostrarDialogoConexion { get; private set; }
 
+    partial void OnMostrarDialogoConexionChanged(bool value)
+    {
+        if (value)
+        {
+            CerrarAyuda();
+        }
+    }
+
     private void AlPerderConexion(long revision, Func<bool> sigueVigente) =>
         EjecutarEnHiloUi(() =>
         {

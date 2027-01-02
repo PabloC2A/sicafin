@@ -19,7 +19,7 @@
                                EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-secundario" Content="Validar rol de pagos"
+            <Button x:Name="BotonValidarDescuentoNomina" Classes="boton-secundario" Content="Validar rol de pagos"
                     Command="{Binding AbrirValidarRolCommand}" IsEnabled="{Binding PuedeEscribir}" />
             <Button Classes="boton-primario"
                     Command="{Binding AbrirNuevoCanalCommand}" IsEnabled="{Binding PuedeEscribir}"
@@ -51,7 +51,7 @@
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Canales configurados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <tablas:TablaEstandar AnchoMinimoContenido="640" IsVisible="{Binding PaginadorCanales.HayResultados}">
+          <tablas:TablaEstandar x:Name="TablaCanalesPago" AnchoMinimoContenido="640" IsVisible="{Binding PaginadorCanales.HayResultados}">
             <tablas:TablaEstandar.Encabezado>
               <Grid ColumnDefinitions="180,*,96" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />

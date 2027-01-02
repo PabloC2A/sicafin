@@ -29,7 +29,7 @@
             <form:CampoTexto Etiqueta="Código (opcional)" Texto="{Binding FiltroCodigo}" />
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaFechaConsultaNormativos" Text="Fecha de consulta (DD/MM/AAAA)" Classes="etiqueta-campo" />
-              <form:CampoFecha SelectedDate="{Binding FechaConsultaParametros, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+              <form:CampoFecha x:Name="FechaConsultaParametrosNormativos" SelectedDate="{Binding FechaConsultaParametros, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                                AutomationProperties.LabeledBy="{Binding #EtiquetaFechaConsultaNormativos}" />
             </StackPanel>
             <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentesParametros}" />
@@ -39,7 +39,7 @@
       <Border x:Name="ResultadoParametrosNormativos" Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Parámetros encontrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <reg:TablaRegulacion Columnas="1.4*,140,145,120,120"
+          <reg:TablaRegulacion x:Name="TablaParametrosNormativos" Columnas="1.4*,140,145,120,120"
                                ColumnaNumerica="1"
                                AnchoMinimo="700"
                                DataContext="{Binding TablaParametros}" />

@@ -25,7 +25,7 @@
                          AutomationProperties.Name="Procesando operación de ahorro" AutomationProperties.LiveSetting="Polite"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Depósito" IsVisible="{Binding PuedeDepositar}">
+        <TabItem x:Name="GuiaPestanaDeposito" Header="Depósito" IsVisible="{Binding PuedeDepositar}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
@@ -63,7 +63,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoDeposito}"  AutomationProperties.Name="Documento soporte"/>
+                    <TextBox x:Name="GuiaDocumentoDeposito" Text="{Binding DocumentoDeposito}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Expander Header="Licitud de fondos UAFE (si aplica)" HorizontalAlignment="Stretch">
@@ -82,7 +82,7 @@
                     </StackPanel>
                   </diseno:GrillaCamposAdaptativa>
                 </Expander>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar depósito"
+                <Button x:Name="GuiaAccionRegistrarDeposito" HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar depósito"
                         Command="{Binding DepositarCommand}" />
               </StackPanel>
             </Border>

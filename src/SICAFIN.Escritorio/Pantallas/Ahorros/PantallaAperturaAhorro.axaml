@@ -43,7 +43,7 @@
       <prim:TextoResumenLinea Text="{Binding ResumenApertura}" IsVisible="{Binding ResumenApertura, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
-          <TextBlock Text="Cuentas de ahorro" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <TextBlock x:Name="GuiaEncabezadoCuentasAhorro" Text="Cuentas de ahorro" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
           <tablas:TablaEstandar AnchoMinimoContenido="900" IsVisible="{Binding !PaginadorCuentas.Vacio}">
             <tablas:TablaEstandar.Encabezado>
               <Grid ColumnDefinitions="150,1.5*,1.2*,125,100,105,90" ColumnSpacing="10">

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:vm="using:SICAFIN.Escritorio"
@@ -98,7 +98,7 @@
 
       <!-- Izquierda: alternar panel lateral y pestañas de módulos con menú desplegable. -->
       <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" VerticalAlignment="Center">
-        <Button Grid.Column="0"
+        <Button x:Name="AlternarMenuLateral" Grid.Column="0"
                 Classes="barra-herramientas-icono"
                 Command="{Binding AlternarBarraLateralCommand}"
                 AutomationProperties.Name="{Binding TextoAlternarBarraLateral}"

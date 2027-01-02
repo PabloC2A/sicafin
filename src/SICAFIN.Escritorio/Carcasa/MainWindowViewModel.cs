@@ -54,11 +54,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         CanalServicio canal,
         IServicioApariencia? apariencia,
         IDespachadorUi? despachadorUi,
-        TimeProvider? reloj)
+        TimeProvider? reloj,
+        ServicioProgresoGuias? progresoGuias = null)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(canal);
 
+        _progresoGuias = progresoGuias ?? new ServicioProgresoGuias();
         _aparienciaPropia = apariencia is null;
         _apariencia = apariencia ?? new ServicioApariencia(rutaArchivo: null);
         _despachadorUi = despachadorUi ?? canal.DespachadorUi;
@@ -270,6 +272,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         DetenerControlInactividad();
         CancelarTemporizadorNotificacion();
         CerrarBusquedaGlobal();
+        CambiarUsuarioAsistente(null);
         DesvincularBajaContextual();
 
         if (_pantallaObservada is not null)

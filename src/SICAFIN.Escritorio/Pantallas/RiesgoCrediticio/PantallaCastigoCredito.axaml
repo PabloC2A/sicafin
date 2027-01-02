@@ -25,11 +25,11 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Crédito seleccionado" Classes="etiqueta-campo" />
-                <controles:BuscadorCreditoPredictivo Modelo="{Binding BuscadorCredito}" />
+                <controles:BuscadorCreditoPredictivo x:Name="GuiaCreditoParaCastigo" Modelo="{Binding BuscadorCredito}" />
                 <prim:TextoResumenLinea Text="{Binding ResumenCreditoCastigo}" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Resolución aprobada *" Classes="etiqueta-campo" />
+                <TextBlock x:Name="GuiaResolucionCastigoCredito" Text="Resolución aprobada *" Classes="etiqueta-campo" />
                 <form:SelectorBuscable Elementos="{Binding ResolucionesDisponibles}" ElementoSeleccionado="{Binding ResolucionSeleccionada, Mode=TwoWay}"
                                        MarcadorPosicion="Seleccione o busque"
                                        AutomationProperties.Name="Resolución aprobada" />
@@ -53,7 +53,7 @@
               <form:CampoTexto Etiqueta="Glosa contable (opcional)" Texto="{Binding Glosa}" />
             </diseno:GrillaCamposAdaptativa>
             <CheckBox Content="Castigo por incobrabilidad declarada" IsChecked="{Binding PorIncobrabilidad}" />
-            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Castigar crédito"
+            <Button x:Name="GuiaRegistrarCastigoCredito" HorizontalAlignment="Right" Classes="boton-primario" Content="Castigar crédito"
                     Command="{Binding CastigarCreditoCommand}" />
             <prim:TextoResumenLinea Text="{Binding ResumenCastigo}"
                                  IsVisible="{Binding ResumenCastigo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

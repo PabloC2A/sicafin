@@ -25,7 +25,7 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Persona por admitir *" Classes="etiqueta-campo" />
-                <socios:BuscadorSocioPredictivo Modelo="{Binding Buscador}" />
+                <socios:BuscadorSocioPredictivo x:Name="GuiaFiltroPersonaAdmision" Modelo="{Binding Buscador}" />
                 <TextBlock Text="{Binding ResumenPersonaAdmision}" Classes="texto-secundario" TextWrapping="Wrap"
                            IsVisible="{Binding ResumenPersonaAdmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>

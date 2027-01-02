@@ -32,7 +32,7 @@
                                Subtitulo="Consulta balances, mayor, diario, flujo de efectivo y presupuesto desde el servidor con exportación PDF y Excel." />
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Reportes básicos" IsVisible="{Binding PuedeBasicos}">
+        <TabItem Header="Reportes básicos" AutomationProperties.Name="Reportes básicos" IsVisible="{Binding PuedeBasicos}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="superficie-tabla" Padding="16,12">
               <StackPanel Spacing="12">
@@ -67,8 +67,8 @@
                                            AutomationProperties.Name="Cuenta contable del reporte básico (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
-                  <Button Classes="boton-primario" Content="Consultar" Command="{Binding ConsultarBasicoCommand}" />
+                <WrapPanel x:Name="GuiaAccionesReporteBasico" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
+                  <Button x:Name="GuiaConsultarReporteBasico" Classes="boton-primario" Content="Consultar" Command="{Binding ConsultarBasicoCommand}" />
                     <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarBasicoPdfCommand}" Clave="basico-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar reporte básico PDF" />
                     <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarBasicoExcelCommand}" Clave="basico-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar reporte básico Excel" />
                 </WrapPanel>

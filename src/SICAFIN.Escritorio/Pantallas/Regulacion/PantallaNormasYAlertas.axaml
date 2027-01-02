@@ -20,7 +20,7 @@
                                RutaNavegacion="Inicio › Administración › Sistema › Normas y alertas de cumplimiento"
                                Subtitulo="Registra normas y obligaciones de reporte, deroga artículos y gestiona alertas de cumplimiento.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-primario" Content="Registrar norma"
+          <Button x:Name="BotonRegistrarNorma" Classes="boton-primario" Content="Registrar norma"
                   Command="{Binding AbrirRegistrarNormaCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
@@ -37,7 +37,7 @@
         <prim:TextoResumenLinea Text="{Binding ResumenNormasAlertas}" />
       </Border>
       <TabControl>
-        <TabItem Header="Normas y artículos">
+        <TabItem Header="Normas y artículos" AutomationProperties.Name="Normas y artículos">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -63,7 +63,7 @@
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
                   <CheckBox Content="Solo vigentes" IsChecked="{Binding SoloNormasVigentes}" Margin="0,0,16,0" />
-                  <Button Classes="boton-secundario" Content="Consultar normas" Command="{Binding ConsultarNormasCommand}" />
+                  <Button x:Name="BotonConsultarNormas" Classes="boton-secundario" Content="Consultar normas" Command="{Binding ConsultarNormasCommand}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -126,7 +126,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Alertas de cumplimiento">
+        <TabItem Header="Alertas de cumplimiento" AutomationProperties.Name="Alertas de cumplimiento">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -152,7 +152,7 @@
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteAlertasTexto}" />
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar alertas"
+                <Button x:Name="BotonConsultarAlertasCumplimiento" HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar alertas"
                         Command="{Binding ConsultarAlertasCommand}" />
               </StackPanel>
             </Border>

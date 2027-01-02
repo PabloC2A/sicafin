@@ -60,7 +60,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <tablas:TablaEstandar AnchoMinimoContenido="900" IsVisible="{Binding !PaginadorNotas.Vacio}">
+            <tablas:TablaEstandar x:Name="TablaNotasRegistradas" AnchoMinimoContenido="900" IsVisible="{Binding !PaginadorNotas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="140,120,140,100,140,160,*" ColumnSpacing="8">
                   <TextBlock Grid.Column="0" Text="COMPROBANTE" Classes="encabezado-lista-entidad" />

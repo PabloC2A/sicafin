@@ -19,7 +19,7 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="4">
             <TextBlock Text="Socio dado de baja" Classes="etiqueta-campo" />
-            <socios:BuscadorSocioPredictivo Modelo="{Binding Buscador}" />
+            <socios:BuscadorSocioPredictivo x:Name="GuiaFiltroSocioLiquidacion" Modelo="{Binding Buscador}" />
             <TextBlock Text="{Binding ResumenSocioLiquidacion}" Classes="texto-secundario" TextWrapping="Wrap"
                        IsVisible="{Binding ResumenSocioLiquidacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
@@ -38,7 +38,7 @@
                          PlaceholderText="Deje vacío para iniciar una solicitud" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Calcular liquidación"
+            <Button x:Name="GuiaAccionCalcularLiquidacion" HorizontalAlignment="Right" Classes="boton-primario" Content="Calcular liquidación"
                     Command="{Binding LiquidarHaberesCommand}" />
           </StackPanel>
         </Border>

@@ -28,7 +28,7 @@
                    Classes="texto-secundario"
                    VerticalAlignment="Center" />
       </StackPanel>
-      <diseno:BarraFiltros Modo="Explicito"
+      <diseno:BarraFiltros x:Name="FiltrosAutorizacionesExternas" Modo="Explicito"
                            TextoBusqueda="{Binding FiltroReferencia, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar por referencia…"
                            ComandoBuscar="{Binding ListarAutorizacionesCommand}"
@@ -39,7 +39,7 @@
           <TextBlock Text="Referencias registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
           <TextBlock Text="Consulte las actas, oficios o resoluciones registradas por referencia."
                      Classes="texto-secundario" TextWrapping="Wrap" />
-          <tablas:TablaTexto DataContext="{Binding TablaAutorizaciones}" />
+          <tablas:TablaTexto x:Name="TablaAutorizacionesExternas" DataContext="{Binding TablaAutorizaciones}" />
         </StackPanel>
       </Border>
     </StackPanel>

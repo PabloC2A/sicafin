@@ -38,7 +38,7 @@
               <form:CampoFecha SelectedDate="{Binding DevengoFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                                AutomationProperties.Name="Fecha de devengo" />
             </StackPanel>
-            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar devengo diario"
+            <Button x:Name="BotonEjecutarDevengoDiario" HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar devengo diario"
                     Command="{Binding SolicitarDevengoCommand}" />
           </StackPanel>
         </Border>
@@ -77,7 +77,7 @@
           <TextBlock Text="Ejecuciones registradas en esta sesión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
           <SelectableTextBlock Text="{Binding ResumenFinanciero}" TextWrapping="Wrap"
                                IsVisible="{Binding ResumenFinanciero, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <tablas:TablaTexto DataContext="{Binding TablaEjecucionesFinancieras}"
+          <tablas:TablaTexto x:Name="TablaEjecucionesProcesosFinancieros" DataContext="{Binding TablaEjecucionesFinancieras}"
                              IsVisible="{Binding Paginador.HayResultados}" />
           <prim:EstadoVacio Titulo="Sin ejecuciones en esta sesión"
                           Mensaje="Ejecute un proceso financiero para ver el detalle y las cifras confirmadas aquí."

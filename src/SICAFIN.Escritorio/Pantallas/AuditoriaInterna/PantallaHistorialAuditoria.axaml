@@ -32,8 +32,8 @@
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
           <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-primario" Content="Consultar historial" Command="{Binding ConsultarHistorialCommand}" />
-            <Button Content="Verificar integridad de cadena" Command="{Binding VerificarIntegridadCommand}" />
+            <Button x:Name="ConsultarHistorial" Classes="boton-primario" Content="Consultar historial" Command="{Binding ConsultarHistorialCommand}" />
+            <Button x:Name="VerificarIntegridadHistorial" Content="Verificar integridad de cadena" Command="{Binding VerificarIntegridadCommand}" />
             <exp:BotonExportacion Content="Exportar CSV" Command="{Binding ExportarCsvCommand}" Clave="auditoria-csv" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar historial de auditoría CSV" />
           </WrapPanel>
           <SelectableTextBlock Text="{Binding EstadoIntegridadTexto}" TextWrapping="Wrap"

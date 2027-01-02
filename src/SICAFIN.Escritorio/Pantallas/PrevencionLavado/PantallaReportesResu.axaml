@@ -89,7 +89,7 @@
           <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaEstadoEmisionResu" Text="Estado de la emisión" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding EstadoFiltroSeleccionado, Mode=TwoWay}"
+              <ComboBox x:Name="GuiaEstadoEmisionResu" ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding EstadoFiltroSeleccionado, Mode=TwoWay}"
                         DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch"
                         AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoEmisionResu}" />
             </StackPanel>

@@ -35,7 +35,7 @@
         </StackPanel>
 
 
-        <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+        <diseno:BarraFiltros x:Name="FiltrosUsuarios" Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                              TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
                              MarcadorBusqueda="Buscar por usuario, nombre o identificación…"
                              ComandoBuscar="{Binding AplicarFiltroCommand}"

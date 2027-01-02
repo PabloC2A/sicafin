@@ -25,7 +25,7 @@
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="22" Height="22" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Orden de pago" IsVisible="{Binding PuedeOrdenPago}">
+        <TabItem x:Name="GuiaPestanaOrdenPago" Header="Orden de pago" IsVisible="{Binding PuedeOrdenPago}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -37,7 +37,7 @@
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Monto a pagar (USD)" Texto="{Binding MontoPagoTexto}" Marcador="0.00" />
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Persona beneficiario *" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="GuiaBeneficiarioOrdenPago" Text="Persona beneficiario *" Classes="etiqueta-campo" />
                     <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorBeneficiario}"
                                                        AutomationProperties.Name="Buscar beneficiario por nombre, cédula o RUC" />
                     <ui:FAProgressRing IsActive="{Binding BuscandoBeneficiario}" IsVisible="{Binding BuscandoBeneficiario}" Width="20" Height="20" HorizontalAlignment="Left" AutomationProperties.Name="Búsqueda en curso" AutomationProperties.LiveSetting="Polite" />
@@ -59,7 +59,7 @@
                   </diseno:GrillaCamposAdaptativa>
                       <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
                       <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Documento soporte *" Texto="{Binding DocumentoSoportePago}" />
+                  <form:CampoTexto x:Name="GuiaRespaldoOrdenPago" Etiqueta="Documento soporte *" Texto="{Binding DocumentoSoportePago}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud doble firma (opcional)" Classes="etiqueta-campo" />
                     <prim:TextoResumenLinea Text="{Binding ResumenSolicitudAprobacionPago}" />
@@ -84,7 +84,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Orden de ingreso" IsVisible="{Binding PuedeOrdenIngreso}">
+        <TabItem Header="Orden de ingreso" AutomationProperties.Name="Orden de ingreso" IsVisible="{Binding PuedeOrdenIngreso}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
