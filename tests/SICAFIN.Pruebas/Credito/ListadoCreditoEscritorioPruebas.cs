@@ -61,7 +61,7 @@ public sealed class ListadoCreditoEscritorioPruebas
     public async Task CambiarBusquedaCancelaLaConsultaSinRestaurarResultadosAnteriores()
     {
         var ct = TestContext.Current.CancellationToken;
-        using var transporte = new TransporteListado();
+        using var transporte = new TransporteListado(ct);
         var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConCapacidades(CatalogoPermisos.ConcederCredito);
         using var canal = sesion.ConstruirCanal();
         using var modelo = sesion.PrepararPantalla(new PantallaListadoCreditoViewModel(canal));
@@ -199,7 +199,7 @@ public sealed class ListadoCreditoEscritorioPruebas
         }
     }
 
-    private sealed class TransporteListado : HttpMessageHandler
+    private sealed class TransporteListado(CancellationToken ctPrueba) : HttpMessageHandler
     {
         public int TamanoPagina { get; private set; }
 
@@ -212,7 +212,7 @@ public sealed class ListadoCreditoEscritorioPruebas
             byte[] cuerpo = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             TamanoPagina = ListarCreditoYSolicitudesSolicitud.Parser.ParseFrom(cuerpo[5..]).TamanoPagina;
             Iniciada.TrySetResult();
-            await Cancelada.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            await Cancelada.Task.WaitAsync(TimeSpan.FromSeconds(10), ctPrueba);
             return ContratosGrpcPrueba.Enmarcar(new ListarCreditoYSolicitudesRespuesta
             {
                 Exito = true,

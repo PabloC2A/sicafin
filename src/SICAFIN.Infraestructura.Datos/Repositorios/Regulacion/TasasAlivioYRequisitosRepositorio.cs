@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Dapper;
-using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
+using SICAFIN.Infraestructura.Datos.Conexion;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 
@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 /// Repositorio Dapper de solo lectura para tasas máximas, medidas de alivio y requisitos de cargo
 /// con etiquetas humanas obtenidas por JOIN.
 /// </summary>
-public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRequisitosRepositorio
+public sealed class TasasAlivioYRequisitosRepositorio(FabricaConexiones fabrica) : IConsultarTasasAlivioYRequisitosRepositorio
 {
     private const string SqlTasasMaximas = """
         SELECT t.tasa_maxima_id AS TasaMaximaId,
@@ -95,13 +95,13 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
         """;
 
     public async Task<TasasAlivioYRequisitosConsulta> Consultar(
-        ITransaccionUnidadDeTrabajo tx,
         DateOnly fechaReferencia,
         bool soloVigentes,
         int limite = 500,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(tx);
+        ArgumentNullException.ThrowIfNull(fabrica);
+        ct.ThrowIfCancellationRequested();
 
         var parametros = new
         {
@@ -110,17 +110,19 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
             tope = Math.Clamp(limite <= 0 ? 500 : limite, 1, 500),
         };
 
-        var tasas = (await tx.Conexion.QueryAsync<FilaTasaMaxima>(
+        await using var conexion = fabrica.Abrir();
+        await using var tx = conexion.BeginTransaction(deferred: true);
+        var tasas = (await conexion.QueryAsync<FilaTasaMaxima>(
             new CommandDefinition(SqlTasasMaximas, parametros,
-                transaction: tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false))
+                transaction: tx, cancellationToken: ct)).ConfigureAwait(false))
             .AsList();
-        var medidas = (await tx.Conexion.QueryAsync<FilaMedidaAlivio>(
+        var medidas = (await conexion.QueryAsync<FilaMedidaAlivio>(
             new CommandDefinition(SqlMedidasAlivio, parametros,
-                transaction: tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false))
+                transaction: tx, cancellationToken: ct)).ConfigureAwait(false))
             .AsList();
-        var requisitos = (await tx.Conexion.QueryAsync<FilaRequisitoCargo>(
+        var requisitos = (await conexion.QueryAsync<FilaRequisitoCargo>(
             new CommandDefinition(SqlRequisitosCargo, parametros,
-                transaction: tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false))
+                transaction: tx, cancellationToken: ct)).ConfigureAwait(false))
             .AsList();
 
         return new TasasAlivioYRequisitosConsulta(

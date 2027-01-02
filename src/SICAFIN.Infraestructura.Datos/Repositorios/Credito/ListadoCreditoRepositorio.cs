@@ -66,6 +66,12 @@ public sealed class ListadoCreditoRepositorio : IListadoCreditoRepositorio
             return new PaginaListadoCredito([], 0, porEstado);
         }
 
+        if (parametros.salto >= total)
+        {
+            var ultimaPagina = (int)Math.Max(1L, Math.Min(int.MaxValue, ((total - 1) / filtro.TamanoPagina) + 1));
+            parametros = parametros with { salto = (long)(ultimaPagina - 1) * filtro.TamanoPagina };
+        }
+
         var filas = await transaccion.Conexion.QueryAsync<FilaListadoCreditoDb>(
             new CommandDefinition(baseSql + """
                  SELECT CreditoId, SolicitudId, NumeroOperacion, NombreSocio, IdentificacionEnmascarada, Estado, MontoCentavos

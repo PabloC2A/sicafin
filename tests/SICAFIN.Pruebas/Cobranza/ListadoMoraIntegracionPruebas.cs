@@ -152,7 +152,8 @@ public sealed class ListadoMoraIntegracionPruebas : BaseDePrueba
             var fuera = await ConsultarAsync();
             Assert.True(fuera.Exito);
             Assert.Equal(9, fuera.TotalRegistros);
-            Assert.Empty(fuera.Creditos);
+            Assert.Equal(2, fuera.Pagina);
+            Assert.Equal("MORA-09", Assert.Single(fuera.Creditos).NumeroOperacion);
             peticion.Pagina = 1;
             peticion.Busqueda = "PÉREZ";
             Assert.Equal(9, (await ConsultarAsync()).TotalRegistros);

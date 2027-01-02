@@ -286,9 +286,11 @@ public sealed class CanalServicio : IDisposable
             || (error.StatusCode == StatusCode.Internal && error.Status.DebugException is HttpRequestException or IOException or SocketException))
         && ClasificarFalloPrevioAlEnvio(error)?.Codigo != "E-RED-CONEXION-SEGURA";
 
-    private void NotificarSesionExpiradaDesdeInterceptor(string codigoError)
+    private void NotificarSesionExpiradaDesdeInterceptor(string codigoError, string? sesionDeLaLlamada)
     {
-        if (Volatile.Read(ref _liberado) != 0)
+        if (Volatile.Read(ref _liberado) != 0
+            || string.IsNullOrEmpty(sesionDeLaLlamada)
+            || !string.Equals(sesionDeLaLlamada, Volatile.Read(ref _tokenSesion), StringComparison.Ordinal))
         {
             return;
         }
@@ -390,7 +392,7 @@ public sealed class CanalServicio : IDisposable
         }
 
         var token = Volatile.Read(ref _tokenSesion);
-        Action<string> notificar = notificarSesionExpirada ? NotificarSesionExpiradaDesdeInterceptor : static _ => { };
+        Action<string, string?> notificar = notificarSesionExpirada ? NotificarSesionExpiradaDesdeInterceptor : static (_, _) => { };
         var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, notificar, NotificarDesconexionDesdeInterceptor, () => Volatile.Read(ref _revisionConexion)));
         return CrearClienteTipado<T>(invocador);
     }

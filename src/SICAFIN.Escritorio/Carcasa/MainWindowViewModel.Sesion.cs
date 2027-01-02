@@ -17,6 +17,7 @@ public sealed partial class MainWindowViewModel
     [NotifyPropertyChangedFor(nameof(PantallasBarraLateral), nameof(TienePantallasBarraLateral))]
     [NotifyPropertyChangedFor(nameof(AccesosRapidosBarraLateral), nameof(TieneAccesosRapidosBarraLateral), nameof(ElementosMenuLateral), nameof(TieneElementosMenuLateral))]
     [NotifyPropertyChangedFor(nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura), nameof(MostrarBannerEstado))]
+    [NotifyCanExecuteChangedFor(nameof(DesbloquearSesionCommand), nameof(CerrarSesionBloqueadaCommand))]
     public partial bool EstaAutenticado { get; set; }
 
     /// <summary>Indica si la sesión se abrió y todavía no hay pantallas disponibles para sus permisos.</summary>
@@ -134,6 +135,10 @@ public sealed partial class MainWindowViewModel
                     cancellationToken: ct);
                 await llamada.ResponseAsync;
             }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                return;
+            }
             catch (Exception ex) when (ex is RpcException or OperationCanceledException or ObjectDisposedException)
             {
                 Trace.TraceWarning("No se pudo confirmar el cierre de sesión en el servidor; se cierra localmente: {0}", ex.GetType().Name);
@@ -157,9 +162,6 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        ReintentarConexionCommand.Cancel();
-        DesbloquearSesionCommand.Cancel();
-        CerrarSesionBloqueadaCommand.Cancel();
         _canal?.EstablecerSesion(null);
         EjecutarEnHiloUi(() =>
         {
@@ -168,6 +170,10 @@ public sealed partial class MainWindowViewModel
                 return;
             }
 
+            ReintentarConexionCommand.Cancel();
+            DesbloquearSesionCommand.Cancel();
+            CerrarSesionCommand.Cancel();
+            CerrarSesionBloqueadaCommand.Cancel();
             SolicitarCerrarVentanasSuperpuestas?.Invoke();
             foreach (var pantalla in _pantallasDeCaptura)
             {

@@ -18,6 +18,7 @@ public sealed class ListadoEvidenciasIncidenteRepositorio(FabricaConexiones fabr
     {
         ArgumentNullException.ThrowIfNull(fabrica);
         ArgumentNullException.ThrowIfNull(filtro);
+        ArgumentOutOfRangeException.ThrowIfLessThan(filtro.TamanoPagina, 1);
         var pagina = Math.Max(1, filtro.Pagina);
         var parametros = new
         {

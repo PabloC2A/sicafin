@@ -91,7 +91,12 @@ public sealed partial class ListadoAuditoriaViewModel(
     private void Invalidar()
     {
         Cancelar();
+        var teniaSeleccion = Seleccionada is not null;
         Seleccionada = null;
+        if (!teniaSeleccion)
+        {
+            limpiarDetalle();
+        }
         Filas = [];
         Total = 0;
         Pagina = 1;

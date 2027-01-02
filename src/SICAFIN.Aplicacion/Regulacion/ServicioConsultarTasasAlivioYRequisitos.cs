@@ -15,7 +15,6 @@ namespace SICAFIN.Aplicacion.Regulacion;
 /// autorizada con las mismas capacidades que la pantalla de parámetros y feriados.
 /// </summary>
 public sealed class ServicioConsultarTasasAlivioYRequisitos(
-    IUnidadDeTrabajo unidad,
     ISesion sesion,
     ISesionUsuarioRepositorio sesiones,
     IUsuarioAccesoRepositorio usuarios,
@@ -44,7 +43,6 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
         int limite = 500,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(unidad);
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(sesiones);
         ArgumentNullException.ThrowIfNull(usuarios);
@@ -83,28 +81,23 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
 
         try
         {
-            await using var tx = await unidad.Iniciar(ct).ConfigureAwait(false);
-            var usuario = await usuarios.ObtenerPorId(tx, usuarioId, ct).ConfigureAwait(false);
-            if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
+            if (!await usuarios.EsUsuarioActivoAsync(usuarioId, ct).ConfigureAwait(false))
             {
-                await tx.Deshacer(ct).ConfigureAwait(false);
                 return RespuestaAplicacion.Fallo<TasasAlivioYRequisitosConsulta>(
                     "E-SEG-SESION", "El usuario de la sesión no está activo.");
             }
 
-            var acceso = await sesiones.ObtenerRolesYPermisos(tx, usuarioId, ct).ConfigureAwait(false);
+            var acceso = await sesiones.ObtenerRolesYPermisos(usuarioId, ct).ConfigureAwait(false);
             var autorizado = acceso.Roles.Contains("AUDITOR", StringComparer.Ordinal)
                 || PermisosLectura.Any(p => PoliticaAutorizacion.PermisoEfectivo(
                     p, MensajeDenegado, excluirAuditor: false).Evaluar(acceso).EsExito);
             if (!autorizado)
             {
-                await tx.Deshacer(ct).ConfigureAwait(false);
                 return RespuestaAplicacion.Fallo<TasasAlivioYRequisitosConsulta>(
                     "E-SEG-PERMISO-DENEGADO", MensajeDenegado);
             }
 
-            var datos = await repositorio.Consultar(tx, fecha, soloVigentes, tope, ct).ConfigureAwait(false);
-            await tx.Deshacer(ct).ConfigureAwait(false);
+            var datos = await repositorio.Consultar(fecha, soloVigentes, tope, ct).ConfigureAwait(false);
             return RespuestaAplicacion.Exito(datos);
         }
         catch (DbException ex)

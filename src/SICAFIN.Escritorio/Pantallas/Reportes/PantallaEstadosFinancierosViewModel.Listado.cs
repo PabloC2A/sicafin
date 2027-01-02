@@ -127,20 +127,6 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
 
     private async Task ConsultarEmisionesAsync(int pagina, bool preservarSeleccion = false, CancellationToken ct = default)
     {
-        var reporteFirmarPreservado = ReporteFirmarId;
-        var emisionAnteriorPreservada = EmisionAnteriorId;
-        if (!preservarSeleccion)
-        {
-            DescartarSeleccionEmision();
-        }
-        ErrorEmisiones = string.Empty;
-        MostrarEmisionesVacias = false;
-        EstablecerPaginaEmisiones(pagina, 0, 0, 0, []);
-        if (preservarSeleccion)
-        {
-            ReporteFirmarId = reporteFirmarPreservado;
-            EmisionAnteriorId = emisionAnteriorPreservada;
-        }
         var solicitud = new ListarEmisionesFinancierasSolicitud
         {
             Periodo = PeriodoFiltro.Trim(),
@@ -157,6 +143,13 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
 
             solicitud.Version = versionFiltro;
         }
+
+        var reporteFirmarPreservado = ReporteFirmarId;
+        var emisionAnteriorPreservada = EmisionAnteriorId;
+        DescartarSeleccionEmision();
+        ErrorEmisiones = string.Empty;
+        MostrarEmisionesVacias = false;
+        EstablecerPaginaEmisiones(pagina, 0, 0, 0, []);
 
         using var origen = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _consultaEmisiones = origen;
@@ -188,20 +181,18 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
                 return;
             }
 
+            var filas = respuesta.Filas.Select(static f => new FilaEstadoFinancieroTabla(
+                f.ReporteEmitidoId, f.TipoEstado, f.FechaCorte, f.Version, f.Estado, f.CantidadLineas, f.Periodo)).ToArray();
             EstablecerPaginaEmisiones(respuesta.Pagina, respuesta.TotalRegistros, respuesta.TotalFirmados,
-                respuesta.TotalReemplazos, [.. respuesta.Filas.Select(static f => new FilaEstadoFinancieroTabla(
-                    f.ReporteEmitidoId, f.TipoEstado, f.FechaCorte, f.Version, f.Estado, f.CantidadLineas, f.Periodo))]);
+                respuesta.TotalReemplazos, filas);
             if (preservarSeleccion)
             {
-                if (string.IsNullOrEmpty(ReporteFirmarId))
-                {
-                    ReporteFirmarId = reporteFirmarPreservado;
-                }
-
-                if (string.IsNullOrEmpty(EmisionAnteriorId))
-                {
-                    EmisionAnteriorId = emisionAnteriorPreservada;
-                }
+                EstadoSeleccionado = filas.FirstOrDefault(f =>
+                        !string.IsNullOrEmpty(reporteFirmarPreservado)
+                        && string.Equals(f.ReporteEmitidoId, reporteFirmarPreservado, StringComparison.OrdinalIgnoreCase))
+                    ?? filas.FirstOrDefault(f =>
+                        !string.IsNullOrEmpty(emisionAnteriorPreservada)
+                        && string.Equals(f.ReporteEmitidoId, emisionAnteriorPreservada, StringComparison.OrdinalIgnoreCase));
             }
             MostrarEmisionesVacias = Vacio;
         }
@@ -299,8 +290,8 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
     private void EstablecerPaginaEmisiones(int pagina, long total, long firmados, long reemplazos,
         IReadOnlyList<FilaEstadoFinancieroTabla> filas)
     {
-        PaginaActual = Math.Max(1, pagina);
         TotalRegistros = (int)Math.Min(total, int.MaxValue);
+        PaginaActual = TotalRegistros == 0 ? 1 : Math.Clamp(pagina, 1, TotalPaginas);
         TotalFirmados = firmados;
         TotalReemplazos = reemplazos;
         Elementos = filas;

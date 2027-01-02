@@ -235,15 +235,15 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
                 FROM con_asiento_contable WHERE estado = 'BORRADOR'
                 UNION ALL
                 SELECT 'INVERSIONES_POR_VENCER', 'Inversiones por vencer', CAST(COUNT(*) AS INTEGER), 'CONTEO'
-                FROM tes_inversion WHERE estado = 'VIGENTE' AND vencimiento > @hasta AND vencimiento <= date(@hasta, '+30 days');
+                FROM tes_inversion WHERE estado = 'VIGENTE' AND vencimiento >= @hasta AND vencimiento <= date(@hasta, '+30 days');
                 """,
             "CUMPLIMIENTO_PLA" => """
                 SELECT 'ALERTAS_CUMPLIMIENTO_ABIERTAS' AS Clave, 'Alertas de cumplimiento abiertas' AS Etiqueta,
                        CAST(COUNT(*) AS INTEGER) AS Valor, 'CONTEO' AS Unidad
-                FROM reg_alerta_cumplimiento WHERE estado = 'ABIERTA'
+                FROM reg_alerta_cumplimiento WHERE estado IN ('ABIERTA', 'EN_GESTION')
                 UNION ALL
                 SELECT 'ALERTAS_LAVADO_ABIERTAS', 'Alertas de lavado abiertas', CAST(COUNT(*) AS INTEGER), 'CONTEO'
-                FROM pla_alerta_lavado WHERE estado = 'PENDIENTE'
+                FROM pla_alerta_lavado WHERE estado IN ('PENDIENTE', 'REVISADA')
                 UNION ALL
                 SELECT 'ROS_PENDIENTES', 'ROS pendientes de envío', CAST(COUNT(*) AS INTEGER), 'CONTEO'
                 FROM pla_reporte_ros WHERE fecha_envio IS NULL;
@@ -291,7 +291,7 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
                   SELECT Etiqueta, Valor FROM (
                       SELECT fecha_ingreso AS Etiqueta, CAST(COUNT(*) AS INTEGER) AS Valor
                       FROM per_socio WHERE fecha_ingreso BETWEEN @desde AND @hasta
-                      GROUP BY fecha_ingreso ORDER BY Etiqueta DESC LIMIT 12
+                      GROUP BY fecha_ingreso ORDER BY Etiqueta DESC LIMIT 366
                   ) ORDER BY Etiqueta;
                   """
                 : diasRango <= 180
@@ -299,14 +299,14 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
                       SELECT Etiqueta, Valor FROM (
                           SELECT strftime('%Y-W%W', fecha_ingreso) AS Etiqueta, CAST(COUNT(*) AS INTEGER) AS Valor
                           FROM per_socio WHERE fecha_ingreso BETWEEN @desde AND @hasta
-                          GROUP BY strftime('%Y-W%W', fecha_ingreso) ORDER BY Etiqueta DESC LIMIT 12
+                          GROUP BY strftime('%Y-W%W', fecha_ingreso) ORDER BY Etiqueta DESC LIMIT 60
                       ) ORDER BY Etiqueta;
                       """
                     : """
                       SELECT Etiqueta, Valor FROM (
                           SELECT substr(fecha_ingreso, 1, 7) AS Etiqueta, CAST(COUNT(*) AS INTEGER) AS Valor
                           FROM per_socio WHERE fecha_ingreso BETWEEN @desde AND @hasta
-                          GROUP BY substr(fecha_ingreso, 1, 7) ORDER BY Etiqueta DESC LIMIT 12
+                          GROUP BY substr(fecha_ingreso, 1, 7) ORDER BY Etiqueta DESC LIMIT 24
                       ) ORDER BY Etiqueta;
                       """,
             "RESUMEN_CARTERA" => """

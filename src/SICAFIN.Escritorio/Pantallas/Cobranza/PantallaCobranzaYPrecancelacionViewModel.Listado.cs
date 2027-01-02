@@ -93,17 +93,21 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : IPaginabl
         CargandoMora = true;
         try
         {
-            using var llamada = Canal.ClienteConSesionFijada<ServicioCobranzaYGarantias.ServicioCobranzaYGarantiasClient>()
-                .ListarCreditosEnMoraAsync(new ListarCreditosEnMoraSolicitud
-                {
-                    Busqueda = BusquedaMora.Trim(),
-                    Pagina = pagina,
-                    TamanoPagina = TamanoPaginaMora,
-                }, deadline: Plazo(), cancellationToken: origen.Token);
-            var respuesta = await llamada.ResponseAsync;
+            var respuesta = await SolicitarPaginaMoraAsync(pagina, origen.Token);
             if (!EsConsultaVigente())
             {
                 return;
+            }
+
+            if (respuesta.Exito && respuesta.Creditos.Count == 0 && respuesta.TotalRegistros > 0 && pagina > 1)
+            {
+                var totalSeguro = (int)Math.Min(respuesta.TotalRegistros, int.MaxValue);
+                var ultimaPagina = Math.Max(1, (int)((totalSeguro + (long)TamanoPaginaMora - 1) / TamanoPaginaMora));
+                respuesta = await SolicitarPaginaMoraAsync(ultimaPagina, origen.Token);
+                if (!EsConsultaVigente())
+                {
+                    return;
+                }
             }
 
             if (!respuesta.Exito)
@@ -151,11 +155,27 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : IPaginabl
         }
         finally
         {
-            if (ReferenceEquals(_consultaMora, origen) && EsSesionVigente(version))
+            var esActual = ReferenceEquals(_consultaMora, origen);
+            if (esActual)
             {
                 _consultaMora = null;
+            }
+            if (esActual && EsSesionVigente(version))
+            {
                 CargandoMora = false;
             }
+        }
+
+        async Task<ListarCreditosEnMoraRespuesta> SolicitarPaginaMoraAsync(int paginaSolicitada, CancellationToken token)
+        {
+            using var llamada = Canal.ClienteConSesionFijada<ServicioCobranzaYGarantias.ServicioCobranzaYGarantiasClient>()
+                .ListarCreditosEnMoraAsync(new ListarCreditosEnMoraSolicitud
+                {
+                    Busqueda = BusquedaMora.Trim(),
+                    Pagina = paginaSolicitada,
+                    TamanoPagina = TamanoPaginaMora,
+                }, deadline: Plazo(), cancellationToken: token);
+            return await llamada.ResponseAsync;
         }
 
         bool EsConsultaVigente() =>
@@ -184,8 +204,8 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel : IPaginabl
 
     private void EstablecerPaginaMora(int pagina, long total, IReadOnlyList<FilaCreditoMoraTabla> filas)
     {
-        PaginaActual = Math.Max(1, pagina);
         TotalRegistros = (int)Math.Min(total, int.MaxValue);
+        PaginaActual = TotalRegistros == 0 ? 1 : Math.Clamp(pagina, 1, TotalPaginas);
         Elementos = filas;
         OnPropertyChanged(nameof(PaginaActual));
         OnPropertyChanged(nameof(TotalRegistros));

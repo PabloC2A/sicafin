@@ -63,9 +63,15 @@ public sealed class ListarCreditosEnMoraRepositorio(FabricaConexiones fabrica) :
              SELECT count(*) AS TotalRegistros, coalesce(sum(DiasMora >= @diasJudicial), 0) AS TotalEtapaJudicial,
                     coalesce(max(DiasMora), 0) AS MaximoDiasMora FROM filtrados;
             """, parametros, transaccion, cancellationToken: ct)).ConfigureAwait(false);
-        if (resumen.TotalRegistros == 0 || parametros.salto >= resumen.TotalRegistros)
+        if (resumen.TotalRegistros == 0)
         {
-            return new PaginaListadoMora(resumen.TotalRegistros, resumen.TotalEtapaJudicial, resumen.MaximoDiasMora, []);
+            return new PaginaListadoMora(0, resumen.TotalEtapaJudicial, resumen.MaximoDiasMora, []);
+        }
+
+        if (parametros.salto >= resumen.TotalRegistros)
+        {
+            var ultimaPagina = (int)Math.Max(1L, Math.Min(int.MaxValue, ((resumen.TotalRegistros - 1) / filtro.TamanoPagina) + 1));
+            parametros = parametros with { salto = (long)(ultimaPagina - 1) * filtro.TamanoPagina };
         }
         var filas = await conexion.QueryAsync<FilaDb>(new CommandDefinition(Datos + """
              SELECT * FROM filtrados ORDER BY DiasMora DESC, NumeroOperacion, CreditoId

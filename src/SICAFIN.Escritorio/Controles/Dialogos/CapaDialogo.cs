@@ -82,7 +82,7 @@ public sealed class CapaDialogo : Grid
                     _focoPrevio ??= TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
                     var primeroEnfocable = this.GetVisualDescendants()
                         .OfType<InputElement>()
-                        .Where(e => e.Focusable && e.IsEffectivelyEnabled && e.IsEffectivelyVisible)
+                        .Where(e => e.Focusable && KeyboardNavigation.GetIsTabStop(e) && e.IsEffectivelyEnabled && e.IsEffectivelyVisible)
                         .OrderBy(e => ObtenerTabIndexEfectivo(e, this))
                         .FirstOrDefault();
                     if (primeroEnfocable is not null)
@@ -108,7 +108,7 @@ public sealed class CapaDialogo : Grid
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
-                        if (controlPrevio.IsEffectivelyVisible && controlPrevio.IsEffectivelyEnabled)
+                        if (!IsVisible && controlPrevio.IsEffectivelyVisible && controlPrevio.IsEffectivelyEnabled)
                         {
                             controlPrevio.Focus();
                         }
@@ -120,24 +120,20 @@ public sealed class CapaDialogo : Grid
 
     private static int ObtenerTabIndexEfectivo(InputElement elemento, Visual limite)
     {
-        for (Visual? actual = elemento; actual is not null; actual = actual.GetVisualParent())
+        var masExterno = int.MaxValue;
+        for (Visual? actual = elemento; actual is not null && !ReferenceEquals(actual, limite); actual = actual.GetVisualParent())
         {
             if (actual is InputElement entrada)
             {
                 var indice = KeyboardNavigation.GetTabIndex(entrada);
                 if (indice != int.MaxValue)
                 {
-                    return indice;
+                    masExterno = indice;
                 }
-            }
-
-            if (ReferenceEquals(actual, limite))
-            {
-                break;
             }
         }
 
-        return int.MaxValue;
+        return masExterno;
     }
 
     /// <inheritdoc />

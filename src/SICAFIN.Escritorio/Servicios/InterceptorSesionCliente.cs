@@ -10,7 +10,7 @@ namespace SICAFIN.Escritorio.Servicios;
 ///</summary>
 internal sealed class InterceptorSesionCliente(
     Func<string?> obtenerToken,
-    Action<string> notificarSesionExpirada,
+    Action<string, string?> notificarSesionExpirada,
     Action<string, long>? notificarDesconexion = null,
     Func<long>? obtenerRevision = null) : Interceptor
 {
@@ -117,24 +117,23 @@ internal sealed class InterceptorSesionCliente(
 
     private void NotificarFallo(RpcException ex, string? token, long revision)
     {
-        NotificarSiSesionInvalida(ex);
+        NotificarSiSesionInvalida(ex, token);
         if (token is not null && CanalServicio.EsFalloDeConexion(ex))
         {
             notificarDesconexion?.Invoke(token, revision);
         }
     }
 
-    private void NotificarSiSesionInvalida(RpcException ex)
+    private void NotificarSiSesionInvalida(RpcException ex, string? token)
     {
         var codigo = ex.Trailers.GetValue("codigo-error");
-        if (string.Equals(codigo, "E-SEG-SESION", StringComparison.Ordinal)
-            || string.Equals(codigo, "E-SEG-SESION-VENCIDA", StringComparison.Ordinal))
+        if (codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA")
         {
-            notificarSesionExpirada(codigo!);
+            notificarSesionExpirada(codigo, token);
         }
         else if (ex.StatusCode == StatusCode.Unauthenticated)
         {
-            notificarSesionExpirada("E-SEG-SESION");
+            notificarSesionExpirada("E-SEG-SESION", token);
         }
     }
 

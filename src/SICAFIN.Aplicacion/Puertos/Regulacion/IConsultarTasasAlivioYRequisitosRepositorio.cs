@@ -1,6 +1,4 @@
-﻿using SICAFIN.Aplicacion.Puertos;
-
-namespace SICAFIN.Aplicacion.Puertos.Regulacion;
+﻿namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>Fila de tasa efectiva máxima de segmento con etiquetas humanas de segmento y norma.</summary>
 public sealed record TasaMaximaConsulta(
@@ -53,7 +51,6 @@ public sealed record TasasAlivioYRequisitosConsulta(
 public interface IConsultarTasasAlivioYRequisitosRepositorio
 {
     Task<TasasAlivioYRequisitosConsulta> Consultar(
-        ITransaccionUnidadDeTrabajo tx,
         DateOnly fechaReferencia,
         bool soloVigentes,
         int limite = 500,

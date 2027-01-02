@@ -4,18 +4,9 @@
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Controles.Graficos.GraficoBarras"
              AutomationProperties.Name="Barras del período">
-  <Grid MinHeight="225">
-    <graficos:VisualGraficoNativo x:Name="Plot" Height="225" MinHeight="200"
-                                  Acento="{DynamicResource ColorPrimario}"
-                                  AutomationProperties.Name="Visualización del gráfico">
-      <graficos:VisualGraficoNativo.Transitions>
-        <Transitions>
-          <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
-        </Transitions>
-      </graficos:VisualGraficoNativo.Transitions>
-    </graficos:VisualGraficoNativo>
-    <Canvas x:Name="PuntosTooltips" IsHitTestVisible="True" />
+  <Grid RowDefinitions="Auto,*" RowSpacing="2" MinHeight="225">
     <Button x:Name="VerDatos"
+            Grid.Row="0"
             Classes="boton-accion-fila"
             Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="0"
             HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -24,7 +15,17 @@
       <material:MaterialIcon Kind="TableLarge" Width="16" Height="16"
                              Foreground="{DynamicResource ColorTextoSecundario}" />
     </Button>
-    <TextBlock x:Name="EstadoVacio" Text="Sin datos registrados en el período."
+    <graficos:VisualGraficoNativo x:Name="Plot" Grid.Row="1" Height="225" MinHeight="200"
+                                  Acento="{DynamicResource ColorPrimario}"
+                                  AutomationProperties.Name="Visualización del gráfico">
+      <graficos:VisualGraficoNativo.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+        </Transitions>
+      </graficos:VisualGraficoNativo.Transitions>
+    </graficos:VisualGraficoNativo>
+    <Canvas x:Name="PuntosTooltips" Grid.Row="1" IsHitTestVisible="True" />
+    <TextBlock x:Name="EstadoVacio" Grid.Row="1" Text="Sin datos registrados en el período."
                HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="8"
                Classes="texto-secundario" TextWrapping="Wrap" TextAlignment="Center" IsVisible="False" />
   </Grid>

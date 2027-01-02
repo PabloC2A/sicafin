@@ -9,7 +9,7 @@ public sealed record ResumenCuentaAhorroListado(
     string Estado, string FechaApertura);
 
 public sealed record PaginaCuentasAhorro(IReadOnlyList<ResumenCuentaAhorroListado> Cuentas,
-    int TotalRegistros, int Pagina, int TamanoPagina);
+    long TotalRegistros, int Pagina, int TamanoPagina);
 
 /// <summary>Consulta de solo lectura del padrón de cuentas de ahorro.</summary>
 public interface IListadoCuentasAhorroRepositorio

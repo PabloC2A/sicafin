@@ -78,6 +78,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             listado.SolicitarNavegacion = (destino, id) =>
             {
+                if (!EstaAutenticado || SesionBloqueada || _canal?.ComandoPendienteId is not null)
+                {
+                    return;
+                }
+
                 if (destino == DestinoListadoCredito.CobrarCuota)
                 {
                     var pantallaCobros = Pantallas.OfType<PantallaCobrosVentanillaViewModel>().FirstOrDefault();
@@ -274,6 +279,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         CerrarSesionBloqueadaCommand.Cancel();
         CerrarSesionCommand.PropertyChanged -= AlCambiarEstadoCierreSesion;
         CerrarSesionBloqueadaCommand.PropertyChanged -= AlCambiarEstadoCierreSesion;
+        DesbloquearSesionCommand.PropertyChanged -= AlCambiarEstadoCierreSesion;
         DetenerControlInactividad();
         CancelarTemporizadorNotificacion();
         CerrarBusquedaGlobal();
@@ -324,6 +330,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         CerrarSesionCommand.PropertyChanged += AlCambiarEstadoCierreSesion;
         CerrarSesionBloqueadaCommand.PropertyChanged += AlCambiarEstadoCierreSesion;
+        DesbloquearSesionCommand.PropertyChanged += AlCambiarEstadoCierreSesion;
     }
 
     private void AlCambiarEstadoCierreSesion(object? sender, PropertyChangedEventArgs e)
@@ -331,6 +338,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (e.PropertyName == nameof(IAsyncRelayCommand.IsRunning))
         {
             OnPropertyChanged(nameof(CerrandoSesion));
+            OnPropertyChanged(nameof(OperacionBloqueoEnCurso));
+            DesbloquearSesionCommand.NotifyCanExecuteChanged();
+            CerrarSesionBloqueadaCommand.NotifyCanExecuteChanged();
         }
     }
 

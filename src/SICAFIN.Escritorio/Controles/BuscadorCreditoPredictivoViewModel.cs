@@ -104,6 +104,7 @@ public sealed partial class BuscadorCreditoPredictivoViewModel(
         }
         catch (RpcException) { return []; }
         catch (OperationCanceledException) { return []; }
+        catch (InvalidOperationException) when (canal.SesionBloqueada) { return []; }
         catch (ObjectDisposedException) { return []; }
     }
 

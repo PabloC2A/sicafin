@@ -495,6 +495,9 @@ public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewMod
         {
             // Cancelación cooperativa
         }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada)
+        {
+        }
         catch (Exception ex)
         {
             if (ct.IsCancellationRequested)

@@ -309,19 +309,21 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
         NotificarEstado();
         try
         {
-            using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>().ListarCreditoYSolicitudesAsync(
-                new ListarCreditoYSolicitudesSolicitud
-                {
-                    Busqueda = Busqueda.Trim(),
-                    Estado = EstadoSeleccionado?.Codigo ?? string.Empty,
-                    Pagina = pagina,
-                    TamanoPagina = TamanoPagina,
-                    Solicitudes = Solicitudes
-                }, deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
-            var respuesta = await llamada.ResponseAsync;
+            var paginaEfectiva = pagina;
+            var respuesta = await SolicitarPaginaAsync(paginaEfectiva);
             if (ct.IsCancellationRequested || consulta != _consulta || !EsSesionVigente(version))
             {
                 return;
+            }
+            if (respuesta.Exito && respuesta.Filas.Count == 0 && respuesta.TotalRegistros > 0 && pagina > 1)
+            {
+                var totalSeguro = (int)Math.Min(respuesta.TotalRegistros, int.MaxValue);
+                paginaEfectiva = Math.Max(1, (int)((totalSeguro + (long)TamanoPagina - 1) / TamanoPagina));
+                respuesta = await SolicitarPaginaAsync(paginaEfectiva);
+                if (ct.IsCancellationRequested || consulta != _consulta || !EsSesionVigente(version))
+                {
+                    return;
+                }
             }
             if (!respuesta.Exito)
             {
@@ -332,11 +334,14 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
             Filas = respuesta.Filas.Select(f => new FilaListadoCredito(f.CreditoId, f.SolicitudId,
                 f.NumeroOperacion, f.NombreSocio, f.IdentificacionEnmascarada, f.Estado, f.MontoCentavos)).ToArray();
             Total = respuesta.TotalRegistros;
-            Pagina = Total == 0 ? 1 : Math.Clamp(pagina, 1, TotalPaginas);
+            Pagina = Total == 0 ? 1 : Math.Clamp(paginaEfectiva, 1, TotalPaginas);
             Conteos = respuesta.ConteosPorEstado.OrderBy(x => x.Key).Select(x => new ConteoListadoCredito(EstadoListadoCredito.DesdeCodigo(x.Key).Etiqueta, x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray();
             OnPropertyChanged(nameof(MostrarConteos));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada)
         {
         }
         catch (ObjectDisposedException)
@@ -357,12 +362,29 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
         }
         finally
         {
-            if (consulta == _consulta && EsSesionVigente(version))
+            if (ReferenceEquals(_consultaCts, origen))
             {
                 _consultaCts = null;
+            }
+            if (consulta == _consulta && EsSesionVigente(version))
+            {
                 Cargando = false;
                 NotificarEstado();
             }
+        }
+
+        async Task<ListarCreditoYSolicitudesRespuesta> SolicitarPaginaAsync(int paginaSolicitada)
+        {
+            using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>().ListarCreditoYSolicitudesAsync(
+                new ListarCreditoYSolicitudesSolicitud
+                {
+                    Busqueda = Busqueda.Trim(),
+                    Estado = EstadoSeleccionado?.Codigo ?? string.Empty,
+                    Pagina = paginaSolicitada,
+                    TamanoPagina = TamanoPagina,
+                    Solicitudes = Solicitudes
+                }, deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
+            return await llamada.ResponseAsync;
         }
     }
 

@@ -78,6 +78,7 @@ public sealed class ListadoTesoreriaRepositorio(FabricaConexiones fabrica) : ILi
         ArgumentNullException.ThrowIfNull(fabrica);
         ArgumentNullException.ThrowIfNull(filtro);
         ArgumentNullException.ThrowIfNull(acceso);
+        ArgumentOutOfRangeException.ThrowIfLessThan(filtro.TamanoPagina, 1);
         (string origen, string criterios, string orden) = recurso switch
         {
             RecursoListadoTesoreria.Entidades => (Entidades,

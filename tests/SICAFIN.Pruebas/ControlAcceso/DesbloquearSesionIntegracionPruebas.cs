@@ -305,4 +305,69 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
         Assert.False(respuesta.Exito);
         Assert.Equal("E-SEG-SESION-VENCIDA", respuesta.Error?.Codigo);
     }
+
+    [Fact]
+    public async Task SiRotarActividadFallaTrasConfirmar_CierraSesionNuevaEnCompensacion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (usuarioId, inicio, _, _) = Preparar();
+        var abierta = await inicio.IniciarSesion(new IniciarSesionComando(Guid.CreateVersion7(), Nombre, Clave,
+            "127.0.0.1", "Caja"), ct);
+        Assert.True(abierta.EsExito);
+        var sesionAbierta = abierta.Valor;
+
+        var fabrica = CrearFabricaOperativaConSesionActual();
+        var uow = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), _reloj);
+        var usuarios = new UsuarioRepositorio(new ConsultaSql(fabrica));
+        var sesiones = new SesionUsuarioRepositorio();
+        var actividadFalla = new ActividadQueFallaAlRotar();
+        var desbloqueo = new ServicioDesbloquearSesion(
+            uow, usuarios, sesiones, sesiones, actividadFalla, new DerivadorClaves(), new SesionActual(), _reloj, 2, 480);
+
+        using (SesionActual.Establecer(usuarioId, Nombre, sesionAbierta.SesionUsuarioId, []))
+        {
+            var resultado = await desbloqueo.Desbloquear(Clave, ct);
+            Assert.False(resultado.Exito);
+            Assert.Equal("E-SEG-SESION-VENCIDA", resultado.Error?.Codigo);
+        }
+
+        using var cn = AbrirConexion();
+        var abiertas = await cn.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM aud_sesion_usuario WHERE usuario_id = @id AND resultado = 'EXITO' AND fin IS NULL;",
+            new { id = usuarioId.ToString("D") });
+        var totales = await cn.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM aud_sesion_usuario WHERE usuario_id = @id AND resultado = 'EXITO';",
+            new { id = usuarioId.ToString("D") });
+        Assert.Equal(2L, totales);
+        Assert.Equal(0L, abiertas);
+    }
+
+    [Fact]
+    public void ValidadorSesion_MarcarBloqueadaNoResucitaRevocadaYRotarVencidaElimina()
+    {
+        var (_, _, _, validador) = Preparar();
+        var sesionId = Guid.CreateVersion7();
+        var nuevaId = Guid.CreateVersion7();
+
+        Assert.False(validador.MarcarBloqueada(sesionId));
+
+        validador.RegistrarActividad(sesionId);
+        validador.RevocarSesiones([sesionId]);
+        Assert.False(validador.MarcarBloqueada(sesionId));
+        Assert.Equal(0, validador.CantidadSesionesRastreadas);
+
+        validador.RegistrarActividad(sesionId);
+        _reloj.Advance(TimeSpan.FromMinutes(validador.Opciones.MinutosInactividad + 1));
+        Assert.False(validador.RotarActividad(sesionId, nuevaId));
+        Assert.Equal(0, validador.CantidadSesionesRastreadas);
+        Assert.False(validador.EsActividadVigente(nuevaId));
+    }
+
+    private sealed class ActividadQueFallaAlRotar : SICAFIN.Aplicacion.Puertos.ControlAcceso.IActividadDesbloqueoSesion
+    {
+        public bool EsActividadVigente(Guid sesionId) => true;
+        public bool MarcarBloqueada(Guid sesionId) => true;
+        public bool RotarActividad(Guid sesionAnteriorId, Guid nuevaSesionId) => false;
+        public void RevocarSesiones(IEnumerable<Guid> sesionesIds) { }
+    }
 }

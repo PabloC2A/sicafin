@@ -198,9 +198,17 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     [ObservableProperty] public partial int PaginaActual { get; private set; } = 1;
     [ObservableProperty] public partial int TotalRegistros { get; private set; }
     public int TotalPaginas => Math.Max(1, (int)((TotalRegistros + 7L) / 8));
-    public int MostrandoDesde => TotalRegistros == 0 ? 0 : (PaginaActual - 1) * 8 + 1;
-    public int MostrandoHasta => Math.Min(PaginaActual * 8, TotalRegistros);
-    public IEnumerable<int> NumerosPagina => Enumerable.Range(1, TotalPaginas);
+    public int MostrandoDesde => TotalRegistros == 0 || PaginadorCuentas.Vacio ? 0 : Math.Min(((PaginaActual - 1) * 8) + 1, TotalRegistros);
+    public int MostrandoHasta => TotalRegistros == 0 || PaginadorCuentas.Vacio ? 0 : Math.Min(MostrandoDesde + PaginadorCuentas.Elementos.Count - 1, TotalRegistros);
+    public IEnumerable<int> NumerosPagina
+    {
+        get
+        {
+            var fin = Math.Min(TotalPaginas, Math.Max(PaginaActual + 2, 5));
+            var inicio = Math.Max(1, fin - 4);
+            return Enumerable.Range(inicio, fin - inicio + 1);
+        }
+    }
     System.Windows.Input.ICommand IPaginable.PaginaAnteriorCommand => PaginaAnteriorCommand;
     System.Windows.Input.ICommand IPaginable.PaginaSiguienteCommand => PaginaSiguienteCommand;
     System.Windows.Input.ICommand IPaginable.IrAPaginaCommand => IrAPaginaCommand;
@@ -264,18 +272,22 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         CargandoListado = true;
         try
         {
-            using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>().ListarCuentasAhorroAsync(
-                new ListarCuentasAhorroSolicitud
-                {
-                    Busqueda = Busqueda.Trim(),
-                    Estado = EstadoFiltro?.Codigo ?? string.Empty,
-                    Pagina = pagina,
-                    TamanoPagina = 8
-                }, deadline: Plazo(), cancellationToken: consulta.Token);
-            var respuesta = await llamada.ResponseAsync;
+            var paginaEfectiva = pagina;
+            var respuesta = await SolicitarPaginaAsync(paginaEfectiva);
             if (revision != _revisionListado || consulta.IsCancellationRequested)
             {
                 return;
+            }
+
+            if (respuesta.Exito && respuesta.Cuentas.Count == 0 && respuesta.TotalRegistros > 0 && pagina > 1)
+            {
+                var totalSeguro = (int)Math.Clamp(respuesta.TotalRegistros, 0L, int.MaxValue);
+                paginaEfectiva = Math.Max(1, (int)((totalSeguro + 7L) / 8));
+                respuesta = await SolicitarPaginaAsync(paginaEfectiva);
+                if (revision != _revisionListado || consulta.IsCancellationRequested)
+                {
+                    return;
+                }
             }
 
             if (!respuesta.Exito)
@@ -284,23 +296,32 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
                 NotificarErrorSesion(respuesta.Error?.Codigo);
                 return;
             }
-            PaginaActual = pagina;
             TotalRegistros = (int)Math.Clamp(respuesta.TotalRegistros, 0L, int.MaxValue);
+            PaginaActual = TotalRegistros == 0 ? 1 : Math.Clamp(paginaEfectiva, 1, TotalPaginas);
+            PaginadorCuentas.RefrescarFuente(respuesta.Cuentas.Select(c => new FilaCuentaAhorroPadron(
+                c.CuentaAhorroId, c.NumeroCuenta, c.SocioId, c.TitularNombre, c.ProductoNombre,
+                FormatosOperativos.FormatearDolares(c.SaldoDisponibleCentavos), c.Estado, c.FechaApertura)));
             OnPropertyChanged(nameof(TotalPaginas));
             OnPropertyChanged(nameof(MostrandoDesde));
             OnPropertyChanged(nameof(MostrandoHasta));
             OnPropertyChanged(nameof(NumerosPagina));
-            PaginadorCuentas.RefrescarFuente(respuesta.Cuentas.Select(c => new FilaCuentaAhorroPadron(
-                c.CuentaAhorroId, c.NumeroCuenta, c.SocioId, c.TitularNombre, c.ProductoNombre,
-                FormatosOperativos.FormatearDolares(c.SaldoDisponibleCentavos), c.Estado, c.FechaApertura)));
         }
         catch (OperationCanceledException) when (consulta.IsCancellationRequested) { }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada) { }
+        catch (ObjectDisposedException)
+        {
+            if (revision == _revisionListado)
+            {
+                PublicarAviso(TipoNotificacion.Error, "La conexión ya no está disponible.");
+            }
+        }
         catch (RpcException) when (consulta.IsCancellationRequested) { }
-        catch (RpcException)
+        catch (RpcException ex)
         {
             if (revision == _revisionListado)
             {
                 PublicarAviso(TipoNotificacion.Error, "No se pudieron consultar las cuentas.");
+                NotificarErrorSesion(ex.Trailers.GetValue("codigo-error"));
             }
         }
         finally
@@ -310,6 +331,19 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
                 _consultaListado = null;
                 CargandoListado = false;
             }
+        }
+
+        async Task<ListarCuentasAhorroRespuesta> SolicitarPaginaAsync(int paginaSolicitada)
+        {
+            using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>().ListarCuentasAhorroAsync(
+                new ListarCuentasAhorroSolicitud
+                {
+                    Busqueda = Busqueda.Trim(),
+                    Estado = EstadoFiltro?.Codigo ?? string.Empty,
+                    Pagina = paginaSolicitada,
+                    TamanoPagina = 8
+                }, deadline: Plazo(), cancellationToken: consulta.Token);
+            return await llamada.ResponseAsync;
         }
     }
 
@@ -372,6 +406,12 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         {
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada)
+        {
+        }
+        catch (ObjectDisposedException)
         {
         }
         catch (RpcException)

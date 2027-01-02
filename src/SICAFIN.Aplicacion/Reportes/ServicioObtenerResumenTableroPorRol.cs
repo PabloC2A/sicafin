@@ -177,7 +177,7 @@ public sealed class ServicioObtenerResumenTableroPorRol(
 
             var hasta = string.IsNullOrWhiteSpace(hastaTexto) ? hoy : DateOnly.ParseExact(hastaTexto, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
             var desde = string.IsNullOrWhiteSpace(desdeTexto) ? DateOnly.FromDayNumber(Math.Max(0, hasta.DayNumber - 29)) : DateOnly.ParseExact(desdeTexto, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            return desde <= hasta && hasta <= hoy && (hasta.DayNumber - desde.DayNumber) <= 366 ? (desde, hasta) : null;
+            return desde <= hasta && hasta <= hoy && (hasta.DayNumber - desde.DayNumber) < 366 ? (desde, hasta) : null;
         }
 
         if (string.Equals(preset, "PERSONALIZADO", StringComparison.Ordinal))

@@ -10,11 +10,11 @@ Catálogo completo de los **36 paquetes oficiales** y **namespaces** publicados 
 
 | Paquete | Versión SICAFIN | URL oficial | Rol en SICAFIN |
 |---|---|---|---|
-| `Avalonia` | `12.2.1` | [packages/avalonia](https://docs.avaloniaui.net/api/packages/avalonia) | Núcleo multiplataforma: propiedades, layout, controles base, bindings, estilos, entrada, media y composición. |
-| `Avalonia.Desktop` | `12.2.1` | [packages/avalonia-desktop](https://docs.avaloniaui.net/api/packages/avalonia-desktop) | Metapaquete de escritorio (Win32, macOS Native, X11/FreeDesktop y Skia) necesario para ejecutar en Windows. |
-| `Avalonia.Fonts.Inter` | `12.2.0` | [packages/avalonia-fonts-inter](https://docs.avaloniaui.net/api/packages/avalonia-fonts-inter) | Fuente tipográfica Inter embebida (`.WithInterFont()` en `AppBuilder`) para consistencia visual sin depender de fuentes del SO. |
+| `Avalonia` | `12.2.2` | [packages/avalonia](https://docs.avaloniaui.net/api/packages/avalonia) | Núcleo multiplataforma: propiedades, layout, controles base, bindings, estilos, entrada, media y composición. |
+| `Avalonia.Desktop` | `12.2.2` | [packages/avalonia-desktop](https://docs.avaloniaui.net/api/packages/avalonia-desktop) | Metapaquete de escritorio (Win32, macOS Native, X11/FreeDesktop y Skia) necesario para ejecutar en Windows. |
+| `Avalonia.Fonts.Inter` | `12.2.2` | [packages/avalonia-fonts-inter](https://docs.avaloniaui.net/api/packages/avalonia-fonts-inter) | Fuente tipográfica Inter embebida (`.WithInterFont()` en `AppBuilder`) para consistencia visual sin depender de fuentes del SO. |
 | `Avalonia.Controls.DataGrid` | `12.1.0` *(transitivo de `FluentAvaloniaUI 3.1.0`)* | — *(repo oficial MIT)* | Grilla tabular virtualizada con ordenamiento, redimensionado y columnas explícitas. |
-| `Avalonia.Headless` | `12.2.0` | — *(núcleo headless)* | Motor de pruebas UI sin pantalla (`HeadlessUnitTestSession`) usado en SICAFIN junto con `xunit.v3` (no se distribuye en producción). |
+| `Avalonia.Headless` | `12.2.2` | — *(núcleo headless)* | Motor de pruebas UI sin pantalla (`HeadlessUnitTestSession`) usado en SICAFIN junto con `xunit.v3` (no se distribuye en producción). |
 
 ### 1.2. Paquetes MIT oficiales opcionales o transitivos (evaluar antes de agregar por `DEC-88`)
 
@@ -81,7 +81,7 @@ Catálogo completo de los **36 paquetes oficiales** y **namespaces** publicados 
 - [`Avalonia.Controls.Selection`](https://docs.avaloniaui.net/api/avalonia/controls/selection): `SelectionModel<T>`, `ISelectionModel`.
 - [`Avalonia.Controls.Notifications`](https://docs.avaloniaui.net/api/avalonia/controls/notifications): `WindowNotificationManager`, `Notification`, `NotificationType`.
 - [`Avalonia.Controls.Documents`](https://docs.avaloniaui.net/api/avalonia/controls/documents):
-  - **Núcleo MIT** (inlines de `TextBlock` / `SelectableTextBlock`, disponibles en `Avalonia 12.2.1`): `TextElement`, `Inline`, `InlineCollection`, `Run`, `Span`, `Bold`, `Italic`, `Underline`, `LineBreak`, `InlineUIContainer`.
+  - **Núcleo MIT** (inlines de `TextBlock` / `SelectableTextBlock`, disponibles en `Avalonia 12.2.2`): `TextElement`, `Inline`, `InlineCollection`, `Run`, `Span`, `Bold`, `Italic`, `Underline`, `LineBreak`, `InlineUIContainer`.
   - **Paquete comercial `Avalonia.Controls.Documents`** *(no instalado en SICAFIN)*: `FlowDocument`, `FlowDocumentBuilder`, `Block`/`Paragraph`/`Section`/`List`/`Table`, `PageBand`/`PageSizes`, `Footnote`, `Rich*` (`RichRun`, `RichHyperlink`, `RichImage`, `RichPageNumberField`) y bloques `Markdown*`.
 - [`Avalonia.Controls.Shapes`](https://docs.avaloniaui.net/api/avalonia/controls/shapes): `Path`, `Rectangle`, `Ellipse`, `Line`, `Polygon`, `Polyline`.
 - [`Avalonia.Controls.Chrome`](https://docs.avaloniaui.net/api/avalonia/controls/chrome), [`Converters`](https://docs.avaloniaui.net/api/avalonia/controls/converters), [`Metadata`](https://docs.avaloniaui.net/api/avalonia/controls/metadata) (`[PseudoClasses]`, `[TemplatePart]`), [`Mixins`](https://docs.avaloniaui.net/api/avalonia/controls/mixins), [`Models`](https://docs.avaloniaui.net/api/avalonia/controls/models), [`Platform`](https://docs.avaloniaui.net/api/avalonia/controls/platform), [`Rendering`](https://docs.avaloniaui.net/api/avalonia/controls/rendering), [`Utils`](https://docs.avaloniaui.net/api/avalonia/controls/utils) (`AncestorFinder`, `ISelectionAdapter` para `AutoCompleteBox`).

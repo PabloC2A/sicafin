@@ -13,6 +13,7 @@ namespace SICAFIN.Aplicacion.Tesoreria;
 
 public sealed class ServicioListarTesoreria(
     IListadoTesoreriaRepositorio repositorio,
+    IUsuarioAccesoRepositorio usuarios,
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
     ITraductorErrores traductor)
@@ -37,6 +38,7 @@ public sealed class ServicioListarTesoreria(
         RecursoListadoTesoreria recurso, FiltroListadoTesoreria filtro, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repositorio);
+        ArgumentNullException.ThrowIfNull(usuarios);
         ArgumentNullException.ThrowIfNull(sesiones);
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(traductor);
@@ -71,12 +73,12 @@ public sealed class ServicioListarTesoreria(
 
         try
         {
-            var vigente = await sesiones.ObtenerRolesYPermisos(actor, cancellationToken).ConfigureAwait(false);
-            if (vigente.Roles.Count == 0 && vigente.Permisos.Count == 0)
+            if (!await usuarios.EsUsuarioActivoAsync(actor, cancellationToken).ConfigureAwait(false))
             {
                 return Error.Funcional("E-SEG-SESION", "El usuario de la sesión no está activo.");
             }
 
+            var vigente = await sesiones.ObtenerRolesYPermisos(actor, cancellationToken).ConfigureAwait(false);
             bool ingreso = recurso == RecursoListadoTesoreria.Ordenes && s_ordenIngreso.Evaluar(vigente).EsExito;
             bool pago = recurso == RecursoListadoTesoreria.Ordenes && s_ordenPago.Evaluar(vigente).EsExito;
             bool permitido = recurso switch

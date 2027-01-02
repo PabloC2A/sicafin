@@ -136,6 +136,7 @@ public sealed class PantallaLiquidacionHaberesEscritorioPruebas
             using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
             using var liquidacion = sesion.PrepararPantalla(new PantallaLiquidacionHaberesViewModel(canal));
             using var principal = new MainWindowViewModel(new CatalogoPantallas([padron, baja, liquidacion]), canal);
+            principal.EstaAutenticado = true;
             principal.AbrirPantallaCommand.Execute(padron);
 
             baja.BajaSocioId = liquidacion.LiquidacionSocioId = transporte.SocioId;

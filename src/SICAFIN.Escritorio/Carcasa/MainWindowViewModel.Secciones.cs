@@ -173,7 +173,7 @@ public sealed partial class MainWindowViewModel
 
     private async Task NavegarSocios(DestinoSocios destino, OpcionBusquedaSocio? socio)
     {
-        if (_canal is null || _canal.ComandoPendienteId is not null)
+        if (!EstaAutenticado || SesionBloqueada || _canal is null || _canal.ComandoPendienteId is not null)
         {
             return;
         }

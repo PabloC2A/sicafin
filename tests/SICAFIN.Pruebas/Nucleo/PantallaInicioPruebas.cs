@@ -288,14 +288,14 @@ public sealed class PantallaInicioPruebas
         });
 
     [Fact]
-    public Task Inicio_ReintentarBloqueValidaFechasPersonalizadas() =>
+    public Task Inicio_ReintentarBloqueReutilizaPeriodoAplicadoYValidaSinCargaPrevia() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using var canal = new CanalServicio(new HttpClientHandler(), reloj: new FakeTimeProvider());
-            var consultas = 0;
-            using var modelo = new PantallaInicioViewModel(canal, (_, _) =>
+            var presets = new List<string>();
+            using var modelo = new PantallaInicioViewModel(canal, (sol, _) =>
             {
-                consultas++;
+                presets.Add(sol.Preset);
                 return Task.FromResult(new ResumenTableroRespuesta { Exito = true });
             });
             modelo.AplicarSesion(CrearContexto(["REPRESENTANTE_LEGAL"]));
@@ -305,8 +305,27 @@ public sealed class PantallaInicioPruebas
             modelo.FechaHasta = null;
 
             await modelo.ReintentarBloqueCommand.ExecuteAsync(new ErrorBloqueTablero { Clave = "SOCIOS", Mensaje = "Fallo" });
-            Assert.Equal(1, consultas);
-            Assert.NotNull(modelo.MensajeValidacion);
+            Assert.Equal(2, presets.Count);
+            Assert.Equal("30D", presets[1]);
+            Assert.Null(modelo.MensajeValidacion);
+
+            using var sinCarga = new PantallaInicioViewModel(canal, (sol, _) =>
+            {
+                presets.Add(sol.Preset);
+                return Task.FromResult(new ResumenTableroRespuesta { Exito = true });
+            });
+            sinCarga.PeriodoSeleccionado = "Personalizado";
+            sinCarga.FechaDesde = null;
+            sinCarga.FechaHasta = null;
+            sinCarga.AplicarSesion(CrearContexto(["REPRESENTANTE_LEGAL"]));
+            if (sinCarga.ActualizarCommand.ExecutionTask is { } cargaInicial)
+            {
+                await cargaInicial.WaitAsync(TestContext.Current.CancellationToken);
+            }
+            sinCarga.MensajeValidacion = null;
+            await sinCarga.ReintentarBloqueCommand.ExecuteAsync(new ErrorBloqueTablero { Clave = "SOCIOS", Mensaje = "Fallo" });
+            Assert.Equal(2, presets.Count);
+            Assert.NotNull(sinCarga.MensajeValidacion);
         });
 
     private static ContextoSesionCliente CrearContexto(IReadOnlyList<string> roles) =>

@@ -68,8 +68,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
     private readonly IOptions<OpcionesSeguridad> _opciones;
     private readonly ILogger<ValidadorSesion> _logger;
     private readonly TimeProvider _reloj;
-    private readonly ConcurrentDictionary<Guid, DateTimeOffset> _ultimaActividad = new();
-    private readonly ConcurrentDictionary<Guid, byte> _sesionesBloqueadas = new();
+    private readonly ConcurrentDictionary<Guid, (DateTimeOffset UltimaActividad, bool Bloqueada)> _sesionesActivas = new();
     private long _ultimaPodaTicks;
 
     /// <summary>
@@ -110,7 +109,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
     public OpcionesSeguridad Opciones => _opciones.Value;
 
     /// <summary>Cantidad de sesiones rastreadas en memoria (diagnóstico y pruebas).</summary>
-    internal int CantidadSesionesRastreadas => _ultimaActividad.Count;
+    internal int CantidadSesionesRastreadas => _sesionesActivas.Count;
 
     /// <summary>Registra la actividad inicial o reciente de una sesión humana abierta.</summary>
     public void RegistrarActividad(Guid sesionId)
@@ -121,25 +120,41 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
         }
 
         var ahora = _reloj.GetUtcNow();
-        _ultimaActividad.AddOrUpdate(sesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+        _sesionesActivas.AddOrUpdate(
+            sesionId,
+            (ahora, false),
+            (_, previa) => (ahora > previa.UltimaActividad ? ahora : previa.UltimaActividad, previa.Bloqueada));
         PodarVencidasSiCorresponde(ahora);
     }
 
     /// <inheritdoc />
     public bool EsActividadVigente(Guid sesionId) =>
-        _ultimaActividad.TryGetValue(sesionId, out var previa) &&
-        _reloj.GetUtcNow() - previa <= TimeSpan.FromMinutes(Opciones.MinutosInactividad);
+        _sesionesActivas.TryGetValue(sesionId, out var previa) &&
+        _reloj.GetUtcNow() - previa.UltimaActividad <= TimeSpan.FromMinutes(Opciones.MinutosInactividad);
 
     /// <inheritdoc />
     public bool MarcarBloqueada(Guid sesionId)
     {
-        if (!EsActividadVigente(sesionId))
+        var vigencia = TimeSpan.FromMinutes(Opciones.MinutosInactividad);
+        while (_sesionesActivas.TryGetValue(sesionId, out var previa))
         {
-            return false;
+            if (_reloj.GetUtcNow() - previa.UltimaActividad > vigencia)
+            {
+                return false;
+            }
+
+            if (previa.Bloqueada)
+            {
+                return true;
+            }
+
+            if (_sesionesActivas.TryUpdate(sesionId, (previa.UltimaActividad, true), previa))
+            {
+                return true;
+            }
         }
 
-        _sesionesBloqueadas[sesionId] = 1;
-        return true;
+        return false;
     }
 
     /// <inheritdoc />
@@ -150,17 +165,22 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
             return false;
         }
 
-        if (!EsActividadVigente(sesionAnteriorId))
+        if (!_sesionesActivas.TryRemove(sesionAnteriorId, out var previa))
         {
-            _ultimaActividad.TryRemove(sesionAnteriorId, out _);
-            _sesionesBloqueadas.TryRemove(sesionAnteriorId, out _);
             return false;
         }
 
-        _ultimaActividad.TryRemove(sesionAnteriorId, out _);
-        _sesionesBloqueadas.TryRemove(sesionAnteriorId, out _);
         var ahora = _reloj.GetUtcNow();
-        _ultimaActividad.AddOrUpdate(nuevaSesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+        var vigencia = TimeSpan.FromMinutes(Opciones.MinutosInactividad);
+        if (ahora - previa.UltimaActividad > vigencia)
+        {
+            return false;
+        }
+
+        _sesionesActivas.AddOrUpdate(
+            nuevaSesionId,
+            (ahora, false),
+            (_, actual) => (ahora > actual.UltimaActividad ? ahora : actual.UltimaActividad, false));
         return true;
     }
 
@@ -170,8 +190,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
         ArgumentNullException.ThrowIfNull(sesionesIds);
         foreach (var sesionId in sesionesIds)
         {
-            _ultimaActividad.TryRemove(sesionId, out _);
-            _sesionesBloqueadas.TryRemove(sesionId, out _);
+            _sesionesActivas.TryRemove(sesionId, out _);
         }
     }
 
@@ -183,8 +202,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
             return false;
         }
 
-        _ultimaActividad.TryRemove(sesionId, out _);
-        _sesionesBloqueadas.TryRemove(sesionId, out _);
+        _sesionesActivas.TryRemove(sesionId, out _);
         var resultado = await _repositorio
             .CerrarSesionPorVencimiento(sesionId, _reloj.GetUtcNow().ToUniversalTime(), ct)
             .ConfigureAwait(false);
@@ -193,7 +211,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
 
     private void PodarVencidasSiCorresponde(DateTimeOffset ahora)
     {
-        if (_ultimaActividad.IsEmpty)
+        if (_sesionesActivas.IsEmpty)
         {
             return;
         }
@@ -210,12 +228,12 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
             return;
         }
 
-        foreach (var entrada in _ultimaActividad)
+        foreach (var entrada in _sesionesActivas)
         {
-            if (ahora - entrada.Value > vigencia)
+            if (ahora - entrada.Value.UltimaActividad > vigencia)
             {
-                _ultimaActividad.TryRemove(entrada);
-                _sesionesBloqueadas.TryRemove(entrada.Key, out _);
+                // Compara y elimina atómicamente (UltimaActividad, Bloqueada); si cambió, no desbloquea.
+                _ = _sesionesActivas.TryRemove(entrada);
             }
         }
     }
@@ -336,28 +354,39 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
         if (sesion.InicioUtc is { } inicioUtc
             && ahora - inicioUtc > TimeSpan.FromMinutes(Opciones.MinutosExpiracionAbsoluta))
         {
-            _ultimaActividad.TryRemove(sesion.SesionId, out _);
-            _sesionesBloqueadas.TryRemove(sesion.SesionId, out _);
+            _sesionesActivas.TryRemove(sesion.SesionId, out _);
             await CerrarSesionPorVencimiento(sesion.SesionId, sesion.UsuarioId, sesion.NombreUsuario, ahora).ConfigureAwait(false);
             return ResultadoValidacionSesion.Rechazada(
                 CodigoSesionVencida,
                 "La sesión alcanzó su duración máxima permitida; inicie sesión nuevamente.");
         }
 
-        if (!_ultimaActividad.TryGetValue(sesion.SesionId, out var ultimaActividad)
-            || ahora - ultimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
+        if (!_sesionesActivas.TryGetValue(sesion.SesionId, out var estado)
+            || ahora - estado.UltimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
         {
-            _ultimaActividad.TryRemove(sesion.SesionId, out _);
-            _sesionesBloqueadas.TryRemove(sesion.SesionId, out _);
+            _sesionesActivas.TryRemove(sesion.SesionId, out _);
             await CerrarSesionPorVencimiento(sesion.SesionId, sesion.UsuarioId, sesion.NombreUsuario, ahora).ConfigureAwait(false);
             return ResultadoValidacionSesion.Rechazada(
                 CodigoSesionVencida,
                 "La sesión expiró por inactividad o reinicio del servicio; inicie sesión nuevamente.");
         }
 
-        if (renovarActividad && !_sesionesBloqueadas.ContainsKey(sesion.SesionId))
+        if (renovarActividad && !estado.Bloqueada)
         {
-            _ultimaActividad.AddOrUpdate(sesion.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
+            var actual = estado;
+            while (!actual.Bloqueada)
+            {
+                if (ahora <= actual.UltimaActividad)
+                {
+                    break;
+                }
+
+                if (_sesionesActivas.TryUpdate(sesion.SesionId, (ahora, false), actual)
+                    || !_sesionesActivas.TryGetValue(sesion.SesionId, out actual))
+                {
+                    break;
+                }
+            }
         }
 
         return ResultadoValidacionSesion.Valida(
@@ -395,7 +424,9 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
         var resultado = await ValidarToken(token, renovarActividad, context.CancellationToken).ConfigureAwait(false);
         if (resultado.EsValida && resultado.Sesion is not null)
         {
-            if (!permitidaBloqueada && _sesionesBloqueadas.ContainsKey(resultado.Sesion.SesionId))
+            if (!permitidaBloqueada
+                && _sesionesActivas.TryGetValue(resultado.Sesion.SesionId, out var estadoActual)
+                && estadoActual.Bloqueada)
             {
                 LogSesionRechazada(_logger, context.Method, CodigoSesionBloqueada);
                 var metadatosBloqueo = new Metadata { { "codigo-error", CodigoSesionBloqueada } };

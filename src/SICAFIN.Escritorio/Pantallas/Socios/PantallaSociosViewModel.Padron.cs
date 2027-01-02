@@ -271,6 +271,22 @@ public sealed partial class PantallaSociosViewModel : IPaginable
                     FilasPadron = [.. respuesta.Socios.Select(static socio => new FilaPadronSocio(socio))];
                     PadronConsultado = true;
                 }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (InvalidOperationException) when (Canal.SesionBloqueada)
+                {
+                    return;
+                }
+                catch (ObjectDisposedException)
+                {
+                    if (!ct.IsCancellationRequested && EsSesionVigente(version))
+                    {
+                        RechazarPadron("La conexión ya no está disponible.", null);
+                    }
+                    return;
+                }
                 catch (RpcException error)
                 {
                     if (!ct.IsCancellationRequested && EsSesionVigente(version))

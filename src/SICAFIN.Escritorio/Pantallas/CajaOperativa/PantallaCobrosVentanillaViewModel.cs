@@ -219,26 +219,33 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
         _cargaCatalogo = carga;
         try
         {
-            using var llamada = Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>()
-                .ConsultarCanalesPagoAsync(new ConsultarCanalesPagoSolicitud { ProductoId = string.Empty },
-                    deadline: Plazo(), cancellationToken: carga.Token);
-            var respuesta = await llamada.ResponseAsync;
-            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            try
             {
-                return;
-            }
+                using var llamada = Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>()
+                    .ConsultarCanalesPagoAsync(new ConsultarCanalesPagoSolicitud { ProductoId = string.Empty },
+                        deadline: Plazo(), cancellationToken: carga.Token);
+                var respuesta = await llamada.ResponseAsync;
+                if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+                {
+                    return;
+                }
 
-            if (respuesta.Exito && respuesta.Canales.Count > 0)
+                if (respuesta.Exito && respuesta.Canales.Count > 0)
+                {
+                    CanalesDisponibles.Clear();
+                    foreach (var canal in respuesta.Canales.OrderBy(static c => c.Codigo, StringComparer.Ordinal))
+                    {
+                        CanalesDisponibles.Add(canal.Codigo);
+                    }
+                    if (CanalCodigo == "VENTANILLA" && !CanalesDisponibles.Contains("VENTANILLA", StringComparer.Ordinal))
+                    {
+                        CanalesDisponibles.Insert(0, "VENTANILLA");
+                    }
+                }
+            }
+            catch (RpcException) when (!carga.IsCancellationRequested)
             {
-                CanalesDisponibles.Clear();
-                foreach (var canal in respuesta.Canales.OrderBy(static c => c.Codigo, StringComparer.Ordinal))
-                {
-                    CanalesDisponibles.Add(canal.Codigo);
-                }
-                if (CanalCodigo == "VENTANILLA" && !CanalesDisponibles.Contains("VENTANILLA", StringComparer.Ordinal))
-                {
-                    CanalesDisponibles.Insert(0, "VENTANILLA");
-                }
+                // El catálogo de canales puede no estar disponible para este rol.
             }
 
             if (!EsSesionVigente(version) || carga.IsCancellationRequested)

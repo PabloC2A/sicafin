@@ -108,13 +108,30 @@ public sealed partial class MainWindow : Window
     {
         foreach (var descendiente in this.GetVisualDescendants().ToArray())
         {
-            if (descendiente is Popup { IsOpen: true } popup)
+            if (descendiente is ComboBox { IsDropDownOpen: true } combo)
             {
-                popup.IsOpen = false;
+                combo.IsDropDownOpen = false;
+            }
+            else if (descendiente is AutoCompleteBox { IsDropDownOpen: true } autoComplete)
+            {
+                autoComplete.IsDropDownOpen = false;
+            }
+            else if (descendiente is CalendarDatePicker { IsDropDownOpen: true } calendario)
+            {
+                calendario.IsDropDownOpen = false;
+            }
+            else if (descendiente is MenuItem menuItem)
+            {
+                menuItem.Close();
             }
             else if (descendiente is Menu menu)
             {
                 menu.Close();
+            }
+            else if (descendiente is Popup { IsOpen: true, TemplatedParent: null } popup)
+            {
+                popup.Close();
+                popup.SetCurrentValue(Popup.IsOpenProperty, false);
             }
 
             if (descendiente is Control control)

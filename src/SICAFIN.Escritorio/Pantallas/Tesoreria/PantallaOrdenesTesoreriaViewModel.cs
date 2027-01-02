@@ -250,23 +250,30 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
         _cargaCatalogo = carga;
         try
         {
-            using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
-                .ConsultarPlanCuentasAsync(
-                    new ConsultarPlanCuentasSolicitud { SoloVigentes = true, SoloMovimiento = true },
-                    deadline: Plazo(), cancellationToken: carga.Token);
-            var respuesta = await llamada.ResponseAsync;
-            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            try
             {
-                return;
-            }
-
-            CuentasDisponibles.Clear();
-            if (respuesta.Exito)
-            {
-                foreach (var cuenta in respuesta.Cuentas.OrderBy(static c => c.Codigo, StringComparer.Ordinal))
+                using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
+                    .ConsultarPlanCuentasAsync(
+                        new ConsultarPlanCuentasSolicitud { SoloVigentes = true, SoloMovimiento = true },
+                        deadline: Plazo(), cancellationToken: carga.Token);
+                var respuesta = await llamada.ResponseAsync;
+                if (!EsSesionVigente(version) || carga.IsCancellationRequested)
                 {
-                    CuentasDisponibles.Add(new OpcionCodigoCatalogo(cuenta.Codigo, $"{cuenta.Codigo} · {cuenta.Nombre}"));
+                    return;
                 }
+
+                CuentasDisponibles.Clear();
+                if (respuesta.Exito)
+                {
+                    foreach (var cuenta in respuesta.Cuentas.OrderBy(static c => c.Codigo, StringComparer.Ordinal))
+                    {
+                        CuentasDisponibles.Add(new OpcionCodigoCatalogo(cuenta.Codigo, $"{cuenta.Codigo} · {cuenta.Nombre}"));
+                    }
+                }
+            }
+            catch (RpcException) when (!carga.IsCancellationRequested)
+            {
+                // El plan de cuentas es opcional para el rol; no interrumpe la carga de usuarios.
             }
 
             if (!EsSesionVigente(version) || carga.IsCancellationRequested)

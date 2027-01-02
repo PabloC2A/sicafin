@@ -1,11 +1,11 @@
 ﻿using System.Globalization;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using Material.Icons;
 using SICAFIN.Contratos.Reportes;
+using SICAFIN.Escritorio.Controles.Graficos;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
@@ -22,7 +22,13 @@ public sealed record KpiInicioPresentacion(
     string Valor,
     string Subtexto,
     IconoSicafin Icono,
-    IBrush? Acento);
+    IBrush? Acento,
+    string? TipoAcento = null)
+{
+    public bool EsAcentoError => string.Equals(TipoAcento, "error", StringComparison.Ordinal);
+    public bool EsAcentoExito => string.Equals(TipoAcento, "exito", StringComparison.Ordinal);
+    public bool EsAcentoAdvertencia => string.Equals(TipoAcento, "advertencia", StringComparison.Ordinal);
+}
 
 /// <summary>Fila del ranking de ahorros con saldo formateado y participación real.</summary>
 public sealed record RankingAhorroInicioPresentacion(
@@ -152,6 +158,9 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
     private ContextoSesionCliente? _sesion;
     private int _generacion;
     private int _liberado;
+    private string? _periodoAplicadoClave;
+    private string? _fechaDesdeAplicada;
+    private string? _fechaHastaAplicada;
 
     private KpiInicioPresentacion[] _kpisDestacados = [];
     private SerieTableroDatos? _seriePrincipalLinea;
@@ -203,9 +212,36 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
     public SerieTableroDatos? SerieFlujoComparativo => _serieFlujoComparativo;
     public bool HayPanelFlujo => _serieFlujoComparativo is not null;
 
-    public string FlujoEntradasTexto => ObtenerTextoKpi("FLUJO_FINANCIERO", "ENTRADAS") ?? "$ 0.00";
-    public string FlujoSalidasTexto => ObtenerTextoKpi("FLUJO_FINANCIERO", "SALIDAS") ?? "$ 0.00";
-    public string FlujoNetoTexto => ObtenerTextoKpi("FLUJO_FINANCIERO", "FLUJO_NETO") ?? "$ 0.00";
+    private bool EsSerieIngresosGastos =>
+        string.Equals(_serieFlujoComparativo?.Clave, "INGRESOS_GASTOS", StringComparison.Ordinal);
+
+    public string FlujoEtiquetaPrimaria => EsSerieIngresosGastos ? "Ingresos" : "Entradas";
+    public string FlujoEtiquetaSecundaria => EsSerieIngresosGastos ? "Gastos" : "Salidas";
+    public string FlujoEtiquetaNeta => EsSerieIngresosGastos ? "Resultado" : "Flujo neto";
+
+    public string FlujoEntradasTexto => EsSerieIngresosGastos && _serieFlujoComparativo is { } ig1
+        ? FormatosOperativos.FormatearDolares(VisualGraficoNativo.SumarSaturado(ig1.Puntos.Select(static p => p.Valor)))
+        : ObtenerTextoKpi("FLUJO_FINANCIERO", "ENTRADAS") ?? "$ 0.00";
+
+    public string FlujoSalidasTexto => EsSerieIngresosGastos && _serieFlujoComparativo is { } ig2
+        ? FormatosOperativos.FormatearDolares(VisualGraficoNativo.SumarSaturado(ig2.Puntos.Select(static p => p.ValorSecundario)))
+        : ObtenerTextoKpi("FLUJO_FINANCIERO", "SALIDAS") ?? "$ 0.00";
+
+    public string FlujoNetoTexto
+    {
+        get
+        {
+            if (EsSerieIngresosGastos && _serieFlujoComparativo is { } ig)
+            {
+                var ingresos = VisualGraficoNativo.SumarSaturado(ig.Puntos.Select(static p => p.Valor));
+                var gastos = VisualGraficoNativo.SumarSaturado(ig.Puntos.Select(static p => p.ValorSecundario));
+                var resultado = VisualGraficoNativo.SumarSaturado([ingresos, gastos == long.MinValue ? long.MaxValue : -gastos]);
+                return FormatosOperativos.FormatearDolares(resultado);
+            }
+
+            return ObtenerTextoKpi("FLUJO_FINANCIERO", "FLUJO_NETO") ?? "$ 0.00";
+        }
+    }
 
     /// <summary>Ranking Top 5 socios con mayor ahorro.</summary>
     public IReadOnlyList<RankingAhorroInicioPresentacion> RankingTop5 => _rankingTop5;
@@ -253,10 +289,6 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         Bloques.FirstOrDefault(b => b.Clave == bloqueClave)?
             .Kpis.FirstOrDefault(k => k.Clave == kpiClave)?.TextoValor;
 
-    private static readonly IBrush AcentoError = new ImmutableSolidColorBrush(Color.Parse("#D93025"));
-    private static readonly IBrush AcentoExito = new ImmutableSolidColorBrush(Color.Parse("#2A9D8F"));
-    private static readonly IBrush AcentoAdvertencia = new ImmutableSolidColorBrush(Color.Parse("#D4A017"));
-
     private static KpiInicioPresentacion MapearKpi(KpiTableroDatos k)
     {
         var icono = k.Clave switch
@@ -270,20 +302,15 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
             "ROS_PENDIENTES" or "DERECHOS_PENDIENTES" or "HALLAZGOS_ABIERTOS" => IconoSicafin.Documento,
             _ => IconoSicafin.Indicador,
         };
-        IBrush? acento = k.Acento switch
-        {
-            "error" => AcentoError,
-            "exito" => AcentoExito,
-            "advertencia" => AcentoAdvertencia,
-            _ => null,
-        };
+        var tipoAcento = k.Acento is "error" or "exito" or "advertencia" ? k.Acento : null;
         return new KpiInicioPresentacion(
             k.Clave,
             k.Etiqueta,
             k.TextoValor,
             string.IsNullOrWhiteSpace(k.Subtexto) ? "Resumen vigente" : k.Subtexto,
             icono,
-            acento);
+            Acento: null,
+            TipoAcento: tipoAcento);
     }
 
     private void RecalcularProyecciones()
@@ -390,6 +417,9 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         OnPropertyChanged(nameof(HayFilaPrincipalAnalitica));
         OnPropertyChanged(nameof(SerieFlujoComparativo));
         OnPropertyChanged(nameof(HayPanelFlujo));
+        OnPropertyChanged(nameof(FlujoEtiquetaPrimaria));
+        OnPropertyChanged(nameof(FlujoEtiquetaSecundaria));
+        OnPropertyChanged(nameof(FlujoEtiquetaNeta));
         OnPropertyChanged(nameof(FlujoEntradasTexto));
         OnPropertyChanged(nameof(FlujoSalidasTexto));
         OnPropertyChanged(nameof(FlujoNetoTexto));
@@ -444,11 +474,18 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         await CargarAsync(ObtenerClavePeriodoActual(), [], cancellationToken);
     }
 
+    partial void OnPeriodoSeleccionadoChanged(string value) => MensajeValidacion = null;
+
     [RelayCommand]
     private async Task ReintentarBloqueAsync(ErrorBloqueTablero? error, CancellationToken cancellationToken)
     {
         if (Volatile.Read(ref _liberado) != 0 || error is null || _sesion is null || EstaCargando)
         {
+            return;
+        }
+        if (_periodoAplicadoClave is { } periodoAplicado)
+        {
+            await CargarAsync(periodoAplicado, [error.Clave], cancellationToken, _fechaDesdeAplicada, _fechaHastaAplicada);
             return;
         }
         MensajeValidacion = ValidarFechas();
@@ -469,12 +506,20 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         _ = ActualizarCommand.ExecuteAsync(null);
     }
 
-    private async Task CargarAsync(string periodo, IEnumerable<string> bloques, CancellationToken cancellationToken)
+    private async Task CargarAsync(
+        string periodo,
+        IEnumerable<string> bloques,
+        CancellationToken cancellationToken,
+        string? fechaDesdeExplicita = null,
+        string? fechaHastaExplicita = null)
     {
         if (Volatile.Read(ref _liberado) != 0)
         {
             return;
         }
+
+        var bloquesLista = bloques as ICollection<string> ?? bloques.ToArray();
+        var esParcial = bloquesLista.Count > 0;
 
         CancelarCarga();
         var carga = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -497,12 +542,19 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         try
         {
             var solicitud = new ResumenTableroSolicitud { Preset = periodo };
-            if (EsPersonalizado)
+            var esPeriodoPersonalizado = string.Equals(periodo, "PERSONALIZADO", StringComparison.Ordinal);
+            var fechaDesde = esParcial
+                ? fechaDesdeExplicita
+                : (esPeriodoPersonalizado ? FechaDesde?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null);
+            var fechaHasta = esParcial
+                ? fechaHastaExplicita
+                : (esPeriodoPersonalizado ? FechaHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null);
+            if (esPeriodoPersonalizado)
             {
-                solicitud.FechaDesde = FechaDesde?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
-                solicitud.FechaHasta = FechaHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+                solicitud.FechaDesde = fechaDesde ?? string.Empty;
+                solicitud.FechaHasta = fechaHasta ?? string.Empty;
             }
-            solicitud.BloquesSolicitados.AddRange(bloques);
+            solicitud.BloquesSolicitados.AddRange(bloquesLista);
             var respuesta = await _consultar(solicitud, carga.Token);
             if (generacion != Volatile.Read(ref _generacion) || carga.IsCancellationRequested)
             {
@@ -515,6 +567,9 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
                 {
                     Bloques.Clear();
                     ErroresBloques.Clear();
+                    _periodoAplicadoClave = null;
+                    _fechaDesdeAplicada = null;
+                    _fechaHastaAplicada = null;
                     HayAlertas = false;
                     ResumenAlertas = string.Empty;
                     MensajeError = respuesta.Error?.Mensaje ?? "Su sesión dejó de ser válida.";
@@ -525,20 +580,37 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
                 MensajeError = respuesta.Error?.Mensaje ?? "No se pudo actualizar el tablero. Intente nuevamente.";
                 return;
             }
-            if (bloques.Any())
+            if (esParcial)
             {
-                var claves = bloques.ToHashSet(StringComparer.Ordinal);
-                foreach (var anterior in Bloques.Where(b => claves.Contains(b.Clave)).ToArray())
+                var claves = bloquesLista.ToHashSet(StringComparer.Ordinal);
+                var indicesOriginales = new Dictionary<string, int>(StringComparer.Ordinal);
+                for (var i = 0; i < Bloques.Count; i++)
                 {
-                    Bloques.Remove(anterior);
+                    if (claves.Contains(Bloques[i].Clave))
+                    {
+                        indicesOriginales.TryAdd(Bloques[i].Clave, i);
+                    }
                 }
-                foreach (var anterior in ErroresBloques.Where(b => claves.Contains(b.Clave)).ToArray())
+                foreach (var anterior in ErroresBloques.Where(e => claves.Contains(e.Clave)).ToArray())
                 {
                     ErroresBloques.Remove(anterior);
                 }
+                var recibidas = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var bloque in respuesta.Bloques)
                 {
-                    Bloques.Add(bloque);
+                    recibidas.Add(bloque.Clave);
+                    if (indicesOriginales.TryGetValue(bloque.Clave, out var indiceOriginal) && indiceOriginal < Bloques.Count)
+                    {
+                        Bloques[indiceOriginal] = bloque;
+                    }
+                    else
+                    {
+                        Bloques.Add(bloque);
+                    }
+                }
+                foreach (var anterior in Bloques.Where(b => claves.Contains(b.Clave) && !recibidas.Contains(b.Clave)).ToArray())
+                {
+                    Bloques.Remove(anterior);
                 }
             }
             else
@@ -549,20 +621,40 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
                 {
                     Bloques.Add(bloque);
                 }
+                _periodoAplicadoClave = periodo;
+                _fechaDesdeAplicada = fechaDesde;
+                _fechaHastaAplicada = fechaHasta;
             }
             foreach (var error in respuesta.ErroresBloques)
             {
                 var previo = ErroresBloques.FirstOrDefault(e => e.Clave == error.Clave);
                 if (previo is not null)
                 {
-                    ErroresBloques.Remove(previo);
+                    var indiceError = ErroresBloques.IndexOf(previo);
+                    ErroresBloques[indiceError] = error;
                 }
-                ErroresBloques.Add(error);
+                else
+                {
+                    ErroresBloques.Add(error);
+                }
             }
             RolVisible = string.IsNullOrWhiteSpace(respuesta.RolPrincipal) ? RolVisible : respuesta.RolPrincipal;
-            ResumenAlertas = respuesta.ResumenAlertas;
-            HayAlertas = respuesta.HayAlertas;
-            PeriodoAplicado = $"{respuesta.FechaDesde} – {respuesta.FechaHasta} · {respuesta.Agrupacion}";
+            if (esParcial)
+            {
+                HayAlertas = ErroresBloques.Count > 0;
+                ResumenAlertas = ErroresBloques.Count switch
+                {
+                    0 => string.Empty,
+                    1 => "1 bloque con error",
+                    _ => $"{ErroresBloques.Count} bloques con error",
+                };
+            }
+            else
+            {
+                ResumenAlertas = respuesta.ResumenAlertas;
+                HayAlertas = respuesta.HayAlertas;
+                PeriodoAplicado = $"{respuesta.FechaDesde} – {respuesta.FechaHasta} · {respuesta.Agrupacion}";
+            }
             NotificarSecciones();
         }
         catch (OperationCanceledException) when (carga.IsCancellationRequested)
@@ -573,6 +665,10 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         {
             // El canal o la pantalla se liberaron mientras la consulta seguía en curso.
         }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada)
+        {
+            // La sesión está bloqueada localmente por inactividad; se omite el error de conexión.
+        }
         catch (InvalidOperationException)
         {
             if (generacion == Volatile.Read(ref _generacion) && Volatile.Read(ref _liberado) == 0)
@@ -580,11 +676,28 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
                 MensajeError = "No se pudo conectar con el servicio del tablero. Intente nuevamente.";
             }
         }
-        catch (RpcException)
+        catch (RpcException ex) when (!carga.IsCancellationRequested)
         {
-            if (generacion == Volatile.Read(ref _generacion))
+            if (generacion == Volatile.Read(ref _generacion) && Volatile.Read(ref _liberado) == 0)
             {
-                MensajeError = "No se pudo conectar con el servicio del tablero. Intente nuevamente.";
+                var codigo = ex.Trailers.GetValue("codigo-error");
+                if (EsErrorDeSesion(codigo) || ex.StatusCode == StatusCode.Unauthenticated)
+                {
+                    Bloques.Clear();
+                    ErroresBloques.Clear();
+                    _periodoAplicadoClave = null;
+                    _fechaDesdeAplicada = null;
+                    _fechaHastaAplicada = null;
+                    HayAlertas = false;
+                    ResumenAlertas = string.Empty;
+                    MensajeError = "Su sesión dejó de ser válida.";
+                    NotificarSecciones();
+                    NotificarErrorSesion(EsErrorDeSesion(codigo) ? codigo : "E-SEG-SESION");
+                }
+                else
+                {
+                    MensajeError = "No se pudo conectar con el servicio del tablero. Intente nuevamente.";
+                }
             }
         }
         finally
@@ -615,7 +728,22 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         {
             return "Seleccione las fechas Desde y Hasta.";
         }
-        return FechaDesde.Value.Date > FechaHasta.Value.Date ? "La fecha Desde no puede ser posterior a Hasta." : null;
+        var desde = DateOnly.FromDateTime(FechaDesde.Value.Date);
+        var hasta = DateOnly.FromDateTime(FechaHasta.Value.Date);
+        var hoy = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().Date);
+        if (desde > hasta)
+        {
+            return "La fecha Desde no puede ser posterior a Hasta.";
+        }
+        if (hasta > hoy)
+        {
+            return "La fecha Hasta no puede ser futura.";
+        }
+        if (hasta.DayNumber - desde.DayNumber >= 366)
+        {
+            return "El rango personalizado no puede superar los 365 días.";
+        }
+        return null;
     }
 
     private string TextoSaludo() => Canal.Reloj.GetLocalNow().Hour switch
@@ -663,6 +791,9 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         PeriodoAplicado = "Seleccione un período para consultar el tablero.";
         Bloques.Clear();
         ErroresBloques.Clear();
+        _periodoAplicadoClave = null;
+        _fechaDesdeAplicada = null;
+        _fechaHastaAplicada = null;
         HayAlertas = false;
         ResumenAlertas = string.Empty;
         CargaIniciada = false;

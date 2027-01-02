@@ -240,6 +240,18 @@ public sealed partial class ListadoTesoreriaViewModel(
                 return;
             }
 
+            if (respuesta.Exito && respuesta.Filas.Count == 0 && respuesta.TotalRegistros > 0 && pagina > 1)
+            {
+                int totalSeguro = (int)Math.Min(respuesta.TotalRegistros, int.MaxValue);
+                int ultimaPagina = Math.Max(1, (int)((totalSeguro + (long)TamanoPagina - 1) / TamanoPagina));
+                using AsyncUnaryCall<ListadoTesoreriaRespuesta> reintento = Llamar(ultimaPagina, origen.Token);
+                respuesta = await reintento.ResponseAsync;
+                if (!EsVigente(origen))
+                {
+                    return;
+                }
+            }
+
             if (!respuesta.Exito)
             {
                 Error = respuesta.Error?.Mensaje ?? "No se pudo consultar el listado.";
@@ -250,10 +262,6 @@ public sealed partial class ListadoTesoreriaViewModel(
             Filas = [.. respuesta.Filas.Select(static fila => new FilaTesoreriaLista(fila))];
             TotalRegistros = (int)Math.Min(respuesta.TotalRegistros, int.MaxValue);
             PaginaActual = TotalRegistros == 0 ? 1 : Math.Clamp(respuesta.Pagina, 1, TotalPaginas);
-            if (!HayFilas && TotalRegistros > 0 && pagina > 1)
-            {
-                await CargarAsync(TotalPaginas, cancellationToken);
-            }
         }
         catch (OperationCanceledException) when (origen.IsCancellationRequested)
         {

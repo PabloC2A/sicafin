@@ -345,5 +345,10 @@ public static class EvaluadorCapacidadesSesion
             capacidades.Add(SuplenciaRegistrar);
             capacidades.Add(SuplenciaCerrar);
         }
+
+        if (!tieneSoloRolesFijos && permisos.Contains("d13.configurar_institucion_y_oficinas", StringComparer.Ordinal))
+        {
+            capacidades.Add(InstitucionVer);
+        }
     }
 }

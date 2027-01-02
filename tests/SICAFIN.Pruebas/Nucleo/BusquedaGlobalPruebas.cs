@@ -183,6 +183,38 @@ public sealed class BusquedaGlobalPruebas
         finally { ventana.Close(); }
     });
 
+    [Fact]
+    public Task ConsultaAnteriorNoSeEjecutaCuandoCambiaAntesDelDebounce() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var reloj = new FakeTimeProvider();
+            using var transporte = new TransporteBusqueda(false);
+            var sesion = new ConstructorSesionEscritorio().ConReloj(reloj).ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            using var canal = sesion.ConstruirCanal();
+            using var socios = new PantallaSociosViewModel(canal);
+            using var vm = new BusquedaGlobalViewModel(canal, sesion.ConstruirContextoSesion(), [socios], _ => { });
+            var terminado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void AlCambiar(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(vm.Buscando) && !vm.Buscando)
+                {
+                    terminado.TrySetResult();
+                }
+            }
+            try
+            {
+                vm.Consulta = "cl";
+                reloj.Advance(TimeSpan.FromMilliseconds(100));
+                vm.Consulta = "cliente";
+                vm.PropertyChanged += AlCambiar;
+                reloj.Advance(TimeSpan.FromMilliseconds(300));
+                await terminado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                Assert.Single(transporte.Llamadas);
+            }
+            finally { vm.PropertyChanged -= AlCambiar; }
+        });
+
     private sealed class TransporteBusqueda(bool fallaCredito) : HttpMessageHandler
     {
         public ConcurrentBag<string> Llamadas { get; } = [];

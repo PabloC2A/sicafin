@@ -42,6 +42,7 @@ public sealed class SociosEscritorioPruebas
             using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
             using var ficha = sesion.PrepararPantalla(new PantallaFichaSocioViewModel(canal));
             using var principal = new MainWindowViewModel(new CatalogoPantallas([padron, baja, ficha]), canal);
+            principal.EstaAutenticado = true;
             principal.PantallaActiva = padron;
             await padron.ConsultarPadronCommand.ExecuteAsync(null);
 

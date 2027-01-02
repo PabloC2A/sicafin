@@ -53,7 +53,7 @@ public sealed class ListadoCuentasAhorroRepositorio : IListadoCuentasAhorroRepos
             Limite = filtro.TamanoPagina,
             Salto = (long)(filtro.Pagina - 1) * filtro.TamanoPagina
         };
-        var total = await tx.Conexion.QuerySingleAsync<int>(new CommandDefinition(
+        var total = await tx.Conexion.QuerySingleAsync<long>(new CommandDefinition(
             BaseSql + "SELECT count(*) FROM filtrado;", parametros, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
         if (total == 0)
         {

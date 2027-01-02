@@ -47,7 +47,11 @@ public sealed class InactividadSesionPruebas
     {
         var reloj = new FakeTimeProvider();
         using var servidor = new ServidorGrpcSimulado().Registrar<DesbloquearSesionSolicitud, DesbloquearSesionRespuesta>(
-            "/DesbloquearSesion", solicitud => new DesbloquearSesionRespuesta { Exito = solicitud.Clave == "correcta" });
+            "/DesbloquearSesion", solicitud => new DesbloquearSesionRespuesta
+            {
+                Exito = solicitud.Clave == "correcta",
+                NuevoToken = solicitud.Clave == "correcta" ? "token-desbloqueado-sintetico" : string.Empty,
+            });
         using var canal = new CanalServicio(servidor, reloj: reloj);
         using var vm = new MainWindowViewModel(new CatalogoPantallas([]), canal) { EstaAutenticado = true };
         vm.IniciarControlInactividad();
@@ -217,6 +221,70 @@ public sealed class InactividadSesionPruebas
         await desbloqueo;
         Assert.True(vm.SesionBloqueada);
         Assert.Empty(vm.ClaveDesbloqueo);
+    });
+
+    [Fact]
+    public Task RespuestaDeDesbloqueoSinNuevoTokenNoDesbloqueaLaSesion() => SesionAvalonia.EjecutarAsync(async () =>
+    {
+        var reloj = new FakeTimeProvider();
+        using var servidor = new ServidorGrpcSimulado().Registrar<DesbloquearSesionSolicitud, DesbloquearSesionRespuesta>(
+            "/DesbloquearSesion", _ => new DesbloquearSesionRespuesta { Exito = true, NuevoToken = string.Empty });
+        using var canal = new CanalServicio(servidor, reloj: reloj);
+        canal.EstablecerSesion("token-inicial-sintetico");
+        using var vm = new MainWindowViewModel(new CatalogoPantallas([]), canal) { EstaAutenticado = true };
+        vm.IniciarControlInactividad();
+        reloj.Advance(TimeSpan.FromMinutes(15));
+        Dispatcher.UIThread.RunJobs();
+        vm.ClaveDesbloqueo = "correcta";
+        await vm.DesbloquearSesionCommand.ExecuteAsync(null);
+        Assert.True(vm.SesionBloqueada);
+        Assert.NotEmpty(vm.ErrorDesbloqueo);
+        Assert.Empty(vm.ClaveDesbloqueo);
+    });
+
+    [Fact]
+    public Task InterceptorIgnoraErrorDeSesionDeUnTokenAnterior() => SesionAvalonia.EjecutarAsync(async () =>
+    {
+        var reloj = new FakeTimeProvider();
+        using var transporte = new TransporteDemorado();
+        using var canal = new CanalServicio(transporte, reloj: reloj);
+        var expiraciones = 0;
+        canal.SesionExpirada += _ => Interlocked.Increment(ref expiraciones);
+        canal.EstablecerSesion("sesion-vieja-sintetica");
+        var cliente = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
+        var llamada = cliente.CerrarSesionAsync(new CerrarSesionSolicitud(),
+            deadline: canal.CalcularPlazoUtc(TimeSpan.FromSeconds(5))).ResponseAsync;
+        await transporte.Iniciado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        canal.EstablecerSesion("sesion-nueva-sintetica");
+        transporte.Respuesta.TrySetResult(ServidorGrpcSimulado.CrearRespuestaError(
+            Grpc.Core.StatusCode.Unauthenticated, "E-SEG-SESION"));
+
+        await Assert.ThrowsAsync<Grpc.Core.RpcException>(async () => await llamada);
+        Assert.Equal(0, Volatile.Read(ref expiraciones));
+    });
+
+    [Fact]
+    public Task CerrarSesionBloqueadaMientrasDesbloqueaConservaLaClave() => SesionAvalonia.EjecutarAsync(async () =>
+    {
+        var reloj = new FakeTimeProvider();
+        using var transporte = new TransporteDemorado();
+        using var canal = new CanalServicio(transporte, reloj: reloj);
+        using var vm = new MainWindowViewModel(new CatalogoPantallas([]), canal) { EstaAutenticado = true };
+        vm.IniciarControlInactividad();
+        reloj.Advance(TimeSpan.FromMinutes(15));
+        Dispatcher.UIThread.RunJobs();
+        vm.ClaveDesbloqueo = "clave-en-curso";
+        var desbloqueo = vm.DesbloquearSesionCommand.ExecuteAsync(null);
+        await transporte.Iniciado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        vm.ClaveDesbloqueo = "nueva-clave";
+        Assert.False(vm.CerrarSesionBloqueadaCommand.CanExecute(null));
+        await vm.CerrarSesionBloqueadaCommand.ExecuteAsync(null);
+        Assert.Equal("nueva-clave", vm.ClaveDesbloqueo);
+
+        transporte.Respuesta.TrySetResult(ServidorGrpcSimulado.CrearRespuestaOk(new DesbloquearSesionRespuesta { Exito = false }));
+        await desbloqueo;
     });
 
     private sealed class TransporteDemorado : HttpMessageHandler

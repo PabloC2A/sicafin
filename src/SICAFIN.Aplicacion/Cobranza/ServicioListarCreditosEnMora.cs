@@ -62,7 +62,10 @@ public sealed class ServicioListarCreditosEnMora(
 
             var dias = umbral.Valor.Value;
             var pagina = await repositorio.ListarAsync(consulta, fechaCorte, dias, token).ConfigureAwait(false);
-            return new ListadoMoraDto(fechaCorte, dias, consulta.Pagina, pagina.TotalRegistros,
+            var paginaEfectiva = pagina.TotalRegistros == 0
+                ? 1
+                : Math.Min(consulta.Pagina, (int)Math.Max(1L, Math.Min(int.MaxValue, ((pagina.TotalRegistros - 1) / consulta.TamanoPagina) + 1)));
+            return new ListadoMoraDto(fechaCorte, dias, paginaEfectiva, pagina.TotalRegistros,
                 pagina.TotalEtapaJudicial, pagina.MaximoDiasMora,
                 [.. pagina.Filas.Select(c => new CreditoEnMoraDto(
                     c.CreditoId, c.NumeroOperacion, c.SocioId, c.NumeroSocio, c.NombreSocio,

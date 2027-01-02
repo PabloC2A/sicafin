@@ -57,6 +57,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
 
     partial void OnConsultaChanged(string value)
     {
+        int revisionProgramada;
         CancellationTokenSource? anterior;
         lock (_bloqueoConsulta)
         {
@@ -65,7 +66,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
                 return;
             }
 
-            ++_revision;
+            revisionProgramada = ++_revision;
             anterior = _consulta;
             _consulta = null;
         }
@@ -85,7 +86,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         Resultados = BuscarPantallas(texto);
         Buscando = true;
         OnPropertyChanged(nameof(SinResultados));
-        _debounce.Programar(() => BuscarAsync(texto));
+        _debounce.Programar(() => BuscarAsync(texto, revisionProgramada));
     }
 
     partial void OnResultadosChanged(IReadOnlyList<ResultadoBusquedaGlobal> value) =>
@@ -180,20 +181,18 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
             CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta,
         ]);
 
-    private async Task BuscarAsync(string texto)
+    private async Task BuscarAsync(string texto, int revisionProgramada)
     {
         var cts = new CancellationTokenSource();
-        int revision;
         CancellationTokenSource? anterior;
         lock (_bloqueoConsulta)
         {
-            if (_liberado)
+            if (_liberado || revisionProgramada != _revision)
             {
                 cts.Dispose();
                 return;
             }
 
-            revision = _revision;
             anterior = _consulta;
             _consulta = cts;
         }
@@ -209,7 +208,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
             bool sigueVigente;
             lock (_bloqueoConsulta)
             {
-                sigueVigente = !_liberado && revision == _revision && !cts.IsCancellationRequested;
+                sigueVigente = !_liberado && revisionProgramada == _revision && !cts.IsCancellationRequested;
             }
 
             if (sigueVigente)
@@ -227,7 +226,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
                     _consulta = null;
                 }
 
-                actualizarBuscando = !_liberado && revision == _revision;
+                actualizarBuscando = !_liberado && revisionProgramada == _revision;
             }
 
             cts.Dispose();

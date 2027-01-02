@@ -22,7 +22,8 @@
                                Texto="{Binding ClaveDesbloqueo, Mode=TwoWay}"
                                Etiqueta="Contraseña"
                                MarcaDeAgua="Contraseña"
-                               LongitudMaxima="256" />
+                               LongitudMaxima="256"
+                               IsEnabled="{Binding !OperacionBloqueoEnCurso}" />
         <Border Background="{DynamicResource ColorSuperficieError}"
                 BorderBrush="{DynamicResource ColorBordeError}" BorderThickness="1"
                 CornerRadius="6" Padding="10,8"
@@ -38,9 +39,9 @@
           <TextBlock Text="{Binding AdvertenciaBloqueo}" Foreground="{DynamicResource ColorTextoAdvertencia}" TextWrapping="Wrap" />
         </Border>
         <Button Classes="boton-primario" HorizontalAlignment="Stretch"
-                Content="Desbloquear" IsDefault="True" Command="{Binding DesbloquearSesionCommand}" IsEnabled="{Binding !CerrandoSesion}" />
+                Content="Desbloquear" IsDefault="True" Command="{Binding DesbloquearSesionCommand}" />
         <Button Classes="boton-secundario" HorizontalAlignment="Stretch"
-                Content="Cerrar sesión" Command="{Binding CerrarSesionBloqueadaCommand}" IsEnabled="{Binding !DesbloquearSesionCommand.IsRunning}" />
+                Content="Cerrar sesión" Command="{Binding CerrarSesionBloqueadaCommand}" />
       </StackPanel>
     </Border>
   </Grid>

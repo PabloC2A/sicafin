@@ -117,7 +117,7 @@ public sealed class ListadoCreditoIntegracionPruebas : BaseDePrueba
         var fuera = await grpc.ListarCreditoYSolicitudes(pedido, contexto);
         Assert.True(fuera.Exito);
         Assert.Equal(2, fuera.TotalRegistros);
-        Assert.Empty(fuera.Filas);
+        Assert.Single(fuera.Filas);
         pedido.Pagina = 1;
         pedido.Busqueda = "1700000002";
         pedido.Estado = "aprobada";

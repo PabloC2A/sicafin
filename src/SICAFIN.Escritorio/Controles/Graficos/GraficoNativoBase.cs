@@ -390,15 +390,16 @@ public sealed class VisualGraficoNativo : Control
         {
             var dolares = valor / 100m;
             var abs = Math.Abs(dolares);
+            var prefijo = dolares < 0 ? "-$ " : "$ ";
             if (abs >= 1_000_000m)
             {
-                return "$ " + (dolares / 1_000_000m).ToString("0.#", CultureInfo.InvariantCulture) + "M";
+                return prefijo + (abs / 1_000_000m).ToString("0.#", CultureInfo.InvariantCulture) + "M";
             }
             if (abs >= 1_000m)
             {
-                return "$ " + (dolares / 1_000m).ToString("0.#", CultureInfo.InvariantCulture) + "k";
+                return prefijo + (abs / 1_000m).ToString("0.#", CultureInfo.InvariantCulture) + "k";
             }
-            return "$ " + dolares.ToString("0", CultureInfo.InvariantCulture);
+            return prefijo + abs.ToString(abs < 10m ? "0.##" : "0", CultureInfo.InvariantCulture);
         }
 
         if (unidad == "BPS")
@@ -781,8 +782,8 @@ public sealed class VisualGraficoNativo : Control
     internal static IReadOnlyList<PuntoTableroDatos> AgruparCategorias(IEnumerable<PuntoTableroDatos> puntos, bool permitirNegativos = false)
     {
         var ordenados = permitirNegativos
-            ? puntos.OrderByDescending(static x => x.Valor).ToArray()
-            : puntos.OrderByDescending(static x => Math.Max(0L, x.Valor)).ToArray();
+            ? puntos.OrderByDescending(static x => NegativoSeguro(x.Valor)).ToArray()
+            : puntos.Where(static x => x.Valor > 0).OrderByDescending(static x => x.Valor).ToArray();
         if (ordenados.Length <= 6)
         {
             return ordenados;
@@ -1047,12 +1048,24 @@ public abstract partial class GraficoNativoBase : UserControl
             return;
         }
 
+        var esIngresosGastos = string.Equals(serie.Clave, "INGRESOS_GASTOS", StringComparison.Ordinal);
+        var tieneNeto = puntos.Any(static p => p.ValorTerciario != 0);
+        var etiqueta1 = esIngresosGastos ? "Ingresos" : "Entradas";
+        var etiqueta2 = esIngresosGastos ? "Gastos" : "Salidas";
+        var etiqueta3 = esIngresosGastos ? "Resultado" : "Neto";
         var recorridoDona = 0d;
         for (var indice = 0; indice < puntos.Count; indice++)
         {
             var punto = puntos[indice];
+            if (Modo == ModoGraficoNativo.Dona && punto.Valor <= 0)
+            {
+                continue;
+            }
+
             var textoTip = Modo == ModoGraficoNativo.Comparativo
-                ? $"{punto.Etiqueta}\nEntradas: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}\nSalidas: {VisualGraficoNativo.FormatearValor(punto.ValorSecundario, serie.Unidad)}\nNeto: {VisualGraficoNativo.FormatearValor(punto.ValorTerciario, serie.Unidad)}"
+                ? (tieneNeto
+                    ? $"{punto.Etiqueta}\n{etiqueta1}: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}\n{etiqueta2}: {VisualGraficoNativo.FormatearValor(punto.ValorSecundario, serie.Unidad)}\n{etiqueta3}: {VisualGraficoNativo.FormatearValor(punto.ValorTerciario, serie.Unidad)}"
+                    : $"{punto.Etiqueta}\n{etiqueta1}: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}\n{etiqueta2}: {VisualGraficoNativo.FormatearValor(punto.ValorSecundario, serie.Unidad)}")
                 : $"{punto.Etiqueta}: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}";
 
             if (Modo == ModoGraficoNativo.Comparativo)

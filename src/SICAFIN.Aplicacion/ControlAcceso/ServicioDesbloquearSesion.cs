@@ -195,6 +195,9 @@ public sealed class ServicioDesbloquearSesion
 
             if (!_actividad.RotarActividad(sesionId, nuevaSesionId))
             {
+                await using var txCompensacion = await _unidad.Iniciar(ct).ConfigureAwait(false);
+                await _repositorio.CerrarSesion(txCompensacion, nuevaSesionId, _reloj.GetUtcNow(), ct).ConfigureAwait(false);
+                _ = await txCompensacion.Confirmar(ct).ConfigureAwait(false);
                 return SesionInvalida();
             }
 

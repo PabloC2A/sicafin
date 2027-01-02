@@ -186,9 +186,12 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
         catch (RpcException) when (ct.IsCancellationRequested) { }
         finally
         {
-            if (consulta == _versionEvidencias && EsSesionVigente(version))
+            if (ReferenceEquals(_consultaEvidencias, origen))
             {
                 _consultaEvidencias = null;
+            }
+            if (consulta == _versionEvidencias && EsSesionVigente(version))
+            {
                 CargandoEvidencias = false;
                 NotificarPaginacionEvidencias();
             }

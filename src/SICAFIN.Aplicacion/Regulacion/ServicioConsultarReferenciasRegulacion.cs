@@ -8,13 +8,12 @@ using SICAFIN.Dominio.Comun;
 namespace SICAFIN.Aplicacion.Regulacion;
 
 public sealed class ServicioConsultarReferenciasRegulacion(
-    IUnidadDeTrabajo unidad, ISesion sesion, ISesionUsuarioRepositorio sesiones,
+    ISesion sesion, ISesionUsuarioRepositorio sesiones,
     IReferenciasRegulacionRepositorio referencias, ITraductorErrores traductor)
 {
     public async Task<RespuestaAplicacion<IReadOnlyList<ReferenciaRegulacion>>> Consultar(
         string tipo, int limite = 500, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(unidad);
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(sesiones);
         ArgumentNullException.ThrowIfNull(referencias);
@@ -61,20 +60,17 @@ public sealed class ServicioConsultarReferenciasRegulacion(
 
         try
         {
-            await using var tx = await unidad.Iniciar(ct).ConfigureAwait(false);
-            var acceso = await sesiones.ObtenerRolesYPermisos(tx, usuarioId, ct).ConfigureAwait(false);
+            var acceso = await sesiones.ObtenerRolesYPermisos(usuarioId, ct).ConfigureAwait(false);
             var autorizado = permisos.Select(p => PoliticaAutorizacion.PermisoEfectivo(p,
                 "Se requiere permiso para consultar estas referencias regulatorias.", excluirAuditor: false)
                 .Evaluar(acceso)).Any(r => r.EsExito);
             if (!autorizado)
             {
-                await tx.Deshacer(ct).ConfigureAwait(false);
                 return RespuestaAplicacion.Fallo<IReadOnlyList<ReferenciaRegulacion>>(
                     "E-SEG-PERMISO-DENEGADO", "Se requiere permiso para consultar estas referencias regulatorias.");
             }
 
-            var datos = await referencias.Listar(tx, clase, tope, ct).ConfigureAwait(false);
-            await tx.Deshacer(ct).ConfigureAwait(false);
+            var datos = await referencias.Listar(clase, tope, ct).ConfigureAwait(false);
             return RespuestaAplicacion.Exito(datos);
         }
         catch (DbException ex)

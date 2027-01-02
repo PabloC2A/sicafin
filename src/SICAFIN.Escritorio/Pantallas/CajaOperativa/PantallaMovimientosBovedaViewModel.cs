@@ -79,22 +79,29 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
         _cargaCatalogo = carga;
         try
         {
-            using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
-                .ListarCajasYTiposTransaccionAsync(new ListarCajasYTiposTransaccionSolicitud(),
-                    deadline: Plazo(), cancellationToken: carga.Token);
-            var respuesta = await llamada.ResponseAsync;
-            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            try
             {
-                return;
-            }
-
-            TiposDisponibles.Clear();
-            if (respuesta.Exito)
-            {
-                foreach (var tipo in respuesta.TiposTransaccion.OrderBy(static t => t.Codigo, StringComparer.Ordinal))
+                using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                    .ListarCajasYTiposTransaccionAsync(new ListarCajasYTiposTransaccionSolicitud(),
+                        deadline: Plazo(), cancellationToken: carga.Token);
+                var respuesta = await llamada.ResponseAsync;
+                if (!EsSesionVigente(version) || carga.IsCancellationRequested)
                 {
-                    TiposDisponibles.Add(new OpcionCodigoCatalogo(tipo.Codigo, $"{tipo.Codigo} ({tipo.Naturaleza})"));
+                    return;
                 }
+
+                TiposDisponibles.Clear();
+                if (respuesta.Exito)
+                {
+                    foreach (var tipo in respuesta.TiposTransaccion.OrderBy(static t => t.Codigo, StringComparer.Ordinal))
+                    {
+                        TiposDisponibles.Add(new OpcionCodigoCatalogo(tipo.Codigo, $"{tipo.Codigo} ({tipo.Naturaleza})"));
+                    }
+                }
+            }
+            catch (RpcException) when (!carga.IsCancellationRequested)
+            {
+                // El catálogo de tipos de transacción puede no estar disponible para este rol.
             }
 
             if (!EsSesionVigente(version) || carga.IsCancellationRequested)

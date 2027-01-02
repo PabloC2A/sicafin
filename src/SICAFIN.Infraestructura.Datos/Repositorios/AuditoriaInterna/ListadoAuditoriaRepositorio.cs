@@ -34,6 +34,7 @@ public sealed class ListadoAuditoriaRepositorio(FabricaConexiones fabrica) : ILi
     {
         ArgumentNullException.ThrowIfNull(fabrica);
         ArgumentNullException.ThrowIfNull(filtro);
+        ArgumentOutOfRangeException.ThrowIfLessThan(filtro.TamanoPagina, 1);
         string origen = recurso switch
         {
             RecursoListadoAuditoria.Auditorias => Auditorias,
