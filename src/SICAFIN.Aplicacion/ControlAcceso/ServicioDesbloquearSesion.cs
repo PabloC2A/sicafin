@@ -6,7 +6,7 @@ using SICAFIN.Dominio.ControlAcceso;
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
 /// <summary>Resultado de revalidación de sesión con token rotado opcional.</summary>
-public sealed record RespuestaDesbloquearSesion(bool Exito, ErrorDesbloqueoSesion? Error, int IntentosRestantes, string? NuevoToken = null);
+public sealed record RespuestaDesbloquearSesion(bool Exito, ErrorDesbloqueoSesion? Error, string? NuevoToken = null);
 
 /// <summary>Error de revalidación independiente del dominio.</summary>
 public sealed record ErrorDesbloqueoSesion(string Codigo, string Mensaje, bool EsTecnico);
@@ -62,10 +62,10 @@ public sealed class ServicioDesbloquearSesion
         Error.Funcional("E-SEG-CREDENCIALES", "No se pudo desbloquear la sesión. Verifique sus credenciales.");
 
     private static RespuestaDesbloquearSesion SesionInvalida() =>
-        new(false, ProyectarError(Error.Funcional("E-SEG-SESION-VENCIDA", "La sesión no está vigente; inicie sesión nuevamente.")), 0);
+        new(false, ProyectarError(Error.Funcional("E-SEG-SESION-VENCIDA", "La sesión no está vigente; inicie sesión nuevamente.")));
 
     private static RespuestaDesbloquearSesion SesionRevocada() =>
-        new(false, ProyectarError(Error.Funcional("E-SEG-SESION", "La sesión ya no está habilitada; inicie sesión nuevamente.")), 0);
+        new(false, ProyectarError(Error.Funcional("E-SEG-SESION", "La sesión ya no está habilitada; inicie sesión nuevamente.")));
 
     /// <summary>Marca en el servidor la sesión autenticada actual como bloqueada por inactividad.</summary>
     public RespuestaDesbloquearSesion Bloquear()
@@ -78,7 +78,7 @@ public sealed class ServicioDesbloquearSesion
         }
 
         return _actividad.MarcarBloqueada(sesionId)
-            ? new(true, null, 0)
+            ? new(true, null)
             : SesionInvalida();
     }
 
@@ -136,7 +136,7 @@ public sealed class ServicioDesbloquearSesion
             if (!string.Equals(usuario.HashClave, previo.HashClave, StringComparison.Ordinal))
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
-                return new(false, ProyectarError(CredencialesInvalidas()), 0);
+                return new(false, ProyectarError(CredencialesInvalidas()));
             }
 
             if (!claveValida)
@@ -162,7 +162,7 @@ public sealed class ServicioDesbloquearSesion
                 }
 
                 var error = fallo.Error.Tipo == TipoError.Tecnico ? fallo.Error : CredencialesInvalidas();
-                return new(false, ProyectarError(error), 0);
+                return new(false, ProyectarError(error));
             }
 
             var momentoRotacion = _reloj.GetUtcNow();
@@ -182,7 +182,7 @@ public sealed class ServicioDesbloquearSesion
             if (creacion.EsFallo)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
-                return new(false, ProyectarError(creacion.Error), 0);
+                return new(false, ProyectarError(creacion.Error));
             }
 
             await _repositorio.CerrarSesion(tx, sesionId, momentoRotacion, ct).ConfigureAwait(false);
@@ -190,7 +190,7 @@ public sealed class ServicioDesbloquearSesion
             var confirmado = await tx.Confirmar(ct).ConfigureAwait(false);
             if (confirmado.EsFallo)
             {
-                return new(false, ProyectarError(confirmado.Error), 0);
+                return new(false, ProyectarError(confirmado.Error));
             }
 
             if (!_actividad.RotarActividad(sesionId, nuevaSesionId))
@@ -198,7 +198,7 @@ public sealed class ServicioDesbloquearSesion
                 return SesionInvalida();
             }
 
-            return new(true, null, 0, nuevoToken);
+            return new(true, null, nuevoToken);
         }
         finally
         {

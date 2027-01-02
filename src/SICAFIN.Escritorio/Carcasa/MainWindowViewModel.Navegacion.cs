@@ -278,6 +278,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AlternarBarraLateral()
     {
+        if (SesionBloqueada)
+        {
+            return;
+        }
+
         _preferenciaManualBarraLateral = true;
         BarraLateralColapsada = !BarraLateralColapsada;
     }
@@ -307,6 +312,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirPantalla(IPantalla? pantalla)
     {
+        if (SesionBloqueada)
+        {
+            return;
+        }
+
         if (pantalla is not null and not PantallaBajaSocioViewModel && Pantallas.Contains(pantalla))
         {
             SeccionAbierta = null;
@@ -322,7 +332,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirElementoLateral(ElementoMenuLateral? elemento)
     {
-        if (elemento is null || !EstaAutenticado)
+        if (elemento is null || !EstaAutenticado || SesionBloqueada)
         {
             return;
         }
@@ -338,7 +348,7 @@ public sealed partial class MainWindowViewModel
     }
     private void NavegarCuentaAhorro(DestinoCuentaAhorro destino, FilaCuentaAhorroPadron cuenta)
     {
-        if (!EstaAutenticado || string.IsNullOrWhiteSpace(cuenta.CuentaAhorroId))
+        if (!EstaAutenticado || SesionBloqueada || string.IsNullOrWhiteSpace(cuenta.CuentaAhorroId))
         {
             return;
         }

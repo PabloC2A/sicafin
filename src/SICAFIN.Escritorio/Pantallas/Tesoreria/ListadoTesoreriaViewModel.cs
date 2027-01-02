@@ -233,18 +233,7 @@ public sealed partial class ListadoTesoreriaViewModel(
         NotificarPagina();
         try
         {
-            var solicitud = new ListadoTesoreriaSolicitud
-            {
-                Busqueda = Busqueda,
-                Periodo = Periodo,
-                Estado = EstadoSeleccionado?.Codigo ?? string.Empty,
-                Tipo = TipoSeleccionado?.Codigo ?? string.Empty,
-                EntidadSfnId = _entidad,
-                CuentaInstId = _cuenta,
-                Pagina = pagina,
-                TamanoPagina = TamanoPagina,
-            };
-            using AsyncUnaryCall<ListadoTesoreriaRespuesta> llamada = Llamar(solicitud, origen.Token);
+            using AsyncUnaryCall<ListadoTesoreriaRespuesta> llamada = Llamar(pagina, origen.Token);
             ListadoTesoreriaRespuesta respuesta = await llamada.ResponseAsync;
             if (!EsVigente(origen))
             {
@@ -259,9 +248,9 @@ public sealed partial class ListadoTesoreriaViewModel(
             }
 
             Filas = [.. respuesta.Filas.Select(static fila => new FilaTesoreriaLista(fila))];
-            PaginaActual = respuesta.Pagina;
-            TotalRegistros = respuesta.TotalRegistros;
-            if (!HayFilas && PaginaActual > TotalPaginas)
+            TotalRegistros = (int)Math.Min(respuesta.TotalRegistros, int.MaxValue);
+            PaginaActual = TotalRegistros == 0 ? 1 : Math.Clamp(respuesta.Pagina, 1, TotalPaginas);
+            if (!HayFilas && TotalRegistros > 0 && pagina > 1)
             {
                 await CargarAsync(TotalPaginas, cancellationToken);
             }
@@ -269,12 +258,23 @@ public sealed partial class ListadoTesoreriaViewModel(
         catch (OperationCanceledException) when (origen.IsCancellationRequested)
         {
         }
+        catch (InvalidOperationException) when (canal.SesionBloqueada)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+            if (EsVigente(origen))
+            {
+                Error = "La conexión ya no está disponible.";
+            }
+        }
         catch (RpcException) when (!EsVigente(origen))
         {
         }
-        catch (RpcException)
+        catch (RpcException ex)
         {
             Error = "No se pudo consultar el listado de tesorería.";
+            notificarErrorSesion(ex.Trailers.GetValue("codigo-error"));
         }
         finally
         {
@@ -290,18 +290,69 @@ public sealed partial class ListadoTesoreriaViewModel(
     private bool EsVigente(CancellationTokenSource origen) =>
         !_liberado && ReferenceEquals(_consulta, origen) && !origen.IsCancellationRequested;
 
-    private AsyncUnaryCall<ListadoTesoreriaRespuesta> Llamar(
-        ListadoTesoreriaSolicitud solicitud, CancellationToken cancellationToken)
+    private AsyncUnaryCall<ListadoTesoreriaRespuesta> Llamar(int pagina, CancellationToken cancellationToken)
     {
         var cliente = canal.Cliente<ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient>();
         DateTime plazo = canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
+        string estado = EstadoSeleccionado?.Codigo ?? string.Empty;
+        string tipo = TipoSeleccionado?.Codigo ?? string.Empty;
         return listado switch
         {
-            ListadoTesoreria.Entidades => cliente.ListarEntidadesSfnAsync(solicitud, deadline: plazo, cancellationToken: cancellationToken),
-            ListadoTesoreria.Cuentas => cliente.ListarCuentasInstitucionalesAsync(solicitud, deadline: plazo, cancellationToken: cancellationToken),
-            ListadoTesoreria.Ordenes => cliente.ListarOrdenesTesoreriaAsync(solicitud, deadline: plazo, cancellationToken: cancellationToken),
-            ListadoTesoreria.Conciliaciones => cliente.ListarConciliacionesBancariasAsync(solicitud, deadline: plazo, cancellationToken: cancellationToken),
-            _ => cliente.ListarInversionesAsync(solicitud, deadline: plazo, cancellationToken: cancellationToken),
+            ListadoTesoreria.Entidades => cliente.ListarEntidadesSfnAsync(new ListarEntidadesSfnSolicitud
+            {
+                Busqueda = Busqueda,
+                Periodo = Periodo,
+                Estado = estado,
+                Tipo = tipo,
+                EntidadSfnId = _entidad,
+                CuentaInstId = _cuenta,
+                Pagina = pagina,
+                TamanoPagina = TamanoPagina,
+            }, deadline: plazo, cancellationToken: cancellationToken),
+            ListadoTesoreria.Cuentas => cliente.ListarCuentasInstitucionalesAsync(new ListarCuentasInstitucionalesSolicitud
+            {
+                Busqueda = Busqueda,
+                Periodo = Periodo,
+                Estado = estado,
+                Tipo = tipo,
+                EntidadSfnId = _entidad,
+                CuentaInstId = _cuenta,
+                Pagina = pagina,
+                TamanoPagina = TamanoPagina,
+            }, deadline: plazo, cancellationToken: cancellationToken),
+            ListadoTesoreria.Ordenes => cliente.ListarOrdenesTesoreriaAsync(new ListarOrdenesTesoreriaSolicitud
+            {
+                Busqueda = Busqueda,
+                Periodo = Periodo,
+                Estado = estado,
+                Tipo = tipo,
+                EntidadSfnId = _entidad,
+                CuentaInstId = _cuenta,
+                Pagina = pagina,
+                TamanoPagina = TamanoPagina,
+            }, deadline: plazo, cancellationToken: cancellationToken),
+            ListadoTesoreria.Conciliaciones => cliente.ListarConciliacionesBancariasAsync(new ListarConciliacionesBancariasSolicitud
+            {
+                Busqueda = Busqueda,
+                Periodo = Periodo,
+                Estado = estado,
+                Tipo = tipo,
+                EntidadSfnId = _entidad,
+                CuentaInstId = _cuenta,
+                Pagina = pagina,
+                TamanoPagina = TamanoPagina,
+            }, deadline: plazo, cancellationToken: cancellationToken),
+            _ => cliente.ListarInversionesAsync(new ListarInversionesSolicitud
+            {
+                Busqueda = Busqueda,
+                Periodo = Periodo,
+                Estado = estado,
+                Tipo = tipo,
+                EntidadSfnId = _entidad,
+                CuentaInstId = _cuenta,
+                Pagina = pagina,
+                TamanoPagina = TamanoPagina,
+            }, deadline: plazo, cancellationToken: cancellationToken),
         };
     }
 

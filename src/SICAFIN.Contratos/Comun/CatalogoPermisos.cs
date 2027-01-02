@@ -249,6 +249,9 @@ public static class CatalogoPermisos
     /// <summary>Permite configurar cajas y tipos de transacción.</summary>
     public const string ConfigurarCajasYTiposDeTransaccion = "d13.configurar_cajas_y_tipos_de_transaccion";
 
+    /// <summary>Permite configurar la institución y sus oficinas.</summary>
+    public const string ConfigurarInstitucionYOficinas = "d13.configurar_institucion_y_oficinas";
+
     /// <summary>Permite desbloquear o dar de baja cuentas de usuario.</summary>
     public const string DesbloquearODarDeBajaAUsuario = "d13.desbloquear_o_dar_de_baja_a_un_usuario";
 

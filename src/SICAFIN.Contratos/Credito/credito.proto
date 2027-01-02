@@ -593,7 +593,7 @@ message ResolverSolicitudAutorizacionExternaRespuesta {
 }
 
 // Contrato gRPC del módulo Originación de crédito.
-message ListarCreditoYSolicitudesPeticion {
+message ListarCreditoYSolicitudesSolicitud {
   string busqueda = 1;
   string estado = 2;
   int32 pagina = 3;
@@ -620,7 +620,7 @@ message ListarCreditoYSolicitudesRespuesta {
 }
 
 service ServicioCredito {
-  rpc ListarCreditoYSolicitudes (ListarCreditoYSolicitudesPeticion) returns (ListarCreditoYSolicitudesRespuesta);
+  rpc ListarCreditoYSolicitudes (ListarCreditoYSolicitudesSolicitud) returns (ListarCreditoYSolicitudesRespuesta);
   rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
   rpc ConsultarExpediente (ConsultarExpedienteSolicitud) returns (ConsultarExpedienteRespuesta);
   rpc AdjuntarDocumento (AdjuntarDocumentoSolicitud) returns (AdjuntarDocumentoRespuesta);

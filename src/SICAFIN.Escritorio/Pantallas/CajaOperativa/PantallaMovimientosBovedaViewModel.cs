@@ -96,6 +96,43 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
                     TiposDisponibles.Add(new OpcionCodigoCatalogo(tipo.Codigo, $"{tipo.Codigo} ({tipo.Naturaleza})"));
                 }
             }
+
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), carga.Token);
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            BovedasDisponibles.Clear();
+            BovedasDisponibles.Add(new OpcionCajaCatalogo(string.Empty, "Bóveda predeterminada de la oficina", true));
+            foreach (var caja in cajas.Where(static c => c.EsFondo))
+            {
+                BovedasDisponibles.Add(caja);
+            }
+
+            BovedaSeleccionada = BovedasDisponibles[0];
+
+            var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), carga.Token);
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            SupervisoresDisponibles.Clear();
+            SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+            foreach (var usuario in usuarios)
+            {
+                SupervisoresDisponibles.Add(usuario);
+            }
+
+            SupervisorSeleccionado = SupervisoresDisponibles[0];
+            OnPropertyChanged(nameof(ResumenTurno));
+            OnPropertyChanged(nameof(ResumenAprobacion));
         }
         catch (RpcException) when (!carga.IsCancellationRequested)
         {
@@ -116,43 +153,6 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
                 _cargaCatalogo = null;
             }
         }
-
-        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), carga.Token);
-        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
-        {
-            return;
-        }
-
-        BovedasDisponibles.Clear();
-        BovedasDisponibles.Add(new OpcionCajaCatalogo(string.Empty, "Bóveda predeterminada de la oficina", true));
-        foreach (var caja in cajas.Where(static c => c.EsFondo))
-        {
-            BovedasDisponibles.Add(caja);
-        }
-
-        BovedaSeleccionada = BovedasDisponibles[0];
-
-        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
-        if (!EsSesionVigente(version))
-        {
-            return;
-        }
-
-        SupervisoresDisponibles.Clear();
-        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
-        foreach (var usuario in usuarios)
-        {
-            SupervisoresDisponibles.Add(usuario);
-        }
-
-        SupervisorSeleccionado = SupervisoresDisponibles[0];
-        OnPropertyChanged(nameof(ResumenTurno));
-        OnPropertyChanged(nameof(ResumenAprobacion));
     }
 
     [RelayCommand]

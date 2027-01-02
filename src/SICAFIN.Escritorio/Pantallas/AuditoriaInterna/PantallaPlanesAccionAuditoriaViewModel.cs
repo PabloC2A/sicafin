@@ -37,14 +37,16 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     private ListadoAuditoriaViewModel? _listado;
     public ListadoAuditoriaViewModel Listado => _listado ??= new(
         [new(string.Empty, "Todos"), new("PENDIENTE", "Pendiente"), new("EN_CURSO", "En curso"), new("CUMPLIDO", "Cumplido")],
-        (solicitud, ct) => Cliente.ListarPlanesAccionAsync(solicitud, deadline: Plazo(), cancellationToken: ct),
+        (busqueda, filtro, pagina, tamanoPagina, ct) => Cliente.ListarPlanesAccionAsync(
+            new ListarPlanesAccionSolicitud { Busqueda = busqueda, Filtro = filtro, Pagina = pagina, TamanoPagina = tamanoPagina },
+            deadline: Plazo(), cancellationToken: ct),
         async id =>
         {
             ConsultaPlanId = id;
             await ConsultarPlanCommand.ExecuteAsync(null);
         },
         () => ConsultaPlanId = string.Empty,
-        () => VersionSesion, EsSesionVigente, NotificarErrorSesion);
+        () => VersionSesion, EsSesionVigente, () => UsuarioActualId is not null, () => Canal.SesionBloqueada, NotificarErrorSesion);
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();

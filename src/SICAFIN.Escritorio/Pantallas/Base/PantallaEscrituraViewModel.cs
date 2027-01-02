@@ -167,7 +167,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         {
             await CargarInicialAlAbrirAsync(CancellationToken.None);
         }
-        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or RpcException)
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or RpcException
+            || (ex is InvalidOperationException && Canal.SesionBloqueada))
         {
             // La carga inicial automática es oportunista y nunca interrumpe la navegación.
         }
@@ -432,6 +433,14 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // Se descarta la consulta cancelada por cambio de sesión o liberación de pantalla.
+        }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada)
+        {
+            // Se descarta la consulta cuando la sesión está bloqueada por inactividad.
+        }
+        catch (ObjectDisposedException)
+        {
+            // Se descarta la consulta si el canal ya fue liberado.
         }
         finally
         {

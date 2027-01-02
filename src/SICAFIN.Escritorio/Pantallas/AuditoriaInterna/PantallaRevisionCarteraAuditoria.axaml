@@ -93,7 +93,7 @@
         </TabItem>
 
         <TabItem Header="Consultar revisión">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Revisiones de cartera registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

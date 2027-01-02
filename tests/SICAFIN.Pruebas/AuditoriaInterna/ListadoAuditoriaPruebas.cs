@@ -135,52 +135,46 @@ public sealed class ListadoAuditoriaPruebas : BaseDePrueba
             var seguridad = new ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient(canal);
             var accesoAuditor = new Metadata { { "sicafin-sesion", auditor.Token } };
             var accesoOperador = new Metadata { { "sicafin-sesion", operador.Token } };
-            (Func<ListadoAuditoriaSolicitud, Metadata?, DateTime?, CancellationToken, AsyncUnaryCall<ListadoAuditoriaRespuesta>> Invocar,
+            (Func<string, string, int, int, Metadata?, DateTime?, CancellationToken, AsyncUnaryCall<ListadoAuditoriaRespuesta>> Invocar,
                 string Filtro, string Busqueda, string IdEsperado)[] consultas =
             [
-                (cliente.ListarAuditoriasAsync, "interna", "2026-11-01", idAuditoria),
-                (cliente.ListarPlanesAccionAsync, "pendiente", "CONCILIACIÓN", idPlan),
-                (cliente.ListarRevisionesCarteraAsync, "mensual", "2026-11-08", idRevision),
+                ((b, f, p, t, m, d, c) => cliente.ListarAuditoriasAsync(new ListarAuditoriasSolicitud { Busqueda = b, Filtro = f, Pagina = p, TamanoPagina = t }, m, d, c), "interna", "2026-11-01", idAuditoria),
+                ((b, f, p, t, m, d, c) => cliente.ListarPlanesAccionAsync(new ListarPlanesAccionSolicitud { Busqueda = b, Filtro = f, Pagina = p, TamanoPagina = t }, m, d, c), "pendiente", "CONCILIACIÓN", idPlan),
+                ((b, f, p, t, m, d, c) => cliente.ListarRevisionesCarteraAsync(new ListarRevisionesCarteraSolicitud { Busqueda = b, Filtro = f, Pagina = p, TamanoPagina = t }, m, d, c), "mensual", "2026-11-08", idRevision),
             ];
 
             foreach (var (invocar, filtro, busqueda, esperado) in consultas)
             {
-                var solicitud = new ListadoAuditoriaSolicitud { Filtro = filtro, Busqueda = busqueda, TamanoPagina = 1 };
-                var denegada = await RespuestaAsync(invocar(solicitud, accesoOperador, Plazo(), ct));
+                var denegada = await RespuestaAsync(invocar(busqueda, filtro, 0, 1, accesoOperador, Plazo(), ct));
                 Assert.False(denegada.Exito);
                 Assert.Equal("E-SEG-PERMISO-DENEGADO", denegada.Error.Codigo);
                 Assert.Empty(denegada.Filas);
-                var anonima = await Assert.ThrowsAsync<RpcException>(() => RespuestaAsync(invocar(solicitud, null, Plazo(), ct)));
+                var anonima = await Assert.ThrowsAsync<RpcException>(() => RespuestaAsync(invocar(busqueda, filtro, 0, 1, null, Plazo(), ct)));
                 Assert.Equal(StatusCode.Unauthenticated, anonima.StatusCode);
 
-                var filtrada = await RespuestaAsync(invocar(solicitud, accesoAuditor, Plazo(), ct));
+                var filtrada = await RespuestaAsync(invocar(busqueda, filtro, 0, 1, accesoAuditor, Plazo(), ct));
                 Assert.True(filtrada.Exito, filtrada.Error?.Mensaje);
                 Assert.Equal(1L, filtrada.TotalRegistros);
                 Assert.Equal(esperado, Assert.Single(filtrada.Filas).Id);
                 Assert.DoesNotContain(esperado, filtrada.Filas[0].Referencia);
 
-                solicitud.Busqueda = string.Empty;
-                solicitud.Pagina = 2;
-                var segunda = await RespuestaAsync(invocar(solicitud, accesoAuditor, Plazo(), ct));
+                var segunda = await RespuestaAsync(invocar(string.Empty, filtro, 2, 1, accesoAuditor, Plazo(), ct));
                 Assert.True(segunda.Exito, segunda.Error?.Mensaje);
                 Assert.Equal(2L, segunda.TotalRegistros);
                 Assert.Equal(2, segunda.Pagina);
                 Assert.Equal(esperado, Assert.Single(segunda.Filas).Id);
 
-                solicitud.Pagina = 99;
-                var fuera = await RespuestaAsync(invocar(solicitud, accesoAuditor, Plazo(), ct));
+                var fuera = await RespuestaAsync(invocar(string.Empty, filtro, 99, 1, accesoAuditor, Plazo(), ct));
                 Assert.True(fuera.Exito, fuera.Error?.Mensaje);
                 Assert.Equal(2L, fuera.TotalRegistros);
-                Assert.Equal(99, fuera.Pagina);
-                Assert.Empty(fuera.Filas);
+                Assert.Equal(2, fuera.Pagina);
+                Assert.Single(fuera.Filas);
 
-                solicitud.Busqueda = "no-hay-coincidencia";
-                var vacia = await RespuestaAsync(invocar(solicitud, accesoAuditor, Plazo(), ct));
+                var vacia = await RespuestaAsync(invocar("no-hay-coincidencia", filtro, 1, 1, accesoAuditor, Plazo(), ct));
                 Assert.True(vacia.Exito, vacia.Error?.Mensaje);
                 Assert.Equal(0L, vacia.TotalRegistros);
                 Assert.Empty(vacia.Filas);
-                solicitud.Filtro = "filtro-invalido";
-                var invalida = await RespuestaAsync(invocar(solicitud, accesoAuditor, Plazo(), ct));
+                var invalida = await RespuestaAsync(invocar("no-hay-coincidencia", "filtro-invalido", 1, 1, accesoAuditor, Plazo(), ct));
                 Assert.False(invalida.Exito);
                 Assert.Equal(TipoError.Funcional, invalida.Error.Tipo);
             }
@@ -207,7 +201,8 @@ public sealed class ListadoAuditoriaPruebas : BaseDePrueba
             var fueraEvidencia = await RespuestaAsync(seguridad.ListarEvidenciasIncidenteAsync(solicitudEvidencia, accesoOperador, Plazo(), ct));
             Assert.True(fueraEvidencia.Exito, fueraEvidencia.Error?.Mensaje);
             Assert.Equal(1L, fueraEvidencia.TotalRegistros);
-            Assert.Empty(fueraEvidencia.Filas);
+            Assert.Equal(1, fueraEvidencia.Pagina);
+            Assert.Single(fueraEvidencia.Filas);
             solicitudEvidencia.Busqueda = "privado";
             var noBuscaNombre = await RespuestaAsync(seguridad.ListarEvidenciasIncidenteAsync(solicitudEvidencia, accesoOperador, Plazo(), ct));
             Assert.True(noBuscaNombre.Exito, noBuscaNombre.Error?.Mensaje);

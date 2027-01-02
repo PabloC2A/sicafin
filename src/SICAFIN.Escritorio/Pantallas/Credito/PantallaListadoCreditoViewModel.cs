@@ -130,7 +130,15 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
     public int TotalPaginas => Math.Max(1, (int)((TotalRegistros + (long)TamanoPagina - 1) / TamanoPagina));
     public int MostrandoDesde => HayFilas ? (Pagina - 1) * TamanoPagina + 1 : 0;
     public int MostrandoHasta => HayFilas ? MostrandoDesde + Filas.Count - 1 : 0;
-    public IEnumerable<int> NumerosPagina => Enumerable.Range(Math.Max(1, Pagina - 2), Math.Min(5, TotalPaginas - Math.Max(1, Pagina - 2) + 1));
+    public IEnumerable<int> NumerosPagina
+    {
+        get
+        {
+            var fin = Math.Min(TotalPaginas, Math.Max(Pagina + 2, 5));
+            var inicio = Math.Max(1, fin - 4);
+            return Enumerable.Range(inicio, fin - inicio + 1);
+        }
+    }
     ICommand IPaginable.PaginaAnteriorCommand => AnteriorCommand;
     ICommand IPaginable.PaginaSiguienteCommand => SiguienteCommand;
     ICommand IPaginable.IrAPaginaCommand => IrAPaginaCommand;
@@ -302,7 +310,7 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
         try
         {
             using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>().ListarCreditoYSolicitudesAsync(
-                new ListarCreditoYSolicitudesPeticion
+                new ListarCreditoYSolicitudesSolicitud
                 {
                     Busqueda = Busqueda.Trim(),
                     Estado = EstadoSeleccionado?.Codigo ?? string.Empty,
@@ -324,7 +332,7 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
             Filas = respuesta.Filas.Select(f => new FilaListadoCredito(f.CreditoId, f.SolicitudId,
                 f.NumeroOperacion, f.NombreSocio, f.IdentificacionEnmascarada, f.Estado, f.MontoCentavos)).ToArray();
             Total = respuesta.TotalRegistros;
-            Pagina = pagina;
+            Pagina = Total == 0 ? 1 : Math.Clamp(pagina, 1, TotalPaginas);
             Conteos = respuesta.ConteosPorEstado.OrderBy(x => x.Key).Select(x => new ConteoListadoCredito(EstadoListadoCredito.DesdeCodigo(x.Key).Etiqueta, x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray();
             OnPropertyChanged(nameof(MostrarConteos));
         }

@@ -13,6 +13,7 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
     /// <inheritdoc />
     public async Task<bool> UsuarioActivo(Guid usuarioId, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(fabrica);
         ct.ThrowIfCancellationRequested();
         await using var conexion = fabrica.Abrir();
         await using var tx = conexion.BeginTransaction(deferred: true);
@@ -136,11 +137,14 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
             SELECT 'CREDITOS_MORA', 'Créditos en mora', CAST(COUNT(*) AS INTEGER), 'CONTEO'
             FROM cre_credito WHERE estado IN ('CONCEDIDO', 'VIGENTE') AND dias_mora > 0
             UNION ALL
-            SELECT 'DIAS_MORA_PROMEDIO', 'Promedio de días de atraso', CAST(COALESCE(AVG(dias_mora), 0) AS INTEGER), 'DIAS'
-            FROM cre_credito WHERE estado IN ('CONCEDIDO', 'VIGENTE') AND dias_mora > 0
-            UNION ALL
             SELECT 'VENCIMIENTOS_7_DIAS', 'Vencimientos próximos 7 días', CAST(COUNT(*) AS INTEGER), 'CONTEO'
             FROM cre_credito WHERE estado IN ('CONCEDIDO', 'VIGENTE') AND fecha_vencimiento BETWEEN @hasta AND date(@hasta, '+7 days');
+            """;
+
+        const string sqlPromedioMora = """
+            SELECT CAST(COALESCE(SUM(dias_mora), 0) AS INTEGER) AS SumaDias,
+                   CAST(COUNT(*) AS INTEGER) AS Cantidad
+            FROM cre_credito WHERE estado IN ('CONCEDIDO', 'VIGENTE') AND dias_mora > 0;
             """;
 
         const string sqlSociosMora = """
@@ -154,6 +158,13 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
 
         var lista = (await conexion.QueryAsync<IndicadorTableroAgregado>(new CommandDefinition(
             sql, parametros, tx, cancellationToken: ct)).ConfigureAwait(false)).AsList();
+        var promedioMora = await conexion.QuerySingleAsync<(long SumaDias, long Cantidad)>(new CommandDefinition(
+            sqlPromedioMora, transaction: tx, cancellationToken: ct)).ConfigureAwait(false);
+        lista.Insert(Math.Min(2, lista.Count), new IndicadorTableroAgregado(
+            "DIAS_MORA_PROMEDIO",
+            "Promedio de días de atraso",
+            promedioMora.Cantidad <= 0 ? 0L : RedondearDivisionEntera(promedioMora.SumaDias, promedioMora.Cantidad),
+            "DIAS"));
         var conteos = await conexion.QuerySingleAsync<FilaSociosMora>(new CommandDefinition(
             sqlSociosMora, transaction: tx, cancellationToken: ct)).ConfigureAwait(false);
         var bps = conteos.SociosActivos <= 0
@@ -307,32 +318,38 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
                 """,
             "FLUJO_FINANCIERO" => diasRango <= 31
                 ? """
-                  SELECT t.fecha_contable AS Etiqueta,
-                         CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS Valor,
-                         CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'E' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS ValorSecundario,
-                         CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE -t.valor END), 0) AS INTEGER) AS ValorTerciario
-                  FROM tes_transaccion t JOIN tes_tipo_transaccion tt ON tt.tipo_id = t.tipo_id
-                  WHERE t.estado = 'V' AND t.reversa_de_id IS NULL AND tt.afecta_efectivo = 1 AND t.fecha_contable BETWEEN @desde AND @hasta
-                  GROUP BY t.fecha_contable ORDER BY Etiqueta;
+                  SELECT Etiqueta, Valor, ValorSecundario, ValorTerciario FROM (
+                      SELECT t.fecha_contable AS Etiqueta,
+                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS Valor,
+                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'E' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS ValorSecundario,
+                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE -t.valor END), 0) AS INTEGER) AS ValorTerciario
+                      FROM tes_transaccion t JOIN tes_tipo_transaccion tt ON tt.tipo_id = t.tipo_id
+                      WHERE t.estado = 'V' AND t.reversa_de_id IS NULL AND tt.afecta_efectivo = 1 AND t.fecha_contable BETWEEN @desde AND @hasta
+                      GROUP BY t.fecha_contable ORDER BY Etiqueta DESC LIMIT 366
+                  ) ORDER BY Etiqueta;
                   """
                 : diasRango <= 180
                     ? """
-                      SELECT strftime('%Y-W%W', t.fecha_contable) AS Etiqueta,
-                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS Valor,
-                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'E' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS ValorSecundario,
-                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE -t.valor END), 0) AS INTEGER) AS ValorTerciario
-                      FROM tes_transaccion t JOIN tes_tipo_transaccion tt ON tt.tipo_id = t.tipo_id
-                      WHERE t.estado = 'V' AND t.reversa_de_id IS NULL AND tt.afecta_efectivo = 1 AND t.fecha_contable BETWEEN @desde AND @hasta
-                      GROUP BY strftime('%Y-W%W', t.fecha_contable) ORDER BY Etiqueta;
+                      SELECT Etiqueta, Valor, ValorSecundario, ValorTerciario FROM (
+                          SELECT strftime('%Y-W%W', t.fecha_contable) AS Etiqueta,
+                                 CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS Valor,
+                                 CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'E' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS ValorSecundario,
+                                 CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE -t.valor END), 0) AS INTEGER) AS ValorTerciario
+                          FROM tes_transaccion t JOIN tes_tipo_transaccion tt ON tt.tipo_id = t.tipo_id
+                          WHERE t.estado = 'V' AND t.reversa_de_id IS NULL AND tt.afecta_efectivo = 1 AND t.fecha_contable BETWEEN @desde AND @hasta
+                          GROUP BY strftime('%Y-W%W', t.fecha_contable) ORDER BY Etiqueta DESC LIMIT 60
+                      ) ORDER BY Etiqueta;
                       """
                     : """
-                      SELECT substr(t.fecha_contable, 1, 7) AS Etiqueta,
-                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS Valor,
-                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'E' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS ValorSecundario,
-                             CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE -t.valor END), 0) AS INTEGER) AS ValorTerciario
-                      FROM tes_transaccion t JOIN tes_tipo_transaccion tt ON tt.tipo_id = t.tipo_id
-                      WHERE t.estado = 'V' AND t.reversa_de_id IS NULL AND tt.afecta_efectivo = 1 AND t.fecha_contable BETWEEN @desde AND @hasta
-                      GROUP BY substr(t.fecha_contable, 1, 7) ORDER BY Etiqueta;
+                      SELECT Etiqueta, Valor, ValorSecundario, ValorTerciario FROM (
+                          SELECT substr(t.fecha_contable, 1, 7) AS Etiqueta,
+                                 CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS Valor,
+                                 CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'E' THEN t.valor ELSE 0 END), 0) AS INTEGER) AS ValorSecundario,
+                                 CAST(COALESCE(SUM(CASE WHEN tt.naturaleza = 'I' THEN t.valor ELSE -t.valor END), 0) AS INTEGER) AS ValorTerciario
+                          FROM tes_transaccion t JOIN tes_tipo_transaccion tt ON tt.tipo_id = t.tipo_id
+                          WHERE t.estado = 'V' AND t.reversa_de_id IS NULL AND tt.afecta_efectivo = 1 AND t.fecha_contable BETWEEN @desde AND @hasta
+                          GROUP BY substr(t.fecha_contable, 1, 7) ORDER BY Etiqueta DESC LIMIT 24
+                      ) ORDER BY Etiqueta;
                       """,
             "CONTABILIDAD_Y_TESORERIA" => """
                 SELECT Etiqueta, Valor, ValorSecundario FROM (
@@ -548,7 +565,13 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
             r.Creditos,
             r.MontoCentavos,
             total <= 0 ? 0 : (int)RedondearDivisionEntera(checked(10_000L * r.Creditos), total),
-            r.Rango is "1–30" or "31–60" ? "advertencia" : "error")).ToArray();
+            r.Rango switch
+            {
+                "1–30" => "BAJA",
+                "31–60" => "MEDIA",
+                "61–90" => "ALTA",
+                _ => "CRITICA",
+            })).ToArray();
     }
 
     /// <summary>División entera con redondeo simétrico AwayFromZero, evitando aritmética de punto flotante.</summary>
@@ -559,15 +582,16 @@ public sealed class TableroIndicadoresRepositorio(FabricaConexiones fabrica) : I
             return 0;
         }
 
-        var cociente = Math.DivRem(numerador, denominador, out var resto);
-        var absResto = Math.Abs(resto);
-        var absDenominador = Math.Abs(denominador);
-        if (absResto > absDenominador / 2 || (absDenominador % 2 == 0 && absResto == absDenominador / 2))
+        var cociente = (Int128)numerador / denominador;
+        var resto = (Int128)numerador % denominador;
+        var absResto = Int128.Abs(resto);
+        var absDenominador = Int128.Abs(denominador);
+        if (absResto * 2 >= absDenominador)
         {
             cociente += (numerador < 0) == (denominador < 0) ? 1 : -1;
         }
 
-        return cociente;
+        return checked((long)cociente);
     }
 
     private sealed class FilaPunto

@@ -235,7 +235,6 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         BuscarSocioCommand.Cancel();
         TipoIdentificacionSocioBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionSocioBusqueda = NombreSocioEncontrado = NombreFiltroSocio = string.Empty;
-        MostrarCapturaSocio = false;
         SocioId = FiltroSocioId = op.UltimoSocioId ?? string.Empty;
         SeleccionarSolicitud(op.UltimaSolicitudDerechoId ?? string.Empty);
     }
@@ -539,7 +538,6 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         BuscarSocioCommand.Cancel();
         TipoIdentificacionSocioBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionSocioBusqueda = NombreSocioEncontrado = FiltroIdentificacionSocio = NombreFiltroSocio = string.Empty;
-        MostrarCapturaSocio = false;
         FiltroSocioId = SocioId = RecibidaUtc = SolicitudDerechoId = RespSolicitudDerechoId =
             Motivo = SustentoConservacion = RespondidaUtc = ExpSolicitudDerechoId = DetalleExcepcionLegal = string.Empty;
         Derecho = Resultado = FormatoExportacion = null;
@@ -576,7 +574,6 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     {
         _versionBusqueda++;
         BuscarSocioCommand.Cancel();
-        MostrarCapturaSocio = false;
         NombreSocioEncontrado = SocioId = string.Empty;
     }
 
@@ -584,7 +581,6 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     {
         _versionBusqueda++;
         BuscarSocioCommand.Cancel();
-        MostrarCapturaSocio = false;
         NombreSocioEncontrado = SocioId = string.Empty;
     }
 
@@ -636,12 +632,10 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             {
                 NombreSocioEncontrado = $"{persona.NombreCompleto} · Persona registrada sin vínculo de socio.";
             }
-            MostrarCapturaSocio = false;
             AvisarError(aviso ?? "La persona registrada no tiene vínculo de socio.");
             return;
         }
 
-        MostrarCapturaSocio = false;
         SocioId = persona.SocioId;
         NombreSocioEncontrado = persona.NombreCompleto;
     }
@@ -660,10 +654,5 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
 
     private string EtiquetaSolicitud(string id) =>
         _etiquetasSolicitud.GetValueOrDefault(id) ?? FormatosOperativos.FormatearReferencia(id, FormatosOperativos.EstiloReferencia.UuidMinusculas);
-
-
-    /// <summary>Ofrece la referencia manual si la consulta no está disponible.</summary>
-    [ObservableProperty]
-    public partial bool MostrarCapturaSocio { get; private set; }
 
 }

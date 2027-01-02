@@ -1190,7 +1190,7 @@ public sealed class SociosEscritorioPruebas
                 var resp = ContratosGrpcPrueba.Crear(
                     "Socios.ListarCuentasAhorroRespuesta",
                     ("exito", true),
-                    ("total_registros", 1),
+                    ("total_registros", 1L),
                     ("pagina", 1),
                     ("tamano_pagina", 8));
                 ContratosGrpcPrueba.Agregar(

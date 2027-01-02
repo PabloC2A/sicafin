@@ -26,7 +26,7 @@ Namespaces principales: `Avalonia.Controls`, `Avalonia.Controls.Primitives`, `Av
 - **Acciones y menús**: `Button` (`ClickMode`, `IsDefault`, `IsCancel`), `RepeatButton`, `DropDownButton`, `SplitButton`, `ToggleSplitButton`, `HyperlinkButton`, `Menu`, `MenuItem` (`MenuItemToggleType`), `ContextMenu`, `MenuFlyout`, `Flyout` (`FlyoutShowMode`, `PlacementMode`), `ToolTip`, `HotKeyManager`, `CommandBar` *(en SICAFIN preferir `FACommandBar` de `FluentAvaloniaUI` para consistencia WinUI 3)*.
 - **Navegación, estructura y progreso**: `TabControl`/`TabItem`, `SplitView` (`SplitViewDisplayMode`, `SplitViewPanePlacement`), `Expander`, `GroupBox`, `TransitioningContentControl`, `Carousel` (`ViewportFraction`, `VirtualizingCarouselPanel`), `PipsPager`, `ProgressBar`, `PathIcon`, `Image`, `Separator`, `DataValidationErrors`. En Avalonia 12 existen también `NavigationPage` (`INavigation`, `PageNavigationHost`), `ContentPage`, `DrawerPage`, `TabbedPage` y `CarouselPage` *(en SICAFIN la carcasa principal usa `FANavigationView` de `FluentAvaloniaUI`)*.
 - **Tablas MIT**:
-  - `DataGrid` (`Avalonia.Controls.DataGrid` 12.1.2): grilla completa con ordenamiento, reordenamiento, redimensionado y edición opcional.
+  - `DataGrid` (`Avalonia.Controls.DataGrid` 12.1.0): grilla completa con ordenamiento, reordenamiento, redimensionado y edición opcional.
   - `TableView` *(nuevo en Avalonia 12 core MIT: `TableView`, `TableViewColumn`, `TableViewRow`, `TableViewCell`)*: alternativa tabular ligera de solo lectura.
 - **Ventanas y Win32**: `Window` (`WindowCloseReason`, `WindowClosingBehavior`, `WindowClosingEventArgs`, `WindowDecorations`, `WindowStartupLocation`, `WindowState`, `WindowTransparencyLevel`, `SizeToContent`, `Screens`, `WindowIcon`), `TrayIcon`, `Win32Properties` (`WindowCornerPreference`, `Win32HitTestValue`, `CustomWindowStylesCallback`, `CustomWndProcHookCallback`), `Design` (`Design.DataContext`, `Design.Width`, `Design.Height`).
 - **Primitivas clave (`Avalonia.Controls.Primitives`)**: `TemplatedControl` (`TemplateAppliedEventArgs`), `HeaderedContentControl` / `HeaderedItemsControl` / `HeaderedSelectingItemsControl`, `SelectingItemsControl`, `RangeBase`, `ToggleButton`, `TabStrip`/`TabStripItem`, `AccessText` (subrayado `_A` para teclas `Alt` de ventanilla), `TextSearch` (propiedad adjunta para búsqueda por teclado en `ComboBox`/`ListBox`), `Popup`/`PopupRoot`/`FlyoutBase`/`PopupFlyoutBase` (posicionamiento avanzado con `PopupAnchor`, `PopupGravity`, `PopupPositionerConstraintAdjustment` y `CustomPopupPlacement`/`CustomPopupPlacementCallback` de `Avalonia.Controls.Primitives.PopupPositioning`), `AdornerLayer`/`OverlayLayer`/`VisualLayerManager`, `ScrollBar`/`ScrollBarVisibility`/`ILogicalScrollable`/`IScrollable`, `Thumb`/`Track`.
@@ -59,9 +59,9 @@ Namespaces principales: `Avalonia.Controls`, `Avalonia.Controls.Primitives`, `Av
 
 ---
 
-## 4. `DataGrid` 12.1.2 a Fondo (`Avalonia.Controls.DataGrid`)
+## 4. `DataGrid` 12.1.0 a Fondo (`Avalonia.Controls.DataGrid`)
 
-Paquete MIT instalado en SICAFIN (`12.1.2`). Incluir sus estilos de tema en `App.axaml` (si no los provee ya el tema activo).
+Paquete MIT incluido transitivamente vía `FluentAvaloniaUI 3.1.0` en SICAFIN (`12.1.0`). Incluir sus estilos de tema en `App.axaml` (si no los provee ya el tema activo).
 
 ```xml
 <DataGrid ItemsSource="{Binding Filas}"

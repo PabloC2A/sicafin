@@ -295,14 +295,14 @@ public sealed partial class PantallaSociosViewModel : IPaginable
                 _textoPadronPendiente = null;
                 if (!string.Equals(pendiente, BusquedaPadron, StringComparison.Ordinal))
                 {
-                    continue;
+                    break;
                 }
 
                 var estadoSiguiente = EstadoPadron?.Codigo ?? string.Empty;
                 if (string.Equals(pendiente.Trim(), _busquedaAplicada, StringComparison.Ordinal)
                     && string.Equals(estadoSiguiente, _estadoAplicado, StringComparison.Ordinal))
                 {
-                    continue;
+                    break;
                 }
 
                 paginaActual = 1;

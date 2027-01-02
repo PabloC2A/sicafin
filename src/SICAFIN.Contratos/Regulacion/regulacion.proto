@@ -852,7 +852,10 @@ message ConsultarAlertasCumplimientoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-message ConsultarReferenciasRegulacionSolicitud { string tipo = 1; }
+message ConsultarReferenciasRegulacionSolicitud {
+  string tipo = 1;
+  int32 limite = 2;
+}
 message ReferenciaRegulacionDatos { string id = 1; string etiqueta = 2; }
 message ConsultarReferenciasRegulacionRespuesta {
   bool exito = 1;
@@ -860,9 +863,10 @@ message ConsultarReferenciasRegulacionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
-message ConsultaTasasAlivioYRequisitosSolicitud {
+message ConsultarTasasAlivioYRequisitosSolicitud {
   string fecha_referencia = 1; // AAAA-MM-DD
   bool solo_vigentes = 2;
+  int32 limite = 3;
 }
 
 message TasaMaximaConsultaDatos {
@@ -887,7 +891,7 @@ message MedidaAlivioConsultaDatos {
   string aplicable_desde = 6; // AAAA-MM-DD
   string aplicable_hasta = 7; // AAAA-MM-DD
   string reportar_hasta = 8; // AAAA-MM-DD
-  int32 territorios_count = 9;
+  int32 cantidad_territorios = 9;
   string territorios_resumen = 10;
 }
 
@@ -906,7 +910,7 @@ message RequisitoCargoConsultaDatos {
   string vigente_hasta = 12; // AAAA-MM-DD
 }
 
-message ConsultaTasasAlivioYRequisitosRespuesta {
+message ConsultarTasasAlivioYRequisitosRespuesta {
   bool exito = 1;
   sicafin.comun.v1.Error error = 2;
   repeated TasaMaximaConsultaDatos tasas_maximas = 3;
@@ -916,7 +920,7 @@ message ConsultaTasasAlivioYRequisitosRespuesta {
 
 service ServicioNormasYParametros {
   rpc ConsultarReferenciasRegulacion (ConsultarReferenciasRegulacionSolicitud) returns (ConsultarReferenciasRegulacionRespuesta);
-  rpc ConsultarTasasAlivioYRequisitos (ConsultaTasasAlivioYRequisitosSolicitud) returns (ConsultaTasasAlivioYRequisitosRespuesta);
+  rpc ConsultarTasasAlivioYRequisitos (ConsultarTasasAlivioYRequisitosSolicitud) returns (ConsultarTasasAlivioYRequisitosRespuesta);
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc SuspenderProductoAhorro (SuspenderProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);

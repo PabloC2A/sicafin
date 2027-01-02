@@ -268,6 +268,32 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
                     CuentasDisponibles.Add(new OpcionCodigoCatalogo(cuenta.Codigo, $"{cuenta.Codigo} · {cuenta.Nombre}"));
                 }
             }
+
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), carga.Token);
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            SupervisoresDisponibles.Clear();
+            SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin aprobador asignado"));
+            foreach (var usuario in usuarios)
+            {
+                SupervisoresDisponibles.Add(usuario);
+            }
+
+            SupervisorPagoSeleccionado = SeleccionarSupervisor(AprobadoPorPago);
+            SupervisorIngresoSeleccionado = SeleccionarSupervisor(AprobadoPorIngreso);
+
+            if (!string.IsNullOrWhiteSpace(aviso))
+            {
+                PublicarAviso(TipoNotificacion.Advertencia, aviso);
+            }
         }
         catch (RpcException) when (!carga.IsCancellationRequested)
         {
@@ -287,32 +313,6 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
             {
                 _cargaCatalogo = null;
             }
-        }
-
-        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), carga.Token);
-        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
-        {
-            return;
-        }
-
-        SupervisoresDisponibles.Clear();
-        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin aprobador asignado"));
-        foreach (var usuario in usuarios)
-        {
-            SupervisoresDisponibles.Add(usuario);
-        }
-
-        SupervisorPagoSeleccionado = SeleccionarSupervisor(AprobadoPorPago);
-        SupervisorIngresoSeleccionado = SeleccionarSupervisor(AprobadoPorIngreso);
-
-        if (!string.IsNullOrWhiteSpace(aviso))
-        {
-            PublicarAviso(TipoNotificacion.Advertencia, aviso);
         }
     }
 

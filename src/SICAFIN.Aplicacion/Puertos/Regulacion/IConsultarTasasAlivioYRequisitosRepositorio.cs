@@ -25,7 +25,7 @@ public sealed record MedidaAlivioConsulta(
     DateOnly AplicableDesde,
     DateOnly? AplicableHasta,
     DateOnly? ReportarHasta,
-    int TerritoriosCount,
+    int CantidadTerritorios,
     string TerritoriosResumen);
 
 /// <summary>Fila de requisito de cargo por grupo con etiquetas humanas de grupo, artículo y norma.</summary>
@@ -56,5 +56,6 @@ public interface IConsultarTasasAlivioYRequisitosRepositorio
         ITransaccionUnidadDeTrabajo tx,
         DateOnly fechaReferencia,
         bool soloVigentes,
+        int limite = 500,
         CancellationToken ct = default);
 }

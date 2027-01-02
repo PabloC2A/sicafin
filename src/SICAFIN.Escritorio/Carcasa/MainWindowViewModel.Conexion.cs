@@ -21,7 +21,7 @@ public sealed partial class MainWindowViewModel
     private void AlPerderConexion(long revision, Func<bool> sigueVigente) =>
         EjecutarEnHiloUi(() =>
         {
-            if (EstaAutenticado && Volatile.Read(ref _liberado) == 0 && sigueVigente())
+            if (EstaAutenticado && !SesionBloqueada && Volatile.Read(ref _liberado) == 0 && sigueVigente())
             {
                 _ultimaRevisionDesconectada = revision;
                 MensajeConexion = "No se pudo comunicar con el servidor. Compruebe la conexión de red y vuelva a intentarlo, o cierre la sesión.";
@@ -33,7 +33,10 @@ public sealed partial class MainWindowViewModel
     private async Task ReintentarConexionAsync(CancellationToken ct)
     {
         var revision = _revisionConexion;
-        if (_canal is null || !EstaAutenticado || !MostrarDialogoConexion)
+        bool SigueVigente() => EstaAutenticado && !SesionBloqueada && revision == _revisionConexion &&
+            Volatile.Read(ref _liberado) == 0 && !ct.IsCancellationRequested;
+
+        if (_canal is null || !MostrarDialogoConexion || !SigueVigente())
         {
             return;
         }
@@ -53,9 +56,6 @@ public sealed partial class MainWindowViewModel
         {
             return;
         }
-
-        bool SigueVigente() => EstaAutenticado && !SesionBloqueada && revision == _revisionConexion &&
-            Volatile.Read(ref _liberado) == 0 && !ct.IsCancellationRequested;
 
         if (!SigueVigente())
         {

@@ -21,7 +21,8 @@ public sealed partial class CobranzaYGarantiasGrpc(
     ServicioListarCreditosEnMora servicioListado)
     : ServicioCobranzaYGarantias.ServicioCobranzaYGarantiasBase
 {
-    private readonly ServicioListarCreditosEnMora _servicioListado = servicioListado;
+    private readonly ServicioListarCreditosEnMora _servicioListado =
+        servicioListado ?? throw new ArgumentNullException(nameof(servicioListado));
     private readonly ServicioRegistrarGarantia _servicio =
         servicio ?? throw new ArgumentNullException(nameof(servicio));
     private readonly ServicioGestionarCobranza _servicioCobranza =

@@ -20,11 +20,11 @@ public sealed record FilaListadoTesoreria(
     string Fecha, long MontoCentavos, string EntidadSfnId, string CuentaInstId, string PersonaId);
 
 public sealed record PaginaListadoTesoreria(
-    IReadOnlyList<FilaListadoTesoreria> Filas, int TotalRegistros, int Pagina);
+    IReadOnlyList<FilaListadoTesoreria> Filas, long TotalRegistros, int Pagina);
 
 public interface IListadoTesoreriaRepositorio
 {
     Task<PaginaListadoTesoreria> ListarAsync(
-        ITransaccionUnidadDeTrabajo transaccion, RecursoListadoTesoreria recurso,
+        RecursoListadoTesoreria recurso,
         FiltroListadoTesoreria filtro, AccesoListadoTesoreria acceso, CancellationToken cancellationToken);
 }

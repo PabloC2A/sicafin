@@ -7,11 +7,13 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 public sealed class ReferenciasRegulacionRepositorio : IReferenciasRegulacionRepositorio
 {
     public async Task<IReadOnlyList<ReferenciaRegulacion>> Listar(
-        ITransaccionUnidadDeTrabajo tx, TipoReferenciaRegulacion tipo, CancellationToken ct)
+        ITransaccionUnidadDeTrabajo tx, TipoReferenciaRegulacion tipo, int limite = 500, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(tx);
+        var tope = Math.Clamp(limite <= 0 ? 500 : limite, 1, 500);
         const string segmentos = """
             SELECT segmento_id AS Id, codigo || ' · ' || nombre AS Etiqueta
-            FROM cre_segmento_credito ORDER BY codigo, nombre, segmento_id
+            FROM cre_segmento_credito ORDER BY codigo, nombre, segmento_id LIMIT @tope
             """;
         const string matrices = """
             SELECT m.matriz_calificacion_id AS Id,
@@ -28,10 +30,11 @@ public sealed class ReferenciasRegulacionRepositorio : IReferenciasRegulacionRep
             FROM cre_matriz_calificacion m
             LEFT JOIN cre_segmento_credito s ON s.segmento_id = m.segmento_id
             ORDER BY m.tipo_activo, m.categoria, m.metodo, s.codigo, m.vigente_desde, m.matriz_calificacion_id
+            LIMIT @tope
             """;
         const string grupos = """
             SELECT grupo_id AS Id, codigo AS Etiqueta
-            FROM reg_grupo_caja ORDER BY codigo, grupo_id
+            FROM reg_grupo_caja ORDER BY codigo, grupo_id LIMIT @tope
             """;
         var sql = tipo switch
         {
@@ -41,7 +44,7 @@ public sealed class ReferenciasRegulacionRepositorio : IReferenciasRegulacionRep
             _ => throw new ArgumentOutOfRangeException(nameof(tipo))
         };
         var filas = await tx.Conexion.QueryAsync<ReferenciaRegulacion>(
-            new CommandDefinition(sql, transaction: tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+            new CommandDefinition(sql, new { tope }, transaction: tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
         return filas.AsList();
     }
 }

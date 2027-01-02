@@ -30,7 +30,8 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
                t.vigente_desde <= @fechaReferencia
                AND (t.vigente_hasta IS NULL OR t.vigente_hasta >= @fechaReferencia)
            )
-        ORDER BY s.codigo, t.vigente_desde DESC, t.tasa_maxima_id;
+        ORDER BY s.codigo, t.vigente_desde DESC, t.tasa_maxima_id
+        LIMIT @tope;
         """;
 
     private const string SqlMedidasAlivio = """
@@ -46,7 +47,7 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
                    SELECT COUNT(*)
                    FROM cre_medida_alivio_territorio t
                    WHERE t.medida_id = m.medida_id
-               ) AS TEXT) AS TerritoriosCount,
+               ) AS TEXT) AS CantidadTerritorios,
                CAST(COALESCE((
                    SELECT group_concat(nombre, ', ' ORDER BY nombre)
                    FROM (
@@ -63,7 +64,8 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
                m.aplicable_desde <= @fechaReferencia
                AND (m.aplicable_hasta IS NULL OR m.aplicable_hasta >= @fechaReferencia)
            )
-        ORDER BY m.aplicable_desde DESC, m.codigo_reporte, m.medida_id;
+        ORDER BY m.aplicable_desde DESC, m.codigo_reporte, m.medida_id
+        LIMIT @tope;
         """;
 
     private const string SqlRequisitosCargo = """
@@ -88,13 +90,15 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
                r.vigente_desde <= @fechaReferencia
                AND (r.vigente_hasta IS NULL OR r.vigente_hasta >= @fechaReferencia)
            )
-        ORDER BY g.codigo, r.cargo, r.vigente_desde DESC, r.requisito_id;
+        ORDER BY g.codigo, r.cargo, r.vigente_desde DESC, r.requisito_id
+        LIMIT @tope;
         """;
 
     public async Task<TasasAlivioYRequisitosConsulta> Consultar(
         ITransaccionUnidadDeTrabajo tx,
         DateOnly fechaReferencia,
         bool soloVigentes,
+        int limite = 500,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(tx);
@@ -103,6 +107,7 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
         {
             fechaReferencia = fechaReferencia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             soloVigentes = soloVigentes ? 1 : 0,
+            tope = Math.Clamp(limite <= 0 ? 500 : limite, 1, 500),
         };
 
         var tasas = (await tx.Conexion.QueryAsync<FilaTasaMaxima>(
@@ -136,7 +141,7 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
                 string.IsNullOrEmpty(f.ReportarHasta)
                     ? null
                     : DateOnly.ParseExact(f.ReportarHasta, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                int.Parse(f.TerritoriosCount, CultureInfo.InvariantCulture),
+                int.Parse(f.CantidadTerritorios, CultureInfo.InvariantCulture),
                 f.TerritoriosResumen)).ToArray(),
             requisitos.Select(static f => new RequisitoCargoConsulta(
                 f.RequisitoId, f.GrupoId, f.CodigoGrupo, f.Cargo, f.Requisito,
@@ -171,7 +176,7 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
         public string AplicableDesde { get; init; } = string.Empty;
         public string? AplicableHasta { get; init; }
         public string? ReportarHasta { get; init; }
-        public string TerritoriosCount { get; init; } = "0";
+        public string CantidadTerritorios { get; init; } = "0";
         public string TerritoriosResumen { get; init; } = string.Empty;
     }
 

@@ -1,5 +1,4 @@
 ﻿using System.Data.Common;
-using System.Diagnostics;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
@@ -29,7 +28,8 @@ public sealed class ServicioObtenerResumenTableroPorRol(
     ISesionUsuarioRepositorio sesiones,
     ITableroIndicadoresRepositorio tablero,
     ITraductorErrores traductor,
-    TimeProvider reloj)
+    TimeProvider reloj,
+    Action<string, string>? registrarAdvertencia = null)
 {
     private static readonly string[] ClavesBloque =
     [
@@ -46,6 +46,12 @@ public sealed class ServicioObtenerResumenTableroPorRol(
         IReadOnlyCollection<string>? bloquesSolicitados,
         CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(sesiones);
+        ArgumentNullException.ThrowIfNull(tablero);
+        ArgumentNullException.ThrowIfNull(traductor);
+        ArgumentNullException.ThrowIfNull(reloj);
+
         if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } usuarioId || usuarioId == Guid.Empty
             || sesion.SesionId is not { } sesionId || sesionId == Guid.Empty)
         {
@@ -102,7 +108,7 @@ public sealed class ServicioObtenerResumenTableroPorRol(
                 }
                 catch (Exception ex)
                 {
-                    Trace.TraceWarning("No se pudo consultar el bloque de tablero {0} ({1}).", bloque, ex.GetType().Name);
+                    registrarAdvertencia?.Invoke(bloque, ex.GetType().Name);
                     errores.Add(new ErrorBloqueTableroDto(bloque, "No fue posible consultar este bloque. Puede reintentarlo."));
                 }
             }
@@ -171,7 +177,7 @@ public sealed class ServicioObtenerResumenTableroPorRol(
 
             var hasta = string.IsNullOrWhiteSpace(hastaTexto) ? hoy : DateOnly.ParseExact(hastaTexto, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
             var desde = string.IsNullOrWhiteSpace(desdeTexto) ? DateOnly.FromDayNumber(Math.Max(0, hasta.DayNumber - 29)) : DateOnly.ParseExact(desdeTexto, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            return desde <= hasta && hasta <= hoy ? (desde, hasta) : null;
+            return desde <= hasta && hasta <= hoy && (hasta.DayNumber - desde.DayNumber) <= 366 ? (desde, hasta) : null;
         }
 
         if (string.Equals(preset, "PERSONALIZADO", StringComparison.Ordinal))

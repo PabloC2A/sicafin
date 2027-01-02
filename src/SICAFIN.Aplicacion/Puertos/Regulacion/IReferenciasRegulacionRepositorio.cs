@@ -9,5 +9,5 @@ public enum TipoReferenciaRegulacion { Segmentos, Matrices, Grupos }
 public interface IReferenciasRegulacionRepositorio
 {
     Task<IReadOnlyList<ReferenciaRegulacion>> Listar(
-        ITransaccionUnidadDeTrabajo tx, TipoReferenciaRegulacion tipo, CancellationToken ct);
+        ITransaccionUnidadDeTrabajo tx, TipoReferenciaRegulacion tipo, int limite = 500, CancellationToken ct = default);
 }

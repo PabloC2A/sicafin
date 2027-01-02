@@ -106,7 +106,6 @@ public sealed partial class SeguridadYAdministracionGrpc
         return new DesbloquearSesionRespuesta
         {
             Exito = resultado.Exito,
-            IntentosRestantes = 0,
             NuevoToken = resultado.NuevoToken ?? string.Empty,
             Error = resultado.Error is { } error
                 ? CrearError(error.Codigo, error.Mensaje, error.EsTecnico,

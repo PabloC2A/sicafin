@@ -201,7 +201,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
         }
 
         var version = VersionSesion;
-        await IniciarConsultaEmisionesAsync(1, ct);
+        await IniciarConsultaEmisionesAsync(1, ct: ct);
         if (!EsSesionVigente(version) || !PuedeConsultarEmisiones)
         {
             return;
@@ -364,7 +364,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
                 ResumenEmision = $"Emitido {EtiquetaTipo(r.EstadoFinanciero!.TipoEstado)} · versión {r.EstadoFinanciero.Version} · {EtiquetaEstado(r.EstadoFinanciero.Estado)}";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Estado financiero {EtiquetaTipo(r.EstadoFinanciero.TipoEstado)} emitido.");
-                _ = IniciarConsultaEmisionesAsync(1, ct);
+                _ = IniciarConsultaEmisionesAsync(1, preservarSeleccion: true);
             },
             ct);
     }
@@ -405,7 +405,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
                 ResumenEmision = $"Juego completo emitido al {FechaVisible.Formatear(r.FechaCorte)} · Estados: {r.Estados.Count}";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Juego de {r.Estados.Count} estados financieros emitido.");
-                _ = IniciarConsultaEmisionesAsync(1, ct);
+                _ = IniciarConsultaEmisionesAsync(1, preservarSeleccion: true);
             },
             ct);
     }
@@ -465,7 +465,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
                 ResumenFirmaReemplazo = $"Firmado {EtiquetaTipo(r.EstadoFinanciero!.TipoEstado)} · {EtiquetaEstado(r.EstadoFinanciero.Estado)}";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, "Estado financiero firmado correctamente.");
-                _ = IniciarConsultaEmisionesAsync(PaginaActual, ct);
+                _ = IniciarConsultaEmisionesAsync(PaginaActual, preservarSeleccion: true);
             },
             ct);
 
@@ -522,7 +522,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
                 ResumenFirmaReemplazo = $"Nueva versión {r.EstadoFinanciero!.Version} de {EtiquetaTipo(r.EstadoFinanciero.TipoEstado)}.";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Estado financiero reemplazado (v{r.EstadoFinanciero.Version}).");
-                _ = IniciarConsultaEmisionesAsync(1, ct);
+                _ = IniciarConsultaEmisionesAsync(1, preservarSeleccion: true);
             },
             ct);
 

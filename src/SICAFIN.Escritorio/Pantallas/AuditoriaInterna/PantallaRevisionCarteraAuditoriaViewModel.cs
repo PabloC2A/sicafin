@@ -47,14 +47,16 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
     private ListadoAuditoriaViewModel? _listado;
     public ListadoAuditoriaViewModel Listado => _listado ??= new(
         [new(string.Empty, "Todos"), new("MENSUAL", "Mensual"), new("TRIMESTRAL", "Trimestral")],
-        (solicitud, ct) => Cliente.ListarRevisionesCarteraAsync(solicitud, deadline: Plazo(), cancellationToken: ct),
+        (busqueda, filtro, pagina, tamanoPagina, ct) => Cliente.ListarRevisionesCarteraAsync(
+            new ListarRevisionesCarteraSolicitud { Busqueda = busqueda, Filtro = filtro, Pagina = pagina, TamanoPagina = tamanoPagina },
+            deadline: Plazo(), cancellationToken: ct),
         async id =>
         {
             ConsultaRevisionId = id;
             await ConsultarRevisionCommand.ExecuteAsync(null);
         },
         () => ConsultaRevisionId = string.Empty,
-        () => VersionSesion, EsSesionVigente, NotificarErrorSesion);
+        () => VersionSesion, EsSesionVigente, () => UsuarioActualId is not null, () => Canal.SesionBloqueada, NotificarErrorSesion);
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();

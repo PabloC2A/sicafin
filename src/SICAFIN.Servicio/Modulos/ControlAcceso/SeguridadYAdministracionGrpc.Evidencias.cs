@@ -12,6 +12,8 @@ public sealed partial class SeguridadYAdministracionGrpc
     public override async Task<ListarEvidenciasIncidenteRespuesta> ListarEvidenciasIncidente(
         ListarEvidenciasIncidenteSolicitud request, ServerCallContext context)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
         const string noDisponible = "La consulta de evidencias no está disponible.";
         if (servicioListadoEvidencias is null)
         {

@@ -495,8 +495,13 @@ public sealed partial class PantallaUsuariosViewModel : PantallaEscrituraViewMod
         {
             // Cancelación cooperativa
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
+
             Trace.TraceWarning("No se pudo cargar el catálogo de roles: {0}", ex.GetType().Name);
             if (EsSesionVigente(version))
             {

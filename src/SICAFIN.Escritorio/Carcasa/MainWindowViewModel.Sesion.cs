@@ -46,19 +46,29 @@ public sealed partial class MainWindowViewModel
     ///</summary>
     public void ManejarErrorSesion(string? codigoError)
     {
-        if (!string.Equals(codigoError, "E-SEG-SESION", StringComparison.Ordinal)
-            && !string.Equals(codigoError, "E-SEG-SESION-VENCIDA", StringComparison.Ordinal))
+        if (Volatile.Read(ref _liberado) != 0 || !EstaAutenticado)
         {
             return;
         }
 
-        VolverAlAcceso(null, (TipoNotificacion.Error, "Sesión finalizada", "Su sesión expiró o dejó de ser válida; inicie sesión nuevamente."));
+        if (!string.Equals(codigoError, "E-SEG-SESION", StringComparison.Ordinal)
+            && !string.Equals(codigoError, "E-SEG-SESION-VENCIDA", StringComparison.Ordinal)
+            && !string.Equals(codigoError, "E-SEG-USUARIO-INACTIVO", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var mensaje = string.Equals(codigoError, "E-SEG-USUARIO-INACTIVO", StringComparison.Ordinal)
+            ? "Su cuenta dejó de estar activa; contacte al administrador."
+            : "Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.";
+
+        VolverAlAcceso(null, (TipoNotificacion.Error, "Sesión finalizada", mensaje));
     }
 
     [RelayCommand]
     private void ReautenticarCaptura()
     {
-        if (RequiereCuentaDeCaptura)
+        if (RequiereCuentaDeCaptura && !SesionBloqueada)
         {
             VolverAlAcceso(null, (TipoNotificacion.Error, "Verificación pendiente", "Inicie sesión con la cuenta que inició la operación pendiente."));
         }
@@ -67,10 +77,10 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private async Task VerificarCapturaAsync()
     {
-        if (EstaAutenticado && BuscarPantallaPendiente() is { Ocupado: false } pantalla)
+        if (EstaAutenticado && !SesionBloqueada && BuscarPantallaPendiente() is { Ocupado: false } pantalla)
         {
             await pantalla.VerificarCommand.ExecuteAsync(null);
-            if (EstaAutenticado)
+            if (EstaAutenticado && !SesionBloqueada)
             {
                 MensajeEstado = pantalla.Mensaje;
             }
@@ -142,9 +152,23 @@ public sealed partial class MainWindowViewModel
         string? mensaje,
         (TipoNotificacion Tipo, string Titulo, string Mensaje)? notificacion = null)
     {
+        if (Volatile.Read(ref _liberado) != 0 || !EstaAutenticado)
+        {
+            return;
+        }
+
+        ReintentarConexionCommand.Cancel();
+        DesbloquearSesionCommand.Cancel();
+        CerrarSesionBloqueadaCommand.Cancel();
         _canal?.EstablecerSesion(null);
         EjecutarEnHiloUi(() =>
         {
+            if (Volatile.Read(ref _liberado) != 0 || !EstaAutenticado)
+            {
+                return;
+            }
+
+            SolicitarCerrarVentanasSuperpuestas?.Invoke();
             foreach (var pantalla in _pantallasDeCaptura)
             {
                 pantalla.CambiarUsuario(null);

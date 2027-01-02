@@ -255,6 +255,9 @@ public sealed class CanalServicio : IDisposable
     public void EstablecerBloqueoSesion(bool bloqueada) =>
         Volatile.Write(ref _sesionBloqueada, bloqueada ? 1 : 0);
 
+    /// <summary>Indica si la sesión actual está bloqueada localmente por inactividad.</summary>
+    internal bool SesionBloqueada => Volatile.Read(ref _sesionBloqueada) != 0;
+
     /// <summary>Reemplaza el token tras el desbloqueo sin limpiar el contexto operativo de la misma sesión.</summary>
     public void ActualizarTokenSesion(string? nuevoToken)
     {

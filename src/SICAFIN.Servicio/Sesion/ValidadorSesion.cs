@@ -131,26 +131,6 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
         _reloj.GetUtcNow() - previa <= TimeSpan.FromMinutes(Opciones.MinutosInactividad);
 
     /// <inheritdoc />
-    public bool RenovarActividad(Guid sesionId)
-    {
-        var ahora = _reloj.GetUtcNow();
-        while (_ultimaActividad.TryGetValue(sesionId, out var previa))
-        {
-            if (ahora - previa > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
-            {
-                return false;
-            }
-
-            if (_ultimaActividad.TryUpdate(sesionId, ahora > previa ? ahora : previa, previa))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <inheritdoc />
     public bool MarcarBloqueada(Guid sesionId)
     {
         if (!EsActividadVigente(sesionId))
@@ -159,19 +139,6 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
         }
 
         _sesionesBloqueadas[sesionId] = 1;
-        return true;
-    }
-
-    /// <inheritdoc />
-    public bool DesbloquearYRenovar(Guid sesionId)
-    {
-        if (!RenovarActividad(sesionId))
-        {
-            _sesionesBloqueadas.TryRemove(sesionId, out _);
-            return false;
-        }
-
-        _sesionesBloqueadas.TryRemove(sesionId, out _);
         return true;
     }
 
@@ -388,7 +355,7 @@ public sealed partial class ValidadorSesion : Interceptor, IActividadDesbloqueoS
                 "La sesión expiró por inactividad o reinicio del servicio; inicie sesión nuevamente.");
         }
 
-        if (renovarActividad)
+        if (renovarActividad && !_sesionesBloqueadas.ContainsKey(sesion.SesionId))
         {
             _ultimaActividad.AddOrUpdate(sesion.SesionId, ahora, (_, previa) => ahora > previa ? ahora : previa);
         }

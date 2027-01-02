@@ -1,10 +1,10 @@
 ﻿using Dapper;
-using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Tesoreria;
+using SICAFIN.Infraestructura.Datos.Conexion;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Tesoreria;
 
-public sealed class ListadoTesoreriaRepositorio : IListadoTesoreriaRepositorio
+public sealed class ListadoTesoreriaRepositorio(FabricaConexiones fabrica) : IListadoTesoreriaRepositorio
 {
     private const string EntidadNombre = """
         CAST(CASE WHEN p.tipo_persona = 'J' THEN p.razon_social
@@ -72,9 +72,12 @@ public sealed class ListadoTesoreriaRepositorio : IListadoTesoreriaRepositorio
         """;
 
     public async Task<PaginaListadoTesoreria> ListarAsync(
-        ITransaccionUnidadDeTrabajo transaccion, RecursoListadoTesoreria recurso,
+        RecursoListadoTesoreria recurso,
         FiltroListadoTesoreria filtro, AccesoListadoTesoreria acceso, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(fabrica);
+        ArgumentNullException.ThrowIfNull(filtro);
+        ArgumentNullException.ThrowIfNull(acceso);
         (string origen, string criterios, string orden) = recurso switch
         {
             RecursoListadoTesoreria.Entidades => (Entidades,
@@ -100,6 +103,7 @@ public sealed class ListadoTesoreriaRepositorio : IListadoTesoreriaRepositorio
         };
         string filtrado = $" FROM ({origen}) WHERE (@estado = '' OR Estado = @estado)"
             + $" AND (@busqueda = '' OR {BuscarEn("Nombre")} OR {criterios}){seleccion}";
+        var pagina = Math.Max(1, filtro.Pagina);
         var parametros = new
         {
             busqueda = NormalizacionBusquedaSqlite.Normalizar(filtro.Busqueda),
@@ -113,14 +117,23 @@ public sealed class ListadoTesoreriaRepositorio : IListadoTesoreriaRepositorio
             ingreso = acceso.OrdenIngreso,
             pago = acceso.OrdenPago,
             limite = filtro.TamanoPagina,
-            salto = (long)(filtro.Pagina - 1) * filtro.TamanoPagina,
+            salto = (long)(pagina - 1) * filtro.TamanoPagina,
         };
-        int total = await transaccion.Conexion.QuerySingleAsync<int>(
-            new CommandDefinition("SELECT count(*)" + filtrado, parametros, transaccion.Transaccion,
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var conexion = fabrica.Abrir();
+        await using var tx = conexion.BeginTransaction(deferred: true);
+        long total = await conexion.QuerySingleAsync<long>(
+            new CommandDefinition("SELECT count(*)" + filtrado, parametros, tx,
                 cancellationToken: cancellationToken)).ConfigureAwait(false);
-        if (total == 0 || parametros.salto >= total)
+        if (total == 0)
         {
-            return new PaginaListadoTesoreria([], total, filtro.Pagina);
+            return new PaginaListadoTesoreria([], 0, 1);
+        }
+
+        if (parametros.salto >= total)
+        {
+            pagina = (int)Math.Max(1L, ((total - 1) / filtro.TamanoPagina) + 1);
+            parametros = parametros with { salto = (long)(pagina - 1) * filtro.TamanoPagina };
         }
 
         string columnas = recurso switch
@@ -132,10 +145,10 @@ public sealed class ListadoTesoreriaRepositorio : IListadoTesoreriaRepositorio
             RecursoListadoTesoreria.Inversiones => "Tipo, EntidadSfnId, Fecha, MontoCentavos",
             _ => throw new ArgumentOutOfRangeException(nameof(recurso)),
         };
-        IEnumerable<FilaDb> filas = await transaccion.Conexion.QueryAsync<FilaDb>(
+        IEnumerable<FilaDb> filas = await conexion.QueryAsync<FilaDb>(
             new CommandDefinition($"SELECT Id, Referencia, Nombre, Estado, {columnas}{filtrado} ORDER BY {orden} LIMIT @limite OFFSET @salto",
-                parametros, transaccion.Transaccion, cancellationToken: cancellationToken)).ConfigureAwait(false);
-        return new PaginaListadoTesoreria([.. filas.Select(static fila => fila.ToModelo())], total, filtro.Pagina);
+                parametros, tx, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        return new PaginaListadoTesoreria([.. filas.Select(static fila => fila.ToModelo())], total, pagina);
     }
 
     private static string BuscarEn(string columna) =>

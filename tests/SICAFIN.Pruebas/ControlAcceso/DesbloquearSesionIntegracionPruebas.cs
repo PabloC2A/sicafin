@@ -64,7 +64,7 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
         var sesion = new SesionActual();
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()),
             NullLogger<ValidadorSesion>.Instance, _reloj);
-        return (usuarioId, new ServicioIniciarSesion(uow, usuarios, sesiones, derivador, sesion, _reloj, 2),
+        return (usuarioId, new ServicioIniciarSesion(uow, usuarios, sesiones, derivador, sesion, _reloj, 2, null, sesiones, validador),
             new ServicioDesbloquearSesion(uow, usuarios, sesiones, sesiones, validador, derivador, sesion, _reloj, 2, 480),
             validador);
     }
@@ -86,7 +86,6 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
             Assert.True(desbloqueo.Bloquear().Exito);
             var resultado = await desbloqueo.Desbloquear(Clave, ct);
             Assert.True(resultado.Exito);
-            Assert.Equal(0, resultado.IntentosRestantes);
             nuevoToken = resultado.NuevoToken;
         }
 
@@ -122,10 +121,8 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
         {
             var primero = await desbloqueo.Desbloquear("Incorrecta", ct);
             Assert.False(primero.Exito);
-            Assert.Equal(0, primero.IntentosRestantes);
             var segundo = await desbloqueo.Desbloquear("Incorrecta", ct);
             Assert.False(segundo.Exito);
-            Assert.Equal(0, segundo.IntentosRestantes);
             Assert.Equal("E-SEG-SESION", segundo.Error?.Codigo);
             var tercero = await desbloqueo.Desbloquear(Clave, ct);
             Assert.False(tercero.Exito);
@@ -146,6 +143,47 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
     }
 
     [Fact]
+    public async Task SesionBloqueada_ValidarTokenNoRenuevaActividad()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (_, inicio, desbloqueo, validador) = Preparar();
+        var abierta = await inicio.IniciarSesion(new IniciarSesionComando(Guid.CreateVersion7(), Nombre, Clave,
+            "127.0.0.1", "Caja"), ct);
+        Assert.True(abierta.EsExito);
+        var sesion = abierta.Valor;
+        validador.RegistrarActividad(sesion.SesionUsuarioId);
+        using (SesionActual.Establecer(sesion.UsuarioId, Nombre, sesion.SesionUsuarioId, []))
+        {
+            Assert.True(desbloqueo.Bloquear().Exito);
+        }
+
+        _reloj.Advance(TimeSpan.FromMinutes(20));
+        Assert.True((await validador.ValidarToken(sesion.TokenSesion, ct)).EsValida);
+        _reloj.Advance(TimeSpan.FromMinutes(15));
+        Assert.False(validador.EsActividadVigente(sesion.SesionUsuarioId));
+    }
+
+    [Fact]
+    public async Task LockoutEnLogin_CierraYRevocaSesionesActivas()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (usuarioId, inicio, _, validador) = Preparar();
+        var abierta = await inicio.IniciarSesion(new IniciarSesionComando(Guid.CreateVersion7(), Nombre, Clave,
+            "127.0.0.1", "Caja"), ct);
+        Assert.True(abierta.EsExito);
+        var sesion = abierta.Valor;
+        validador.RegistrarActividad(sesion.SesionUsuarioId);
+
+        Assert.True((await inicio.IniciarSesion(new IniciarSesionComando(Guid.CreateVersion7(), Nombre, "Mala1", "127.0.0.1", "Caja"), ct)).EsFallo);
+        Assert.True((await inicio.IniciarSesion(new IniciarSesionComando(Guid.CreateVersion7(), Nombre, "Mala2", "127.0.0.1", "Caja"), ct)).EsFallo);
+
+        Assert.False(validador.EsActividadVigente(sesion.SesionUsuarioId));
+        using var cn = AbrirConexion();
+        Assert.NotNull(await cn.ExecuteScalarAsync<string?>(
+            "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @id;", new { id = sesion.SesionUsuarioId.ToString("D") }));
+    }
+
+    [Fact]
     public async Task ClaveCorrecta_NoFiltraIntentosRestantesYRotaToken()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -159,7 +197,6 @@ public sealed class DesbloquearSesionIntegracionPruebas : BaseDePrueba
             Assert.False((await desbloqueo.Desbloquear("Incorrecta", ct)).Exito);
             var resultado = await desbloqueo.Desbloquear(Clave, ct);
             Assert.True(resultado.Exito);
-            Assert.Equal(0, resultado.IntentosRestantes);
             Assert.False(string.IsNullOrWhiteSpace(resultado.NuevoToken));
             Assert.NotEqual(abierta.Valor.TokenSesion, resultado.NuevoToken);
         }

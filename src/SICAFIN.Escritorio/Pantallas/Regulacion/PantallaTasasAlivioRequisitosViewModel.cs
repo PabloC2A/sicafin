@@ -125,7 +125,7 @@ public sealed partial class PantallaTasasAlivioRequisitosViewModel(CanalServicio
 
         return LeerAsync(
             token => ClienteTasas.ConsultarTasasAlivioYRequisitosAsync(
-                new ConsultaTasasAlivioYRequisitosSolicitud
+                new ConsultarTasasAlivioYRequisitosSolicitud
                 {
                     FechaReferencia = fecha,
                     SoloVigentes = SoloVigentesTasasAlivio,
@@ -140,7 +140,7 @@ public sealed partial class PantallaTasasAlivioRequisitosViewModel(CanalServicio
             LimpiarTablasTasasAlivio);
     }
 
-    private void AplicarConsultaTasasAlivioYRequisitos(ConsultaTasasAlivioYRequisitosRespuesta respuesta)
+    private void AplicarConsultaTasasAlivioYRequisitos(ConsultarTasasAlivioYRequisitosRespuesta respuesta)
     {
         var tasas = respuesta.TasasMaximas
             .Select(t => new FilaTasaMaximaTabla(
@@ -157,8 +157,8 @@ public sealed partial class PantallaTasasAlivioRequisitosViewModel(CanalServicio
                 string.IsNullOrWhiteSpace(m.TituloNorma) ? m.NumeroNorma : $"{m.NumeroNorma} · {m.TituloNorma}",
                 $"{FechaVisible.Formatear(m.AplicableDesde)} – {FechaVisible.Formatear(m.AplicableHasta)}",
                 FechaVisible.Formatear(m.ReportarHasta),
-                m.TerritoriosCount > 0
-                    ? $"{m.TerritoriosCount.ToString(CultureInfo.InvariantCulture)} ({m.TerritoriosResumen})"
+                m.CantidadTerritorios > 0
+                    ? $"{m.CantidadTerritorios.ToString(CultureInfo.InvariantCulture)} ({m.TerritoriosResumen})"
                     : "Nacional"))
             .ToArray();
 

@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package sicafin.reportes.tablero.v1;
+package sicafin.reportes.v1;
 
 option csharp_namespace = "SICAFIN.Contratos.Reportes";
 
@@ -38,12 +38,12 @@ message ErrorBloqueTablero {
 message BloqueTableroDatos {
   string clave = 1;
   string titulo = 2;
-  string subtitulo = 3;
+  reserved 3, 8;
+  reserved "subtitulo", "nota_pie";
   repeated KpiTableroDatos kpis = 4;
   repeated SerieTableroDatos series = 5;
   repeated FilaRankingTablero ranking = 6;
   repeated FilaMoraTramo tramos_mora = 7;
-  string nota_pie = 8;
   bool mostrar_ir_a_ventanilla = 9;
 }
 
@@ -54,8 +54,8 @@ message KpiTableroDatos {
   string unidad = 4;
   string texto_valor = 5;
   string subtexto = 6;
-  string tendencia_texto = 7;
-  string tendencia_tipo = 8;
+  reserved 7, 8;
+  reserved "tendencia_texto", "tendencia_tipo";
   string acento = 9;
 }
 
@@ -65,7 +65,8 @@ message SerieTableroDatos {
   string subtitulo = 3;
   string tipo = 4;
   string unidad = 5;
-  int64 valor_destacado = 6;
+  reserved 6;
+  reserved "valor_destacado";
   string texto_centro = 7;
   string sub_centro = 8;
   repeated PuntoTableroDatos puntos = 9;

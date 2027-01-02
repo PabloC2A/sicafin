@@ -1,4 +1,5 @@
-﻿using System.Collections.ObjectModel;
+﻿using System.Collections.Concurrent;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
@@ -24,11 +25,13 @@ public sealed class VisualGraficoNativo : Control
         AvaloniaProperty.Register<VisualGraficoNativo, IBrush?>(nameof(Acento));
 
     internal static readonly Color ColorMarino = Color.Parse("#1B4965");
+    internal static readonly Color ColorMarinoOscuro = Color.Parse("#94CADB");
     internal static readonly Color ColorVerdeAgua = Color.Parse("#2A9D8F");
     internal static readonly Color ColorLima = Color.Parse("#84CC16");
     internal static readonly Color ColorCeleste = Color.Parse("#38BDF8");
     internal static readonly Color ColorAmbar = Color.Parse("#F59E0B");
     internal static readonly Color ColorIndigo = Color.Parse("#6366F1");
+    internal static readonly Color ColorIndigoOscuro = Color.Parse("#818CF8");
     internal static readonly Color ColorTurquesa = Color.Parse("#5DC1B9");
 
     internal static readonly Color[] PaletaColores =
@@ -36,11 +39,23 @@ public sealed class VisualGraficoNativo : Control
         ColorMarino, ColorVerdeAgua, ColorLima, ColorCeleste, ColorAmbar, ColorIndigo,
     ];
 
+    internal static readonly Color[] PaletaColoresOscuro =
+    [
+        ColorMarinoOscuro, ColorTurquesa, ColorLima, ColorCeleste, ColorAmbar, ColorIndigoOscuro,
+    ];
+
     internal static readonly IBrush[] PaletaPinceles = PaletaColores
         .Select(static c => (IBrush)new ImmutableSolidColorBrush(c))
         .ToArray();
 
-    private static readonly IBrush[] DegradadosBarras = PaletaColores
+    internal static readonly IBrush[] PaletaPincelesOscuro = PaletaColoresOscuro
+        .Select(static c => (IBrush)new ImmutableSolidColorBrush(c))
+        .ToArray();
+
+    internal static IBrush[] ObtenerPaletaPinceles(ThemeVariant? tema) =>
+        tema == ThemeVariant.Dark ? PaletaPincelesOscuro : PaletaPinceles;
+
+    private static IBrush[] CrearDegradadosBarras(Color[] colores) => colores
         .Select(static c => (IBrush)new ImmutableLinearGradientBrush(
             [
                 new ImmutableGradientStop(0, c),
@@ -50,14 +65,21 @@ public sealed class VisualGraficoNativo : Control
             endPoint: new RelativePoint(0, 1, RelativeUnit.Relative)))
         .ToArray();
 
+    private static readonly IBrush[] DegradadosBarrasClaro = CrearDegradadosBarras(PaletaColores);
+    private static readonly IBrush[] DegradadosBarrasOscuro = CrearDegradadosBarras(PaletaColoresOscuro);
+
     private static readonly IBrush PincelMarino = new ImmutableSolidColorBrush(ColorMarino);
+    private static readonly IBrush PincelMarinoOscuro = new ImmutableSolidColorBrush(ColorMarinoOscuro);
     private static readonly IBrush PincelVerdeAgua = new ImmutableSolidColorBrush(ColorVerdeAgua);
     private static readonly IBrush PincelTurquesa = new ImmutableSolidColorBrush(ColorTurquesa);
     private static readonly IBrush PincelBlanco = Brushes.White;
+    private static readonly IBrush PincelTextoOscuro = new ImmutableSolidColorBrush(Color.Parse("#123042"));
     private static readonly IPen LapizLineaPrincipalDefecto = new ImmutablePen((IImmutableBrush?)PincelVerdeAgua, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-    private static readonly IPen LapizLineaNeto = new ImmutablePen((IImmutableBrush?)PincelMarino, 2.2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+    private static readonly IPen LapizLineaNetoClaro = new ImmutablePen((IImmutableBrush?)PincelMarino, 2.2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+    private static readonly IPen LapizLineaNetoOscuro = new ImmutablePen((IImmutableBrush?)PincelMarinoOscuro, 2.2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
     private static readonly IPen LapizBordePuntoDefecto = new ImmutablePen((IImmutableBrush?)PincelVerdeAgua, 2.2);
-    private static readonly IPen LapizBordeNeto = new ImmutablePen((IImmutableBrush?)PincelMarino, 2);
+    private static readonly IPen LapizBordeNetoClaro = new ImmutablePen((IImmutableBrush?)PincelMarino, 2);
+    private static readonly IPen LapizBordeNetoOscuro = new ImmutablePen((IImmutableBrush?)PincelMarinoOscuro, 2);
     private static readonly Typeface FuenteBase = new(FontFamily.Default);
     private static readonly Typeface FuenteSemiBold = new(FontFamily.Default, weight: FontWeight.SemiBold);
     private static readonly FontFeatureCollection CaracteristicasTabulares = [FontFeature.Parse("tnum")];
@@ -71,36 +93,58 @@ public sealed class VisualGraficoNativo : Control
         endPoint: new RelativePoint(0, 1, RelativeUnit.Relative));
 
     private sealed record PaletaTemaGrafico(
+        bool EsOscuro,
         IBrush FondoPista,
         IBrush FondoPunto,
         IBrush Etiqueta,
         IBrush TextoFuerte,
+        IBrush SeriePrimaria,
+        Color ColorPrimarioTema,
+        IBrush[] PincelesDona,
+        IBrush[] DegradadosBarras,
         IPen LapizRejilla,
         IPen LapizEje,
         IPen LapizCero,
-        IPen LapizAnilloVacio);
+        IPen LapizAnilloVacio,
+        IPen LapizLineaNeto,
+        IPen LapizBordeNeto);
 
     private static readonly PaletaTemaGrafico PaletaClaro = new(
+        EsOscuro: false,
         FondoPista: new ImmutableSolidColorBrush(Color.Parse("#E2E8F0")),
         FondoPunto: Brushes.White,
         Etiqueta: new ImmutableSolidColorBrush(Color.Parse("#546A76")),
         TextoFuerte: new ImmutableSolidColorBrush(Color.Parse("#123042")),
+        SeriePrimaria: PincelMarino,
+        ColorPrimarioTema: ColorMarino,
+        PincelesDona: PaletaPinceles,
+        DegradadosBarras: DegradadosBarrasClaro,
         LapizRejilla: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#E2E8F0")), 1),
         LapizEje: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#CBD5E1")), 1),
         LapizCero: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#64748B")), 1.4),
-        LapizAnilloVacio: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#E2E8F0")), 16));
+        LapizAnilloVacio: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#E2E8F0")), 16),
+        LapizLineaNeto: LapizLineaNetoClaro,
+        LapizBordeNeto: LapizBordeNetoClaro);
 
     private static readonly PaletaTemaGrafico PaletaOscuro = new(
+        EsOscuro: true,
         FondoPista: new ImmutableSolidColorBrush(Color.Parse("#2A3B4C")),
-        FondoPunto: new ImmutableSolidColorBrush(Color.Parse("#0F172A")),
-        Etiqueta: new ImmutableSolidColorBrush(Color.Parse("#94A3B8")),
-        TextoFuerte: new ImmutableSolidColorBrush(Color.Parse("#F1F5F9")),
+        FondoPunto: new ImmutableSolidColorBrush(Color.Parse("#162633")),
+        Etiqueta: new ImmutableSolidColorBrush(Color.Parse("#A8BBC8")),
+        TextoFuerte: new ImmutableSolidColorBrush(Color.Parse("#E4EDF2")),
+        SeriePrimaria: PincelMarinoOscuro,
+        ColorPrimarioTema: ColorMarinoOscuro,
+        PincelesDona: PaletaPincelesOscuro,
+        DegradadosBarras: DegradadosBarrasOscuro,
         LapizRejilla: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#2A3B4C")), 1),
         LapizEje: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#475569")), 1),
-        LapizCero: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#94A3B8")), 1.4),
-        LapizAnilloVacio: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#2A3B4C")), 16));
+        LapizCero: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#A8BBC8")), 1.4),
+        LapizAnilloVacio: new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#2A3B4C")), 16),
+        LapizLineaNeto: LapizLineaNetoOscuro,
+        LapizBordeNeto: LapizBordeNetoOscuro);
 
-    private static readonly Dictionary<long, IPen[]> CacheLapicesDona = [];
+    private static readonly ConcurrentDictionary<long, IPen[]> CacheLapicesDona = [];
+    private static readonly ConcurrentDictionary<long, IPen> CacheLapizPistaDona = [];
 
     private IReadOnlyList<PuntoTableroDatos> _puntosCache = [];
     private SerieTableroDatos? _serieCache;
@@ -108,7 +152,8 @@ public sealed class VisualGraficoNativo : Control
     private IPen _lapizLineaActivo = LapizLineaPrincipalDefecto;
     private IPen _lapizPuntoActivo = LapizBordePuntoDefecto;
     private IBrush _degradadoLineaActivo = DegradadoLineaDefecto;
-    private IBrush _pincelPillActivo = PincelMarino;
+    private IBrush? _pincelPillActivo;
+    private Color? _colorPillActivo;
 
     public SerieTableroDatos? Serie { get => GetValue(SerieProperty); set => SetValue(SerieProperty, value); }
     public ModoGraficoNativo Modo { get => GetValue(ModoProperty); set => SetValue(ModoProperty, value); }
@@ -154,6 +199,7 @@ public sealed class VisualGraficoNativo : Control
             _lapizLineaActivo = new ImmutablePen(inmutable, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
             _lapizPuntoActivo = new ImmutablePen(inmutable, 2.2);
             _pincelPillActivo = inmutable;
+            _colorPillActivo = c;
             _degradadoLineaActivo = new ImmutableLinearGradientBrush(
                 [
                     new ImmutableGradientStop(0, Color.FromArgb(77, c.R, c.G, c.B)),
@@ -166,9 +212,24 @@ public sealed class VisualGraficoNativo : Control
 
         _lapizLineaActivo = LapizLineaPrincipalDefecto;
         _lapizPuntoActivo = LapizBordePuntoDefecto;
-        _pincelPillActivo = PincelMarino;
+        _pincelPillActivo = null;
+        _colorPillActivo = null;
         _degradadoLineaActivo = DegradadoLineaDefecto;
     }
+
+    private static double LuminanciaRelativa(Color c)
+    {
+        static double Canal(byte b)
+        {
+            var s = b / 255.0;
+            return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+        }
+
+        return 0.2126 * Canal(c.R) + 0.7152 * Canal(c.G) + 0.0722 * Canal(c.B);
+    }
+
+    private static IBrush TextoParaFondo(Color fondo) =>
+        LuminanciaRelativa(fondo) > 0.35 ? PincelTextoOscuro : PincelBlanco;
 
     private PaletaTemaGrafico PaletaActual =>
         ActualThemeVariant == ThemeVariant.Dark ? PaletaOscuro : PaletaClaro;
@@ -193,9 +254,12 @@ public sealed class VisualGraficoNativo : Control
     }
 
     internal static IReadOnlyList<PuntoTableroDatos> ObtenerPuntosEfectivos(SerieTableroDatos serie, ModoGraficoNativo modo) =>
-        modo is ModoGraficoNativo.Barras or ModoGraficoNativo.Dona
-            ? AgruparCategorias(serie.Puntos)
-            : serie.Puntos;
+        modo switch
+        {
+            ModoGraficoNativo.Barras => AgruparCategorias(serie.Puntos, permitirNegativos: true),
+            ModoGraficoNativo.Dona => AgruparCategorias(serie.Puntos, permitirNegativos: false),
+            _ => serie.Puntos,
+        };
 
     internal static bool EstaVacia(SerieTableroDatos? serie, ModoGraficoNativo modo)
     {
@@ -487,12 +551,14 @@ public sealed class VisualGraficoNativo : Control
         }
 
         var destacado = puntos[idxDestacado];
-        using var pillTexto = CrearTexto(FormatearValor(destacado.Valor, serie.Unidad), 11, PincelBlanco, negrita: true);
+        var colorPill = _colorPillActivo ?? paleta.ColorPrimarioTema;
+        var pincelPill = _pincelPillActivo ?? paleta.SeriePrimaria;
+        using var pillTexto = CrearTexto(FormatearValor(destacado.Valor, serie.Unidad), 11, TextoParaFondo(colorPill), negrita: true);
         var pillW = pillTexto.Width + 16;
         var pillH = pillTexto.Height + 6;
         var pillX = Math.Clamp(coords[idxDestacado].X - pillW / 2, area.Left, Math.Max(area.Left, area.Right - pillW));
         var pillY = Math.Max(2, coords[idxDestacado].Y - pillH - 10);
-        context.DrawRectangle(_pincelPillActivo, null, new Rect(pillX, pillY, pillW, pillH), 6, 6);
+        context.DrawRectangle(pincelPill, null, new Rect(pillX, pillY, pillW, pillH), 6, 6);
         pillTexto.Draw(context, new Point(pillX + 8, pillY + 3));
     }
 
@@ -516,14 +582,30 @@ public sealed class VisualGraficoNativo : Control
         {
             var valor = puntos[i].Valor;
             var yValor = PosicionY(area, valor, min, max);
-            var yTop = Math.Min(yCero, yValor);
-            var h = Math.Max(3, Math.Abs(yCero - yValor));
             var x = area.Left + (i + 0.5) * banda - anchoBarra / 2;
-            var pincel = DegradadosBarras[i % DegradadosBarras.Length];
-            context.DrawRectangle(pincel, null, new Rect(x, yTop, anchoBarra, h), 6, 6);
+            var yTop = yCero;
+            var h = 0.0;
+            if (valor > 0)
+            {
+                h = Math.Max(2, yCero - yValor);
+                yTop = yCero - h;
+                var pincel = paleta.DegradadosBarras[i % paleta.DegradadosBarras.Length];
+                context.DrawRectangle(pincel, null, new Rect(x, yTop, anchoBarra, h), 6, 6);
+            }
+            else if (valor < 0)
+            {
+                h = Math.Max(2, yValor - yCero);
+                yTop = yCero;
+                var pincel = paleta.DegradadosBarras[i % paleta.DegradadosBarras.Length];
+                context.DrawRectangle(pincel, null, new Rect(x, yTop, anchoBarra, h), 6, 6);
+            }
 
             using var ft = CrearTexto(AbreviarEje(valor, serie.Unidad), 10.5, paleta.TextoFuerte, negrita: true);
-            var yTexto = valor >= 0 ? Math.Max(2, yTop - ft.Height - 4) : Math.Min(area.Bottom - ft.Height, yTop + h + 4);
+            var yTexto = valor >= 0
+                ? Math.Max(2, yTop - ft.Height - 4)
+                : (yTop + h + 4 + ft.Height <= area.Bottom + 4
+                    ? yTop + h + 4
+                    : Math.Max(2, yTop - ft.Height - 4));
             ft.Draw(context, new Point(Math.Clamp(x + anchoBarra / 2 - ft.Width / 2, 0, Math.Max(0, rect.Width - ft.Width)), yTexto));
         }
     }
@@ -549,12 +631,24 @@ public sealed class VisualGraficoNativo : Control
         {
             var p = puntos[i];
             var centro = area.Left + (i + 0.5) * banda;
-            var y1 = PosicionY(area, p.Valor, min, max);
-            var y2 = PosicionY(area, p.ValorSecundario, min, max);
-            context.DrawRectangle(PincelMarino, null,
-                new Rect(centro - anchoBarra - 2, Math.Min(yCero, y1), anchoBarra, Math.Max(2, Math.Abs(yCero - y1))), 4, 4);
-            context.DrawRectangle(PincelTurquesa, null,
-                new Rect(centro + 2, Math.Min(yCero, y2), anchoBarra, Math.Max(2, Math.Abs(yCero - y2))), 4, 4);
+            if (p.Valor != 0)
+            {
+                var y1 = PosicionY(area, p.Valor, min, max);
+                var h1 = Math.Max(2, Math.Abs(yCero - y1));
+                var yTop1 = p.Valor > 0 ? yCero - h1 : yCero;
+                context.DrawRectangle(paleta.SeriePrimaria, null,
+                    new Rect(centro - anchoBarra - 2, yTop1, anchoBarra, h1), 4, 4);
+            }
+
+            if (p.ValorSecundario != 0)
+            {
+                var y2 = PosicionY(area, p.ValorSecundario, min, max);
+                var h2 = Math.Max(2, Math.Abs(yCero - y2));
+                var yTop2 = p.ValorSecundario > 0 ? yCero - h2 : yCero;
+                context.DrawRectangle(PincelTurquesa, null,
+                    new Rect(centro + 2, yTop2, anchoBarra, h2), 4, 4);
+            }
+
             puntosNeto[i] = new Point(centro, PosicionY(area, p.ValorTerciario, min, max));
         }
 
@@ -572,11 +666,11 @@ public sealed class VisualGraficoNativo : Control
                     }
                     g.EndFigure(false);
                 }
-                context.DrawGeometry(null, LapizLineaNeto, netGeom);
+                context.DrawGeometry(null, paleta.LapizLineaNeto, netGeom);
             }
             foreach (var p in puntosNeto)
             {
-                context.DrawEllipse(paleta.FondoPunto, LapizBordeNeto, p, 3.6, 3.6);
+                context.DrawEllipse(paleta.FondoPunto, paleta.LapizBordeNeto, p, 3.6, 3.6);
             }
         }
     }
@@ -593,13 +687,13 @@ public sealed class VisualGraficoNativo : Control
         var grosor = Math.Clamp(Math.Min(rect.Width, rect.Height) * 0.14, 16, 26);
         var radio = Math.Max(24, Math.Min(rect.Width, rect.Height) * 0.42 - grosor / 2);
         var centro = new Point(rect.Width / 2, rect.Height / 2);
-        context.DrawEllipse(null, new ImmutablePen((IImmutableBrush?)paleta.FondoPista, grosor), centro, radio, radio);
+        context.DrawEllipse(null, ObtenerLapizPistaDona(grosor, paleta), centro, radio, radio);
         if (total <= 0)
         {
             return;
         }
 
-        var lapices = ObtenerLapicesDona(grosor);
+        var lapices = ObtenerLapicesDona(grosor, paleta);
         var inicio = -90d;
         for (var i = 0; i < vals.Length; i++)
         {
@@ -622,21 +716,29 @@ public sealed class VisualGraficoNativo : Control
         }
     }
 
-    private static IPen[] ObtenerLapicesDona(double grosor)
+    private static long ClaveDona(double grosor, PaletaTemaGrafico paleta) =>
+        ((long)Math.Round(grosor * 10) << 1) | (paleta.EsOscuro ? 1L : 0L);
+
+    private static IPen ObtenerLapizPistaDona(double grosor, PaletaTemaGrafico paleta)
     {
-        var clave = (long)Math.Round(grosor * 10);
-        if (!CacheLapicesDona.TryGetValue(clave, out var lapices))
+        var clave = ClaveDona(grosor, paleta);
+        if (CacheLapizPistaDona.Count > 32)
         {
-            lapices = PaletaPinceles
-                .Select(p => (IPen)new ImmutablePen((IImmutableBrush?)p, grosor, lineCap: PenLineCap.Flat))
-                .ToArray();
-            if (CacheLapicesDona.Count > 16)
-            {
-                CacheLapicesDona.Clear();
-            }
-            CacheLapicesDona[clave] = lapices;
+            CacheLapizPistaDona.Clear();
         }
-        return lapices;
+        return CacheLapizPistaDona.GetOrAdd(clave, _ => new ImmutablePen((IImmutableBrush?)paleta.FondoPista, grosor));
+    }
+
+    private static IPen[] ObtenerLapicesDona(double grosor, PaletaTemaGrafico paleta)
+    {
+        var clave = ClaveDona(grosor, paleta);
+        if (CacheLapicesDona.Count > 32)
+        {
+            CacheLapicesDona.Clear();
+        }
+        return CacheLapicesDona.GetOrAdd(clave, _ => paleta.PincelesDona
+            .Select(p => (IPen)new ImmutablePen((IImmutableBrush?)p, grosor, lineCap: PenLineCap.Flat))
+            .ToArray());
     }
 
     internal static long CalcularTopeRedondeado(long maxRaw)
@@ -676,9 +778,11 @@ public sealed class VisualGraficoNativo : Control
         return new Point(c.X + Math.Cos(angle) * r, c.Y + Math.Sin(angle) * r);
     }
 
-    internal static IReadOnlyList<PuntoTableroDatos> AgruparCategorias(IEnumerable<PuntoTableroDatos> puntos)
+    internal static IReadOnlyList<PuntoTableroDatos> AgruparCategorias(IEnumerable<PuntoTableroDatos> puntos, bool permitirNegativos = false)
     {
-        var ordenados = puntos.OrderByDescending(static x => Math.Max(0L, x.Valor)).ToArray();
+        var ordenados = permitirNegativos
+            ? puntos.OrderByDescending(static x => x.Valor).ToArray()
+            : puntos.OrderByDescending(static x => Math.Max(0L, x.Valor)).ToArray();
         if (ordenados.Length <= 6)
         {
             return ordenados;
@@ -694,8 +798,12 @@ public sealed class VisualGraficoNativo : Control
         {
             Etiqueta = "Otros",
             Categoria = "Otros",
-            Valor = SumarSaturado(otros.Select(static x => Math.Max(0L, x.Valor))),
-            ValorSecundario = SumarSaturado(otros.Select(static x => Math.Max(0L, x.ValorSecundario))),
+            Valor = SumarSaturado(permitirNegativos
+                ? otros.Select(static x => x.Valor)
+                : otros.Select(static x => Math.Max(0L, x.Valor))),
+            ValorSecundario = SumarSaturado(permitirNegativos
+                ? otros.Select(static x => x.ValorSecundario)
+                : otros.Select(static x => Math.Max(0L, x.ValorSecundario))),
             ValorTerciario = SumarSaturado(otros.Select(static x => x.ValorTerciario)),
             Cantidad = (int)Math.Min(int.MaxValue, cantidadOtros),
         });
@@ -797,11 +905,14 @@ public abstract partial class GraficoNativoBase : UserControl
         {
             plot.SetCurrentValue(OpacityProperty, 0.25);
             plot.Serie = Serie;
-            var puntos = VisualGraficoNativo.ObtenerPuntosEfectivos(Serie ?? new SerieTableroDatos(), Modo);
-            ToolTip.SetTip(plot, Serie is { } serie && puntos.Count > 0
+            var vacio = VisualGraficoNativo.EstaVacia(Serie, Modo);
+            IReadOnlyList<PuntoTableroDatos> puntos = Serie is { } serieActual
+                ? VisualGraficoNativo.ObtenerPuntosEfectivos(serieActual, Modo)
+                : [];
+            ToolTip.SetTip(plot, !vacio && Serie is { } serie && puntos.Count > 0
                 ? string.Join(Environment.NewLine, puntos.Select(p => $"{p.Etiqueta}: {VisualGraficoNativo.FormatearValor(p.Valor, serie.Unidad)}"))
                 : null);
-            var descripcion = Serie is { Puntos.Count: > 0 } s
+            var descripcion = !vacio && Serie is { Puntos.Count: > 0 } s
                 ? $"{s.Titulo}: {puntos.Count} categorías. Use el botón de tabla para consultar valores exactos."
                 : "Gráfico sin datos registrados en el período.";
             AutomationProperties.SetName(plot, descripcion);
@@ -918,7 +1029,10 @@ public abstract partial class GraficoNativoBase : UserControl
         }
 
         lienzo.Children.Clear();
-        if (Serie is not { Puntos.Count: > 0 } serie || plot.Bounds.Width <= 16 || plot.Bounds.Height <= 16)
+        if (Serie is not { Puntos.Count: > 0 } serie
+            || VisualGraficoNativo.EstaVacia(serie, Modo)
+            || plot.Bounds.Width <= 16
+            || plot.Bounds.Height <= 16)
         {
             return;
         }
@@ -928,13 +1042,43 @@ public abstract partial class GraficoNativoBase : UserControl
         var area = VisualGraficoNativo.ObtenerAreaPlot(rect, Modo);
         var (min, max) = VisualGraficoNativo.ObtenerDominio(puntos, Modo);
         var totalDona = puntos.Sum(static p => (double)Math.Max(0L, p.Valor));
+        if (Modo == ModoGraficoNativo.Dona && totalDona <= 0)
+        {
+            return;
+        }
+
         var recorridoDona = 0d;
         for (var indice = 0; indice < puntos.Count; indice++)
         {
             var punto = puntos[indice];
+            var textoTip = Modo == ModoGraficoNativo.Comparativo
+                ? $"{punto.Etiqueta}\nEntradas: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}\nSalidas: {VisualGraficoNativo.FormatearValor(punto.ValorSecundario, serie.Unidad)}\nNeto: {VisualGraficoNativo.FormatearValor(punto.ValorTerciario, serie.Unidad)}"
+                : $"{punto.Etiqueta}: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}";
+
+            if (Modo == ModoGraficoNativo.Comparativo)
+            {
+                var yCero = VisualGraficoNativo.PosicionY(area, 0L, min, max);
+                var y1 = VisualGraficoNativo.PosicionY(area, punto.Valor, min, max);
+                var y2 = VisualGraficoNativo.PosicionY(area, punto.ValorSecundario, min, max);
+                var y3 = VisualGraficoNativo.PosicionY(area, punto.ValorTerciario, min, max);
+                var yMin = Math.Min(Math.Min(yCero, y1), Math.Min(y2, y3)) - 10;
+                var yMax = Math.Max(Math.Max(yCero, y1), Math.Max(y2, y3)) + 10;
+                var anchoBanda = Math.Max(26, area.Width / puntos.Count);
+                var xCentro = area.Left + (indice + 0.5) * area.Width / puntos.Count;
+                var xIzq = Math.Clamp(xCentro - anchoBanda / 2, 0, Math.Max(0, rect.Width - anchoBanda));
+                var top = Math.Clamp(yMin, 0, Math.Max(0, rect.Height - 26));
+                var alto = Math.Clamp(yMax - top, 26, Math.Max(26, rect.Height - top));
+                var objetivoComp = new Border { Width = anchoBanda, Height = alto, Background = Brushes.Transparent };
+                ToolTip.SetTip(objetivoComp, textoTip);
+                Canvas.SetLeft(objetivoComp, xIzq);
+                Canvas.SetTop(objetivoComp, top);
+                lienzo.Children.Add(objetivoComp);
+                continue;
+            }
+
             double x;
             double y;
-            if (Modo == ModoGraficoNativo.Dona && totalDona > 0)
+            if (Modo == ModoGraficoNativo.Dona)
             {
                 var sweep = 360d * Math.Max(0L, punto.Valor) / totalDona;
                 var angle = (recorridoDona + sweep / 2 - 90) * Math.PI / 180;
@@ -949,11 +1093,6 @@ public abstract partial class GraficoNativoBase : UserControl
                 x = puntos.Count < 2 ? area.Center.X : area.Left + area.Width * indice / (puntos.Count - 1d);
                 y = VisualGraficoNativo.PosicionY(area, punto.Valor, min, max);
             }
-            else if (Modo == ModoGraficoNativo.Comparativo)
-            {
-                x = area.Left + (indice + 0.5) * area.Width / puntos.Count;
-                y = VisualGraficoNativo.PosicionY(area, punto.ValorTerciario, min, max);
-            }
             else
             {
                 x = area.Left + (indice + 0.5) * area.Width / puntos.Count;
@@ -961,9 +1100,6 @@ public abstract partial class GraficoNativoBase : UserControl
             }
 
             var objetivo = new Border { Width = 26, Height = 26, Background = Brushes.Transparent };
-            var textoTip = Modo == ModoGraficoNativo.Comparativo
-                ? $"{punto.Etiqueta}\nEntradas: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}\nSalidas: {VisualGraficoNativo.FormatearValor(punto.ValorSecundario, serie.Unidad)}\nNeto: {VisualGraficoNativo.FormatearValor(punto.ValorTerciario, serie.Unidad)}"
-                : $"{punto.Etiqueta}: {VisualGraficoNativo.FormatearValor(punto.Valor, serie.Unidad)}";
             ToolTip.SetTip(objetivo, textoTip);
             Canvas.SetLeft(objetivo, Math.Clamp(x - 13, 0, Math.Max(0, rect.Width - 26)));
             Canvas.SetTop(objetivo, Math.Clamp(y - 13, 0, Math.Max(0, rect.Height - 26)));

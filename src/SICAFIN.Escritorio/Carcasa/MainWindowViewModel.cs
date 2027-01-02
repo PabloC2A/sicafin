@@ -1,4 +1,6 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
@@ -38,6 +40,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _despachadorUi = DespachadorAvalonia.Instancia;
         _reloj = TimeProvider.System;
         AparienciaModal = new DialogoAparienciaViewModel(_apariencia, CerrarApariencia);
+        InicializarObservacionCierreSesion();
     }
 
     /// <summary>Inicializa el modelo principal con el catálogo de pantallas y el canal gRPC.</summary>
@@ -157,6 +160,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _canal.ConexionPerdida += AlPerderConexion;
         _canal.SesionExpirada += ManejarErrorSesion;
         AplicarEstado(_canal.ObtenerEstadoActual());
+        InicializarObservacionCierreSesion();
     }
 
     /// <summary>Título de la ventana.</summary>
@@ -267,6 +271,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ReintentarConexionCommand.Cancel();
         DesbloquearSesionCommand.Cancel();
         CerrarSesionCommand.Cancel();
+        CerrarSesionBloqueadaCommand.Cancel();
+        CerrarSesionCommand.PropertyChanged -= AlCambiarEstadoCierreSesion;
+        CerrarSesionBloqueadaCommand.PropertyChanged -= AlCambiarEstadoCierreSesion;
         DetenerControlInactividad();
         CancelarTemporizadorNotificacion();
         CerrarBusquedaGlobal();
@@ -310,6 +317,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_aparienciaPropia)
         {
             _apariencia.Dispose();
+        }
+    }
+
+    private void InicializarObservacionCierreSesion()
+    {
+        CerrarSesionCommand.PropertyChanged += AlCambiarEstadoCierreSesion;
+        CerrarSesionBloqueadaCommand.PropertyChanged += AlCambiarEstadoCierreSesion;
+    }
+
+    private void AlCambiarEstadoCierreSesion(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IAsyncRelayCommand.IsRunning))
+        {
+            OnPropertyChanged(nameof(CerrandoSesion));
         }
     }
 

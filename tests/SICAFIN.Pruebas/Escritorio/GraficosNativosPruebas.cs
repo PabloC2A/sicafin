@@ -38,7 +38,7 @@ public sealed class GraficosNativosPruebas
                         Assert.NotNull(control.FindControl<Button>("VerDatos"));
                         var vacio = serie.Puntos.Count == 0 || serie.Puntos.All(p => p.Valor == 0 && p.ValorSecundario == 0 && p.ValorTerciario == 0);
                         Assert.Equal(vacio, control.FindControl<TextBlock>("EstadoVacio")?.IsVisible);
-                        Assert.Equal(serie.Puntos.Count, control.FindControl<Canvas>("PuntosTooltips")?.Children.Count);
+                        Assert.Equal(vacio ? 0 : serie.Puntos.Count, control.FindControl<Canvas>("PuntosTooltips")?.Children.Count);
                     }
                 }
                 finally

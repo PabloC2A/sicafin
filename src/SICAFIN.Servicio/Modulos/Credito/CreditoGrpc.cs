@@ -39,7 +39,7 @@ public sealed class CreditoGrpc(
 
     /// <summary>Consulta paginada de créditos o solicitudes con identificación enmascarada.</summary>
     public override async Task<ListarCreditoYSolicitudesRespuesta> ListarCreditoYSolicitudes(
-        ListarCreditoYSolicitudesPeticion request, ServerCallContext context)
+        ListarCreditoYSolicitudesSolicitud request, ServerCallContext context)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);

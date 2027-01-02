@@ -225,10 +225,16 @@ public sealed class RiesgoCrediticioUxPruebas
 
             var consulta = modelo.ConsultarInformeCommand.ExecuteAsync(null);
             var ct = TestContext.Current.CancellationToken;
-            await transporte.DetalleIniciado.Task.WaitAsync(ct);
+            try
+            {
+                await transporte.DetalleIniciado.Task.WaitAsync(ct);
+                modelo.BusquedaInformes = "2092";
+            }
+            finally
+            {
+                transporte.LiberarDetalle.TrySetResult();
+            }
 
-            modelo.BusquedaInformes = "2092";
-            transporte.LiberarDetalle.TrySetResult();
             await consulta.WaitAsync(ct);
             Assert.Empty(modelo.InformeId);
             Assert.Empty(modelo.ResumenInforme);
@@ -271,7 +277,7 @@ public sealed class RiesgoCrediticioUxPruebas
             if (retenerDetalle)
             {
                 DetalleIniciado.TrySetResult();
-                await LiberarDetalle.Task;
+                await LiberarDetalle.Task.WaitAsync(cancellationToken);
             }
             return ContratosGrpcPrueba.Enmarcar(new InformeCalificacionRespuesta
             {

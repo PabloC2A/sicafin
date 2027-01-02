@@ -25,14 +25,8 @@ public interface IActividadDesbloqueoSesion
     /// <summary>Comprueba la actividad sin renovarla.</summary>
     bool EsActividadVigente(Guid sesionId);
 
-    /// <summary>Renueva la actividad si la sesión permanece rastreada y no ha vencido.</summary>
-    bool RenovarActividad(Guid sesionId);
-
     /// <summary>Marca como bloqueada una sesión activa y vigente.</summary>
     bool MarcarBloqueada(Guid sesionId);
-
-    /// <summary>Quita el bloqueo y renueva la actividad si la sesión sigue vigente.</summary>
-    bool DesbloquearYRenovar(Guid sesionId);
 
     /// <summary>Revoca la sesión anterior y registra actividad para la nueva sesión rotada.</summary>
     bool RotarActividad(Guid sesionAnteriorId, Guid nuevaSesionId);

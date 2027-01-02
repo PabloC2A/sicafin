@@ -240,6 +240,27 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
                     CanalesDisponibles.Insert(0, "VENTANILLA");
                 }
             }
+
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), carga.Token);
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            SupervisoresDisponibles.Clear();
+            SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+            foreach (var usuario in usuarios)
+            {
+                SupervisoresDisponibles.Add(usuario);
+            }
+
+            SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
+            SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
         }
         catch (RpcException) when (!carga.IsCancellationRequested)
         {
@@ -260,27 +281,6 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
                 _cargaCatalogo = null;
             }
         }
-
-        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), carga.Token);
-        if (!EsSesionVigente(version) || carga.IsCancellationRequested)
-        {
-            return;
-        }
-
-        SupervisoresDisponibles.Clear();
-        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
-        foreach (var usuario in usuarios)
-        {
-            SupervisoresDisponibles.Add(usuario);
-        }
-
-        SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
-        SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
     }
 
     /// <inheritdoc />

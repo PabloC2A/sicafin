@@ -10,6 +10,9 @@ public sealed class ServicioListarAuditoria(EjecutorConsultaAutorizada ejecutor,
     public Task<RespuestaAplicacion<PaginaListadoAuditoria>> ListarAsync(
         RecursoListadoAuditoria recurso, FiltroListadoAuditoria filtro, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(ejecutor);
+        ArgumentNullException.ThrowIfNull(repositorio);
+        ArgumentNullException.ThrowIfNull(filtro);
         string permiso = recurso switch
         {
             RecursoListadoAuditoria.Auditorias => ServicioPlanificarYEjecutarAuditoria.PermisoPlanificarYEjecutarAuditoria,

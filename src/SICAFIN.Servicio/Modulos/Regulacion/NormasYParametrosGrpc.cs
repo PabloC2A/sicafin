@@ -22,14 +22,14 @@ public sealed class NormasYParametrosGrpc(
     ServicioConsultarTasasAlivioYRequisitos? consultaTasasAlivioYRequisitos = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
-    public override async Task<ConsultaTasasAlivioYRequisitosRespuesta> ConsultarTasasAlivioYRequisitos(
-        ConsultaTasasAlivioYRequisitosSolicitud request, ServerCallContext context)
+    public override async Task<ConsultarTasasAlivioYRequisitosRespuesta> ConsultarTasasAlivioYRequisitos(
+        ConsultarTasasAlivioYRequisitosSolicitud request, ServerCallContext context)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
         if (consultaTasasAlivioYRequisitos is null)
         {
-            return new ConsultaTasasAlivioYRequisitosRespuesta
+            return new ConsultarTasasAlivioYRequisitosRespuesta
             {
                 Exito = false,
                 Error = new ErrorContrato
@@ -45,10 +45,11 @@ public sealed class NormasYParametrosGrpc(
         var respuesta = await servicioTasas.Consultar(
             request.FechaReferencia,
             request.SoloVigentes,
+            request.Limite,
             context.CancellationToken).ConfigureAwait(false);
         if (respuesta.EsFallo)
         {
-            return new ConsultaTasasAlivioYRequisitosRespuesta
+            return new ConsultarTasasAlivioYRequisitosRespuesta
             {
                 Exito = false,
                 Error = CrearError(respuesta.Error),
@@ -56,7 +57,7 @@ public sealed class NormasYParametrosGrpc(
         }
 
         var datos = respuesta.Datos!;
-        var salida = new ConsultaTasasAlivioYRequisitosRespuesta { Exito = true };
+        var salida = new ConsultarTasasAlivioYRequisitosRespuesta { Exito = true };
         foreach (var tasa in datos.TasasMaximas)
         {
             salida.TasasMaximas.Add(new TasaMaximaConsultaDatos
@@ -86,7 +87,7 @@ public sealed class NormasYParametrosGrpc(
                 AplicableDesde = FormatearFecha(medida.AplicableDesde),
                 AplicableHasta = medida.AplicableHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
                 ReportarHasta = medida.ReportarHasta is { } reportar ? FormatearFecha(reportar) : string.Empty,
-                TerritoriosCount = medida.TerritoriosCount,
+                CantidadTerritorios = medida.CantidadTerritorios,
                 TerritoriosResumen = medida.TerritoriosResumen,
             });
         }
@@ -116,12 +117,26 @@ public sealed class NormasYParametrosGrpc(
     public override async Task<ConsultarReferenciasRegulacionRespuesta> ConsultarReferenciasRegulacion(
         ConsultarReferenciasRegulacionSolicitud request, ServerCallContext context)
     {
-        var servicioReferencias = referencias ?? throw new InvalidOperationException(
-            "El servicio de referencias regulatorias no está configurado.");
-        var respuesta = await servicioReferencias.Consultar(request.Tipo, context.CancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (referencias is null)
+        {
+            return new ConsultarReferenciasRegulacionRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = "E-REG-REFERENCIAS-SERVICIO",
+                    Mensaje = "El servicio de referencias regulatorias no está configurado.",
+                    Tipo = TipoErrorContrato.Tecnico,
+                },
+            };
+        }
+
+        var respuesta = await referencias.Consultar(request.Tipo, request.Limite, context.CancellationToken).ConfigureAwait(false);
         if (respuesta.EsFallo)
         {
-            return new ConsultarReferenciasRegulacionRespuesta { Error = CrearError(respuesta.Error) };
+            return new ConsultarReferenciasRegulacionRespuesta { Exito = false, Error = CrearError(respuesta.Error) };
         }
 
         var salida = new ConsultarReferenciasRegulacionRespuesta { Exito = true };

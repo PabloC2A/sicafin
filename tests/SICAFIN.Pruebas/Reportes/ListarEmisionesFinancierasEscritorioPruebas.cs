@@ -1,4 +1,5 @@
-﻿using System.Net.Http;
+﻿using System.Collections.Concurrent;
+using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -54,7 +55,7 @@ public sealed class ListarEmisionesFinancierasEscritorioPruebas
                 modelo.AbrirFormularioFirmaCommand.Execute(primera);
                 Assert.Null(modelo.ModeloFormularioFlotante);
                 await modelo.BuscarEmisionesCommand.ExecuteAsync(null);
-                var filtro = transporte.Consultas[^1];
+                var filtro = transporte.Consultas.Last();
                 Assert.Equal("2026-12", filtro.Periodo);
                 Assert.Equal(2, filtro.Version);
                 Assert.Equal(1, filtro.Pagina);
@@ -73,7 +74,7 @@ public sealed class ListarEmisionesFinancierasEscritorioPruebas
 
     private sealed class TransporteEmisiones : HttpMessageHandler
     {
-        public List<ListarEmisionesFinancierasSolicitud> Consultas { get; } = [];
+        public ConcurrentQueue<ListarEmisionesFinancierasSolicitud> Consultas { get; } = new();
         public TaskCompletionSource PrimeraConsulta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -83,9 +84,10 @@ public sealed class ListarEmisionesFinancierasEscritorioPruebas
                 return ContratosGrpcPrueba.Enmarcar(new SICAFIN.Contratos.ControlAcceso.ConsultarUsuariosRespuesta { Exito = true });
             }
 
-            var contenido = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            var content = Assert.IsAssignableFrom<HttpContent>(request.Content);
+            var contenido = await content.ReadAsByteArrayAsync(cancellationToken);
             var consulta = ListarEmisionesFinancierasSolicitud.Parser.ParseFrom(contenido[5..]);
-            Consultas.Add(consulta);
+            Consultas.Enqueue(consulta);
             var respuesta = new ListarEmisionesFinancierasRespuesta
             {
                 Exito = true,

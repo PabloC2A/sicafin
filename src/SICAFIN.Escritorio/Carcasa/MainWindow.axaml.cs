@@ -106,11 +106,39 @@ public sealed partial class MainWindow : Window
 
     private void CerrarVentanasSuperpuestas()
     {
-        foreach (var popup in this.GetVisualDescendants().OfType<Popup>())
+        foreach (var descendiente in this.GetVisualDescendants().ToArray())
         {
-            if (popup.IsOpen)
+            if (descendiente is Popup { IsOpen: true } popup)
             {
                 popup.IsOpen = false;
+            }
+            else if (descendiente is Menu menu)
+            {
+                menu.Close();
+            }
+
+            if (descendiente is Control control)
+            {
+                if (control is Button { Flyout: { IsOpen: true } flyout })
+                {
+                    flyout.Hide();
+                }
+
+                if (control.ContextFlyout is { IsOpen: true } contextFlyout)
+                {
+                    contextFlyout.Hide();
+                }
+
+                if (FlyoutBase.GetAttachedFlyout(control) is { IsOpen: true } attachedFlyout)
+                {
+                    attachedFlyout.Hide();
+                }
+
+                control.ContextMenu?.Close();
+                if (ToolTip.GetIsOpen(control))
+                {
+                    ToolTip.SetIsOpen(control, false);
+                }
             }
         }
 
@@ -179,6 +207,11 @@ public sealed partial class MainWindow : Window
     // cerrar la aplicación, así que se registra y la ventana principal sigue abierta.
     private async void AbrirAcercaDe(object? sender, EventArgs e)
     {
+        if (DataContext is MainWindowViewModel { SesionBloqueada: true })
+        {
+            return;
+        }
+
         await PresentadorAcercaDe.MostrarAsync(this).ConfigureAwait(true);
     }
 }

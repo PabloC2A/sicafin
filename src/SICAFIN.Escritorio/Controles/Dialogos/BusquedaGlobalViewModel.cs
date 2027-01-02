@@ -31,6 +31,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
     private readonly Action<ResultadoBusquedaGlobal> _elegir;
     private readonly Action? _cerrar;
     private readonly DebouncerConsulta _debounce;
+    private readonly Lock _bloqueoConsulta = new();
     private CancellationTokenSource? _consulta;
     private int _revision;
     private bool _liberado;
@@ -56,13 +57,21 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
 
     partial void OnConsultaChanged(string value)
     {
-        if (_liberado)
+        CancellationTokenSource? anterior;
+        lock (_bloqueoConsulta)
         {
-            return;
+            if (_liberado)
+            {
+                return;
+            }
+
+            ++_revision;
+            anterior = _consulta;
+            _consulta = null;
         }
+
         _debounce.Cancelar();
-        ++_revision;
-        _consulta?.Cancel();
+        CancelarSeguro(anterior);
         Buscando = false;
         OnPropertyChanged(nameof(MostrarGuia));
         var texto = value.Trim();
@@ -90,7 +99,13 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
     [RelayCommand]
     private void Elegir(ResultadoBusquedaGlobal? resultado)
     {
-        if (!_liberado && resultado is not null && Resultados.Contains(resultado))
+        bool liberado;
+        lock (_bloqueoConsulta)
+        {
+            liberado = _liberado;
+        }
+
+        if (!liberado && resultado is not null && Resultados.Contains(resultado))
         {
             _elegir(resultado);
         }
@@ -167,13 +182,23 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
 
     private async Task BuscarAsync(string texto)
     {
-        if (_liberado)
+        var cts = new CancellationTokenSource();
+        int revision;
+        CancellationTokenSource? anterior;
+        lock (_bloqueoConsulta)
         {
-            return;
+            if (_liberado)
+            {
+                cts.Dispose();
+                return;
+            }
+
+            revision = _revision;
+            anterior = _consulta;
+            _consulta = cts;
         }
-        var revision = _revision;
-        using var cts = new CancellationTokenSource();
-        _consulta = cts;
+
+        CancelarSeguro(anterior);
         try
         {
             var locales = BuscarPantallas(texto);
@@ -181,18 +206,32 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
             var creditos = ConsultarCreditosAsync(texto, cts.Token);
             var cuentas = ConsultarCuentasAsync(texto, cts.Token);
             await Task.WhenAll(socios, creditos, cuentas);
-            if (!_liberado && revision == _revision && !cts.IsCancellationRequested)
+            bool sigueVigente;
+            lock (_bloqueoConsulta)
+            {
+                sigueVigente = !_liberado && revision == _revision && !cts.IsCancellationRequested;
+            }
+
+            if (sigueVigente)
             {
                 Resultados = [.. locales, .. await socios, .. await creditos, .. await cuentas];
             }
         }
         finally
         {
-            if (ReferenceEquals(_consulta, cts))
+            bool actualizarBuscando;
+            lock (_bloqueoConsulta)
             {
-                _consulta = null;
+                if (ReferenceEquals(_consulta, cts))
+                {
+                    _consulta = null;
+                }
+
+                actualizarBuscando = !_liberado && revision == _revision;
             }
-            if (!_liberado && revision == _revision)
+
+            cts.Dispose();
+            if (actualizarBuscando)
             {
                 Buscando = false;
             }
@@ -218,6 +257,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         catch (RpcException) { return []; }
         catch (OperationCanceledException) { return []; }
         catch (ObjectDisposedException) { return []; }
+        catch (InvalidOperationException) { return []; }
     }
 
     private async Task<ResultadoBusquedaGlobal[]> ConsultarCreditosAsync(string texto, CancellationToken ct)
@@ -229,7 +269,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         try
         {
             using var llamada = _canal.ClienteConSesionFijada<ServicioCredito.ServicioCreditoClient>()
-                .ListarCreditoYSolicitudesAsync(new ListarCreditoYSolicitudesPeticion { Busqueda = texto, Pagina = 1, TamanoPagina = 5 },
+                .ListarCreditoYSolicitudesAsync(new ListarCreditoYSolicitudesSolicitud { Busqueda = texto, Pagina = 1, TamanoPagina = 5 },
                     deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(5)), cancellationToken: ct);
             var r = await llamada.ResponseAsync;
             return r.Exito ? [.. r.Filas.Take(5).Select(f => new ResultadoBusquedaGlobal("Créditos",
@@ -240,6 +280,7 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         catch (RpcException) { return []; }
         catch (OperationCanceledException) { return []; }
         catch (ObjectDisposedException) { return []; }
+        catch (InvalidOperationException) { return []; }
     }
 
     private async Task<ResultadoBusquedaGlobal[]> ConsultarCuentasAsync(string texto, CancellationToken ct)
@@ -262,17 +303,43 @@ public sealed partial class BusquedaGlobalViewModel : ObservableObject, IDisposa
         catch (RpcException) { return []; }
         catch (OperationCanceledException) { return []; }
         catch (ObjectDisposedException) { return []; }
+        catch (InvalidOperationException) { return []; }
+    }
+
+    private static void CancelarSeguro(CancellationTokenSource? cts)
+    {
+        if (cts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // La consulta anterior ya finalizó y liberó su origen de cancelación.
+        }
     }
 
     public void Dispose()
     {
-        if (_liberado)
+        CancellationTokenSource? anterior;
+        lock (_bloqueoConsulta)
         {
-            return;
+            if (_liberado)
+            {
+                return;
+            }
+
+            _liberado = true;
+            ++_revision;
+            anterior = _consulta;
+            _consulta = null;
         }
-        _liberado = true;
-        ++_revision;
+
         _debounce.Dispose();
-        _consulta?.Cancel();
+        CancelarSeguro(anterior);
     }
 }

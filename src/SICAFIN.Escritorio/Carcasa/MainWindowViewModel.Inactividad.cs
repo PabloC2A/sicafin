@@ -35,6 +35,9 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty]
     public partial string ErrorDesbloqueo { get; private set; } = string.Empty;
 
+    /// <summary>Indica si hay un cierre de sesión en curso desde la carcasa o la capa de bloqueo.</summary>
+    public bool CerrandoSesion => CerrarSesionCommand.IsRunning || CerrarSesionBloqueadaCommand.IsRunning;
+
     [ObservableProperty]
     public partial string AdvertenciaBloqueo { get; private set; } = string.Empty;
 
@@ -118,8 +121,10 @@ public sealed partial class MainWindowViewModel
 
         if (SesionBloqueada)
         {
-            if (_reloj.GetElapsedTime(inicioBloqueo) < LimiteBloqueo)
+            var transcurridoBloqueo = _reloj.GetElapsedTime(inicioBloqueo);
+            if (transcurridoBloqueo < LimiteBloqueo)
             {
+                CambiarTemporizadorInactividad(temporizador, generacion, LimiteBloqueo - transcurridoBloqueo);
                 return;
             }
 
@@ -221,7 +226,7 @@ public sealed partial class MainWindowViewModel
     {
         try
         {
-            await CerrarSesionBloqueadaAsync();
+            await CerrarSesionBloqueadaCommand.ExecuteAsync(null);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -252,7 +257,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private async Task DesbloquearSesionAsync(CancellationToken ct)
     {
-        if (!EstaAutenticado || !SesionBloqueada || CerrarSesionCommand.IsRunning || string.IsNullOrEmpty(ClaveDesbloqueo))
+        if (!EstaAutenticado || !SesionBloqueada || CerrandoSesion || string.IsNullOrEmpty(ClaveDesbloqueo))
         {
             return;
         }
@@ -312,10 +317,10 @@ public sealed partial class MainWindowViewModel
     }
 
     [RelayCommand]
-    private async Task CerrarSesionBloqueadaAsync()
+    private async Task CerrarSesionBloqueadaAsync(CancellationToken ct)
     {
         ClaveDesbloqueo = string.Empty;
-        if (!EstaAutenticado || !SesionBloqueada || DesbloquearSesionCommand.IsRunning)
+        if (!EstaAutenticado || !SesionBloqueada || CerrarSesionCommand.IsRunning || DesbloquearSesionCommand.IsRunning)
         {
             return;
         }
@@ -326,6 +331,6 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        await CerrarSesionAsync(permitirEnBloqueo: true);
+        await CerrarSesionAsync(permitirEnBloqueo: true, ct);
     }
 }

@@ -66,7 +66,7 @@ public sealed class ListadoCreditoIntegracionPruebas : BaseDePrueba
             new UsuarioRepositorio(consulta), new SesionUsuarioRepositorio(consulta), new SesionActual(), TimeProvider.System);
         var grpc = new CreditoGrpc(completar, servicioListado: servicio);
         var contexto = new ContextoLlamadaGrpcPrueba(ct);
-        var pedido = new ListarCreditoYSolicitudesPeticion { Solicitudes = true };
+        var pedido = new ListarCreditoYSolicitudesSolicitud { Solicitudes = true };
         using var ambito = SesionActual.Establecer(actor, "listado.prueba", sesionId, []);
         var denegada = await grpc.ListarCreditoYSolicitudes(pedido, contexto);
         Assert.False(denegada.Exito);
@@ -187,7 +187,7 @@ public sealed class ListadoCreditoIntegracionPruebas : BaseDePrueba
             pedido.Busqueda = "1700000002";
             Assert.Empty((await grpc.ListarCreditoYSolicitudes(pedido, contexto)).Filas);
             var solicitudesDenegadas = await grpc.ListarCreditoYSolicitudes(
-                new ListarCreditoYSolicitudesPeticion { Solicitudes = true }, contexto);
+                new ListarCreditoYSolicitudesSolicitud { Solicitudes = true }, contexto);
             Assert.False(solicitudesDenegadas.Exito);
             Assert.Equal("E-SEG-PERMISO-DENEGADO", solicitudesDenegadas.Error.Codigo);
         }

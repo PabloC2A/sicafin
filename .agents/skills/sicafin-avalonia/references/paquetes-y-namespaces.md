@@ -13,7 +13,7 @@ Catálogo completo de los **36 paquetes oficiales** y **namespaces** publicados 
 | `Avalonia` | `12.2.1` | [packages/avalonia](https://docs.avaloniaui.net/api/packages/avalonia) | Núcleo multiplataforma: propiedades, layout, controles base, bindings, estilos, entrada, media y composición. |
 | `Avalonia.Desktop` | `12.2.1` | [packages/avalonia-desktop](https://docs.avaloniaui.net/api/packages/avalonia-desktop) | Metapaquete de escritorio (Win32, macOS Native, X11/FreeDesktop y Skia) necesario para ejecutar en Windows. |
 | `Avalonia.Fonts.Inter` | `12.2.0` | [packages/avalonia-fonts-inter](https://docs.avaloniaui.net/api/packages/avalonia-fonts-inter) | Fuente tipográfica Inter embebida (`.WithInterFont()` en `AppBuilder`) para consistencia visual sin depender de fuentes del SO. |
-| `Avalonia.Controls.DataGrid` | `12.1.2` | — *(repo oficial MIT)* | Grilla tabular virtualizada con ordenamiento, redimensionado y columnas explícitas. |
+| `Avalonia.Controls.DataGrid` | `12.1.0` *(transitivo de `FluentAvaloniaUI 3.1.0`)* | — *(repo oficial MIT)* | Grilla tabular virtualizada con ordenamiento, redimensionado y columnas explícitas. |
 | `Avalonia.Headless` | `12.2.0` | — *(núcleo headless)* | Motor de pruebas UI sin pantalla (`HeadlessUnitTestSession`) usado en SICAFIN junto con `xunit.v3` (no se distribuye en producción). |
 
 ### 1.2. Paquetes MIT oficiales opcionales o transitivos (evaluar antes de agregar por `DEC-88`)
@@ -57,7 +57,7 @@ Catálogo completo de los **36 paquetes oficiales** y **namespaces** publicados 
 | `Avalonia.Controls.MediaPlayer` / `.Abstractions` | [mediaplayer](https://docs.avaloniaui.net/api/packages/avalonia-controls-mediaplayer) · [abstractions](https://docs.avaloniaui.net/api/packages/avalonia-controls-mediaplayer-abstractions) | Reproducción nativa de audio/video comercial. |
 | `Avalonia.Controls.PdfViewer` | [packages/avalonia-controls-pdfviewer](https://docs.avaloniaui.net/api/packages/avalonia-controls-pdfviewer) | Visor PDF comercial. En SICAFIN guardar con `StorageProvider` o abrir con `TopLevel.Launcher.LaunchFileAsync(...)`. |
 | `Avalonia.Controls.RichTextEditor` | [packages/avalonia-controls-richtexteditor](https://docs.avaloniaui.net/api/packages/avalonia-controls-richtexteditor) | Editor WYSIWYG enriquecido comercial. |
-| `Avalonia.Controls.TreeDataGrid` | [packages/avalonia-controls-treedatagrid](https://docs.avaloniaui.net/api/packages/avalonia-controls-treedatagrid) | Grilla jerárquica/tabular comercial en v12. En SICAFIN usar `Avalonia.Controls.DataGrid` 12.1.2 (MIT). |
+| `Avalonia.Controls.TreeDataGrid` | [packages/avalonia-controls-treedatagrid](https://docs.avaloniaui.net/api/packages/avalonia-controls-treedatagrid) | Grilla jerárquica/tabular comercial en v12. En SICAFIN usar `Avalonia.Controls.DataGrid` 12.1.0 (MIT). |
 | `Avalonia.Controls.VirtualKeyboard` | [packages/avalonia-controls-virtualkeyboard](https://docs.avaloniaui.net/api/packages/avalonia-controls-virtualkeyboard) | Teclado táctil en pantalla comercial. |
 | `Avalonia.Controls.WebView` | [packages/avalonia-controls-webview](https://docs.avaloniaui.net/api/packages/avalonia-controls-webview) | Navegador embebido comercial. |
 

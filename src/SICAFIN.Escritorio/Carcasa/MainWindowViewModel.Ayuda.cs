@@ -94,7 +94,7 @@ public sealed partial class MainWindowViewModel
     }
 
     private bool PuedeMostrarAyudaPara(IPantalla pantalla) =>
-        EstaAutenticado && !ReferenceEquals(pantalla, _pantallaLogin)
+        EstaAutenticado && !SesionBloqueada && !ReferenceEquals(pantalla, _pantallaLogin)
         && Pantallas.Any(autorizada => ReferenceEquals(autorizada, pantalla));
 
     private static bool CoincideAyuda(ResultadoAyuda resultado, string[] terminos)
@@ -204,6 +204,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void RetrocederAyuda()
     {
+        if (SesionBloqueada)
+        {
+            return;
+        }
+
         if (AyudaPuedeRetroceder)
         {
             PasoAyuda--;
@@ -213,6 +218,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AvanzarAyuda()
     {
+        if (SesionBloqueada)
+        {
+            return;
+        }
+
         if (AyudaPuedeAvanzar)
         {
             PasoAyuda++;

@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using SICAFIN.Contratos.Reportes;
 
@@ -14,9 +15,24 @@ public sealed partial class GraficoDona : GraficoNativoBase
         ConfigurarGrafico();
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ActualThemeVariantChanged += AlCambiarTema;
+        AlCambiarSerie();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        ActualThemeVariantChanged -= AlCambiarTema;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void AlCambiarTema(object? sender, EventArgs e) => AlCambiarSerie();
+
     protected override void AlCambiarSerie()
     {
-        if (Serie is not { } serie || serie.Puntos.Count == 0)
+        if (Serie is not { } serie || VisualGraficoNativo.EstaVacia(serie, Modo))
         {
             Leyenda.ItemsSource = Array.Empty<ItemLeyendaDona>();
             TextoCentroBloque.Text = "—";
@@ -24,7 +40,7 @@ public sealed partial class GraficoDona : GraficoNativoBase
             return;
         }
 
-        var agrupados = VisualGraficoNativo.AgruparCategorias(serie.Puntos);
+        var agrupados = VisualGraficoNativo.AgruparCategorias(serie.Puntos, permitirNegativos: false);
         var totalEntero = VisualGraficoNativo.SumarSaturado(agrupados.Select(static x => Math.Max(0L, x.Valor)));
         var total = agrupados.Sum(static x => (double)Math.Max(0L, x.Valor));
         TextoCentroBloque.Text = !string.IsNullOrWhiteSpace(serie.TextoCentro)
@@ -32,15 +48,19 @@ public sealed partial class GraficoDona : GraficoNativoBase
             : VisualGraficoNativo.FormatearValor(totalEntero, serie.Unidad);
         SubCentroBloque.Text = !string.IsNullOrWhiteSpace(serie.SubCentro) ? serie.SubCentro : "Total";
 
+        var paleta = VisualGraficoNativo.ObtenerPaletaPinceles(ActualThemeVariant);
         var items = new List<ItemLeyendaDona>(agrupados.Count);
         for (var i = 0; i < agrupados.Count; i++)
         {
             var punto = agrupados[i];
             var valor = Math.Max(0L, punto.Valor);
-            var porcentaje = total > 0
-                ? (valor / total * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + "%"
-                : "0.0%";
-            var pincel = VisualGraficoNativo.PaletaPinceles[i % VisualGraficoNativo.PaletaPinceles.Length];
+            if (valor <= 0)
+            {
+                continue;
+            }
+
+            var porcentaje = (valor / total * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+            var pincel = paleta[i % paleta.Length];
             items.Add(new ItemLeyendaDona(
                 punto.Etiqueta,
                 porcentaje,

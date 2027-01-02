@@ -12,9 +12,7 @@ using SICAFIN.Dominio.ControlAcceso;
 namespace SICAFIN.Aplicacion.Tesoreria;
 
 public sealed class ServicioListarTesoreria(
-    IUnidadDeTrabajo unidadDeTrabajo,
     IListadoTesoreriaRepositorio repositorio,
-    IUsuarioAccesoRepositorio usuarios,
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
     ITraductorErrores traductor)
@@ -36,8 +34,15 @@ public sealed class ServicioListarTesoreria(
         MensajeDenegado, ["ADMINISTRADOR_SISTEMA"], [ServicioRegistrarPersona.PermisoRegistrarPersona]);
 
     public async Task<RespuestaAplicacion<PaginaListadoTesoreria>> ListarAsync(
-        RecursoListadoTesoreria recurso, FiltroListadoTesoreria filtro, CancellationToken cancellationToken) =>
-        RespuestaAplicacion.Desde(await ConsultarAsync(recurso, filtro, cancellationToken).ConfigureAwait(false));
+        RecursoListadoTesoreria recurso, FiltroListadoTesoreria filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(repositorio);
+        ArgumentNullException.ThrowIfNull(sesiones);
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(traductor);
+        ArgumentNullException.ThrowIfNull(filtro);
+        return RespuestaAplicacion.Desde(await ConsultarAsync(recurso, filtro, cancellationToken).ConfigureAwait(false));
+    }
 
     private async Task<Resultado<PaginaListadoTesoreria>> ConsultarAsync(
         RecursoListadoTesoreria recurso, FiltroListadoTesoreria filtro, CancellationToken cancellationToken)
@@ -66,15 +71,12 @@ public sealed class ServicioListarTesoreria(
 
         try
         {
-            await using ITransaccionUnidadDeTrabajo tx = await unidadDeTrabajo.Iniciar(cancellationToken).ConfigureAwait(false);
-            var usuario = await usuarios.ObtenerPorId(tx, actor, cancellationToken).ConfigureAwait(false);
-            if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
+            var vigente = await sesiones.ObtenerRolesYPermisos(actor, cancellationToken).ConfigureAwait(false);
+            if (vigente.Roles.Count == 0 && vigente.Permisos.Count == 0)
             {
-                await tx.Deshacer(cancellationToken).ConfigureAwait(false);
                 return Error.Funcional("E-SEG-SESION", "El usuario de la sesión no está activo.");
             }
 
-            var vigente = await sesiones.ObtenerRolesYPermisos(tx, actor, cancellationToken).ConfigureAwait(false);
             bool ingreso = recurso == RecursoListadoTesoreria.Ordenes && s_ordenIngreso.Evaluar(vigente).EsExito;
             bool pago = recurso == RecursoListadoTesoreria.Ordenes && s_ordenPago.Evaluar(vigente).EsExito;
             bool permitido = recurso switch
@@ -87,17 +89,14 @@ public sealed class ServicioListarTesoreria(
             };
             if (!permitido)
             {
-                await tx.Deshacer(cancellationToken).ConfigureAwait(false);
                 return Error.Funcional("E-SEG-PERMISO-DENEGADO", MensajeDenegado);
             }
 
             var acceso = new AccesoListadoTesoreria(
                 recurso == RecursoListadoTesoreria.Entidades && s_identificacion.Evaluar(vigente).EsExito,
                 ingreso, pago);
-            PaginaListadoTesoreria pagina = await repositorio.ListarAsync(tx, recurso, consulta, acceso, cancellationToken)
+            return await repositorio.ListarAsync(recurso, consulta, acceso, cancellationToken)
                 .ConfigureAwait(false);
-            await tx.Deshacer(cancellationToken).ConfigureAwait(false);
-            return pagina;
         }
         catch (DbException error)
         {

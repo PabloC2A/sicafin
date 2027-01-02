@@ -285,7 +285,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
                 return;
             }
             PaginaActual = pagina;
-            TotalRegistros = respuesta.TotalRegistros;
+            TotalRegistros = (int)Math.Clamp(respuesta.TotalRegistros, 0L, int.MaxValue);
             OnPropertyChanged(nameof(TotalPaginas));
             OnPropertyChanged(nameof(MostrandoDesde));
             OnPropertyChanged(nameof(MostrandoHasta));

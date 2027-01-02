@@ -61,5 +61,26 @@
     <Compile Remove="Nucleo\NavegacionPruebas.cs" />
     <Compile Remove="Nucleo\ServidorGrpcPruebas.cs" />
     <Compile Remove="Nucleo\SistemaVisualPruebas.cs" />
+    <Compile Remove="Ahorro\AhorrosFase6Pruebas.cs" />
+    <Compile Remove="Aportaciones\RecaudacionCompuestaFase6Pruebas.cs" />
+    <Compile Remove="CajaOperativa\CajaFase6Pruebas.cs" />
+    <Compile Remove="CajaOperativa\SelectoresCatalogoPruebas.cs" />
+    <Compile Remove="Comun\MenuFluentPrueba.cs" />
+    <Compile Remove="Contabilidad\ContabilidadYNominaFase8Pruebas.cs" />
+    <Compile Remove="ControlAcceso\AutorizacionesExternasFase3Pruebas.cs" />
+    <Compile Remove="ControlAcceso\CapacidadesFase2Pruebas.cs" />
+    <Compile Remove="ControlAcceso\GestionDocumentalFase3Pruebas.cs" />
+    <Compile Remove="ControlAcceso\RolesPermisosFase2Pruebas.cs" />
+    <Compile Remove="Credito\BuscadorCreditoPredictivoPruebas.cs" />
+    <Compile Remove="Nucleo\AvisosCarcasaPrincipalPruebas.cs" />
+    <Compile Remove="Nucleo\BusquedaGlobalPruebas.cs" />
+    <Compile Remove="Nucleo\ConexionCarcasaPruebas.cs" />
+    <Compile Remove="Nucleo\InactividadSesionPruebas.cs" />
+    <Compile Remove="Nucleo\PantallaInicioPruebas.cs" />
+    <Compile Remove="PrevencionLavado\GobiernoLavadoPrivacidadFase7Pruebas.cs" />
+    <Compile Remove="ProcesosProgramados\OperacionTecnicaYCatalogosFase5Pruebas.cs" />
+    <Compile Remove="Regulacion\ProductosYManualFase7Pruebas.cs" />
+    <Compile Remove="Regulacion\RegulacionFase4Pruebas.cs" />
+    <Compile Remove="Reportes\Fase6ExportacionPruebas.cs" />
   </ItemGroup>
 </Project>

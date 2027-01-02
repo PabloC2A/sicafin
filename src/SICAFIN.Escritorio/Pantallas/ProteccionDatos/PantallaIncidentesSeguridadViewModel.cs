@@ -496,6 +496,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
 
     protected override void AlCambiarUsuario()
     {
+        InvalidarSelectorEvidencias();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ListarIncidentesCommand);
     }

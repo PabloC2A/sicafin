@@ -75,6 +75,8 @@ public sealed class ServicioIniciarSesion
     private readonly TimeProvider _reloj;
     private readonly int _maxIntentosFallidos;
     private readonly ICapacidadInstitucionalRepositorio? _capacidadesInstitucionales;
+    private readonly IRepositorioDesbloqueoSesion? _repositorioDesbloqueo;
+    private readonly IActividadDesbloqueoSesion? _actividadDesbloqueo;
 
     /// <summary>Inicializa el servicio de inicio de sesión.</summary>
     public ServicioIniciarSesion(
@@ -85,7 +87,9 @@ public sealed class ServicioIniciarSesion
         ISesion sesion,
         TimeProvider reloj,
         int maxIntentosFallidos = 5,
-        ICapacidadInstitucionalRepositorio? capacidadesInstitucionales = null)
+        ICapacidadInstitucionalRepositorio? capacidadesInstitucionales = null,
+        IRepositorioDesbloqueoSesion? repositorioDesbloqueo = null,
+        IActividadDesbloqueoSesion? actividadDesbloqueo = null)
     {
         ArgumentNullException.ThrowIfNull(unidadDeTrabajo);
         ArgumentNullException.ThrowIfNull(usuarios);
@@ -103,6 +107,8 @@ public sealed class ServicioIniciarSesion
         _reloj = reloj;
         _maxIntentosFallidos = maxIntentosFallidos;
         _capacidadesInstitucionales = capacidadesInstitucionales;
+        _repositorioDesbloqueo = repositorioDesbloqueo;
+        _actividadDesbloqueo = actividadDesbloqueo;
     }
 
     /// <summary>
@@ -246,10 +252,30 @@ public sealed class ServicioIniciarSesion
                     }
 
                     propiedadTransferida = true;
-                    return await _unidadDeTrabajo.EjecutarSecuencialTrasRechazo(
+                    IReadOnlyList<Guid> sesionesCerradas = [];
+                    var fallo = await _unidadDeTrabajo.EjecutarSecuencialTrasRechazo(
                         tx,
-                        (txSecuencial, ctSecuencial) => IntentosSesion.RegistrarFalloOBloqueo<SesionIniciada>(_usuarios, _sesiones, _reloj, _maxIntentosFallidos, comando.NombreUsuario, comando.Ip, comando.Dispositivo, validacion.Error, txSecuencial, ctSecuencial),
+                        (txSecuencial, ctSecuencial) => IntentosSesion.RegistrarFalloOBloqueo<SesionIniciada>(
+                            _usuarios,
+                            _sesiones,
+                            _reloj,
+                            _maxIntentosFallidos,
+                            comando.NombreUsuario,
+                            comando.Ip,
+                            comando.Dispositivo,
+                            validacion.Error,
+                            txSecuencial,
+                            ctSecuencial,
+                            informarRestantes: null,
+                            repositorioSesiones: _repositorioDesbloqueo,
+                            informarSesionesCerradas: cerradas => sesionesCerradas = cerradas),
                         ct).ConfigureAwait(false);
+                    if (sesionesCerradas.Count > 0)
+                    {
+                        _actividadDesbloqueo?.RevocarSesiones(sesionesCerradas);
+                    }
+
+                    return fallo;
                 }
 
                 var sesionId = Guid.CreateVersion7();

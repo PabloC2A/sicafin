@@ -202,13 +202,19 @@ public sealed partial class PantallaAsientosContablesViewModel : IPaginable
         catch (OperationCanceledException) when (origen.IsCancellationRequested)
         {
         }
-        catch (RpcException ex)
+        catch (InvalidOperationException) when (Canal.SesionBloqueada)
+        {
+        }
+        catch (RpcException ex) when (!origen.IsCancellationRequested)
         {
             if (EsConsultaVigente())
             {
                 ErrorAsientos = "No se pudieron consultar los asientos contables. Intente recargar.";
                 NotificarErrorSesion(ex.Trailers.GetValue("codigo-error"));
             }
+        }
+        catch (RpcException) when (origen.IsCancellationRequested)
+        {
         }
         catch (ObjectDisposedException)
         {

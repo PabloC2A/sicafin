@@ -54,17 +54,19 @@
                 <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoEntidades.Filas}" AutomationProperties.Name="Entidades del SFN">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTesoreriaLista">
-                      <Grid Classes="fila-datos" ColumnDefinitions="130,*,120,110,52" ColumnSpacing="8">
-                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
-                        <Button Grid.Column="4" Classes="boton-accion-fila"
-                                Command="{Binding #Vista.((pan:PantallaEntidadesYCuentasViewModel)DataContext).EditarEntidadListadaCommand}" CommandParameter="{Binding}"
-                                IsEnabled="{Binding !#Vista.((pan:PantallaEntidadesYCuentasViewModel)DataContext).Ocupado}" ToolTip.Tip="Actualizar entidad" AutomationProperties.Name="Actualizar entidad">
-                          <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
-                        </Button>
-                      </Grid>
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="130,*,120,110,52" ColumnSpacing="8">
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                          <Button Grid.Column="4" Classes="boton-accion-fila"
+                                  Command="{Binding #Vista.((pan:PantallaEntidadesYCuentasViewModel)DataContext).EditarEntidadListadaCommand}" CommandParameter="{Binding}"
+                                  IsEnabled="{Binding #Vista.((pan:PantallaEntidadesYCuentasViewModel)DataContext).PuedeEditar}" ToolTip.Tip="Actualizar entidad" AutomationProperties.Name="Actualizar entidad">
+                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                          </Button>
+                        </Grid>
+                      </Border>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
@@ -111,12 +113,14 @@
                 <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoCuentas.Filas}" AutomationProperties.Name="Cuentas institucionales">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTesoreriaLista">
-                      <Grid Classes="fila-datos" ColumnDefinitions="165,*,120,110" ColumnSpacing="8">
-                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
-                      </Grid>
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="165,*,120,110" ColumnSpacing="8">
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>

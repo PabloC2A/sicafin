@@ -98,7 +98,9 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
             sp.GetRequiredService<ISesion>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos,
-            sp.GetRequiredService<ICapacidadInstitucionalRepositorio>()));
+            sp.GetRequiredService<ICapacidadInstitucionalRepositorio>(),
+            sp.GetService<IRepositorioDesbloqueoSesion>(),
+            sp.GetService<IActividadDesbloqueoSesion>()));
         servicios.AddScoped<ServicioAdministrarUsuariosYRoles>();
         servicios.AddScoped<ServicioAprovisionarAdministradorInicial>();
         servicios.AddScoped<ServicioDesbloquearODarDeBajaAUnUsuario>();

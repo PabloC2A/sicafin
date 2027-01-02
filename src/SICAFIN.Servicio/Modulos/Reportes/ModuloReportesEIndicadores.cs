@@ -18,8 +18,10 @@ namespace SICAFIN.Servicio.Modulos.Reportes;
 ///
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
-public sealed class ModuloReportesEIndicadores : IModuloServicio
+public sealed partial class ModuloReportesEIndicadores : IModuloServicio
 {
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No se pudo consultar el bloque de tablero {Bloque} ({TipoError}).")]
+    private static partial void LogBloqueTableroFallido(ILogger logger, string bloque, string tipoError);
     /// <inheritdoc />
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
@@ -44,7 +46,17 @@ public sealed class ModuloReportesEIndicadores : IModuloServicio
         servicios.AddScoped<ServicioListarEmisionesFinancieras>();
         servicios.AddScoped<ServicioConfigurarEstructurasDeReporte>();
         servicios.AddScoped<ServicioGenerarYRegistrarEnvioDeEstructura>();
-        servicios.AddScoped<ServicioObtenerResumenTableroPorRol>();
+        servicios.AddScoped(sp =>
+        {
+            var logger = sp.GetRequiredService<ILogger<ServicioObtenerResumenTableroPorRol>>();
+            return new ServicioObtenerResumenTableroPorRol(
+                sp.GetRequiredService<ISesion>(),
+                sp.GetRequiredService<ISesionUsuarioRepositorio>(),
+                sp.GetRequiredService<ITableroIndicadoresRepositorio>(),
+                sp.GetRequiredService<ITraductorErrores>(),
+                sp.GetRequiredService<TimeProvider>(),
+                (bloque, tipoError) => LogBloqueTableroFallido(logger, bloque, tipoError));
+        });
     }
 
     /// <inheritdoc />

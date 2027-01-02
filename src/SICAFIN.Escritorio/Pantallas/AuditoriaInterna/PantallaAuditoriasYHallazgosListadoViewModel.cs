@@ -24,11 +24,13 @@ public sealed class RegistroListadoAuditoriaFila(RegistroAuditoriaResumen fila)
 /// <summary>Listado de solo lectura, paginado en servidor, con selección contextual.</summary>
 public sealed partial class ListadoAuditoriaViewModel(
     IReadOnlyList<FiltroAuditoriaOpcion> filtros,
-    Func<ListadoAuditoriaSolicitud, CancellationToken, AsyncUnaryCall<ListadoAuditoriaRespuesta>> invocar,
+    Func<string, string, int, int, CancellationToken, AsyncUnaryCall<ListadoAuditoriaRespuesta>> invocar,
     Func<string, Task> consultarDetalle,
     Action limpiarDetalle,
     Func<int> versionSesion,
     Func<int, bool> sesionVigente,
+    Func<bool> usuarioActivo,
+    Func<bool> sesionBloqueada,
     Action<string?> errorSesion) : ObservableObject, IPaginable
 {
     private const int TamanoPagina = 8;
@@ -57,7 +59,15 @@ public sealed partial class ListadoAuditoriaViewModel(
     public int TotalPaginas => Math.Max(1, (int)((TotalRegistros + (long)TamanoPagina - 1) / TamanoPagina));
     public int MostrandoDesde => HayFilas ? ((Pagina - 1) * TamanoPagina) + 1 : 0;
     public int MostrandoHasta => HayFilas ? MostrandoDesde + Filas.Count - 1 : 0;
-    public IEnumerable<int> NumerosPagina => Enumerable.Range(Math.Max(1, Pagina - 2), Math.Min(5, TotalPaginas - Math.Max(1, Pagina - 2) + 1));
+    public IEnumerable<int> NumerosPagina
+    {
+        get
+        {
+            var fin = Math.Min(TotalPaginas, Math.Max(Pagina + 2, 5));
+            var inicio = Math.Max(1, fin - 4);
+            return Enumerable.Range(inicio, fin - inicio + 1);
+        }
+    }
     ICommand IPaginable.PaginaAnteriorCommand => AnteriorCommand;
     ICommand IPaginable.PaginaSiguienteCommand => SiguienteCommand;
     ICommand IPaginable.IrAPaginaCommand => IrAPaginaCommand;
@@ -114,13 +124,13 @@ public sealed partial class ListadoAuditoriaViewModel(
             : Task.CompletedTask;
 
     [RelayCommand]
-    private Task AbrirAsync() => Seleccionada is { } fila && PuedeAbrir && Filas.Contains(fila) && sesionVigente(versionSesion())
+    private Task AbrirAsync() => Seleccionada is { } fila && PuedeAbrir && Filas.Contains(fila) && SesionActiva(versionSesion())
         ? consultarDetalle(fila.Id) : Task.CompletedTask;
 
     [RelayCommand]
     private Task AbrirFilaAsync(RegistroListadoAuditoriaFila? fila)
     {
-        if (fila is null || Cargando || !Filas.Contains(fila) || !sesionVigente(versionSesion()))
+        if (fila is null || Cargando || !Filas.Contains(fila) || !SesionActiva(versionSesion()))
         {
             return Task.CompletedTask;
         }
@@ -132,7 +142,7 @@ public sealed partial class ListadoAuditoriaViewModel(
     internal async Task CargarAsync(int pagina, CancellationToken ct)
     {
         var version = versionSesion();
-        if (!sesionVigente(version))
+        if (!SesionActiva(version))
         {
             return;
         }
@@ -150,17 +160,22 @@ public sealed partial class ListadoAuditoriaViewModel(
         ActualizarEstado();
         try
         {
-            using var llamada = invocar(new ListadoAuditoriaSolicitud
-            {
-                Busqueda = Busqueda.Trim(),
-                Filtro = Filtro?.Codigo ?? string.Empty,
-                Pagina = pagina,
-                TamanoPagina = TamanoPagina,
-            }, ct);
+            using var llamada = invocar(Busqueda.Trim(), Filtro?.Codigo ?? string.Empty, pagina, TamanoPagina, ct);
             var respuesta = await llamada.ResponseAsync;
-            if (ct.IsCancellationRequested || consulta != _consulta || !sesionVigente(version))
+            if (ct.IsCancellationRequested || consulta != _consulta || !SesionActiva(version))
             {
                 return;
+            }
+            if (respuesta.Exito && respuesta.Filas.Count == 0 && respuesta.TotalRegistros > 0 && pagina > 1)
+            {
+                var totalSeguro = (int)Math.Min(respuesta.TotalRegistros, int.MaxValue);
+                var ultimaPagina = Math.Max(1, (int)((totalSeguro + (long)TamanoPagina - 1) / TamanoPagina));
+                using var reintento = invocar(Busqueda.Trim(), Filtro?.Codigo ?? string.Empty, ultimaPagina, TamanoPagina, ct);
+                respuesta = await reintento.ResponseAsync;
+                if (ct.IsCancellationRequested || consulta != _consulta || !SesionActiva(version))
+                {
+                    return;
+                }
             }
             if (!respuesta.Exito)
             {
@@ -171,13 +186,28 @@ public sealed partial class ListadoAuditoriaViewModel(
             }
             Filas = [.. respuesta.Filas.Select(f => new RegistroListadoAuditoriaFila(f))];
             Total = respuesta.TotalRegistros;
-            Pagina = respuesta.Pagina;
+            Pagina = Total == 0 ? 1 : Math.Clamp(respuesta.Pagina, 1, TotalPaginas);
             Mensaje = Filas.Count == 0 ? "No hay registros que coincidan con la búsqueda." : string.Empty;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (InvalidOperationException) when (sesionBloqueada())
+        {
+            if (consulta == _consulta && SesionActiva(version))
+            {
+                Mensaje = string.Empty;
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            if (consulta == _consulta && SesionActiva(version))
+            {
+                Error = "La conexión ya no está disponible.";
+                Mensaje = Error;
+            }
+        }
         catch (RpcException ex) when (!ct.IsCancellationRequested)
         {
-            if (consulta == _consulta && sesionVigente(version))
+            if (consulta == _consulta && SesionActiva(version))
             {
                 Error = "No se pudo consultar el listado. Compruebe la conexión e intente nuevamente.";
                 Mensaje = Error;
@@ -187,14 +217,19 @@ public sealed partial class ListadoAuditoriaViewModel(
         catch (RpcException) when (ct.IsCancellationRequested) { }
         finally
         {
-            if (consulta == _consulta && sesionVigente(version))
+            if (ReferenceEquals(_cts, origen))
             {
                 _cts = null;
+            }
+            if (consulta == _consulta && SesionActiva(version))
+            {
                 Cargando = false;
                 ActualizarEstado();
             }
         }
     }
+
+    private bool SesionActiva(int version) => usuarioActivo() && sesionVigente(version);
 
     private void ActualizarEstado()
     {

@@ -193,13 +193,15 @@
                 <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoOrdenes.Filas}" AutomationProperties.Name="Órdenes registradas">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTesoreriaLista">
-                      <Grid Classes="fila-datos" ColumnDefinitions="150,*,100,105,120" ColumnSpacing="8">
-                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="{Binding Monto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
-                      </Grid>
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="150,*,100,105,120" ColumnSpacing="8">
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Text="{Binding Monto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>

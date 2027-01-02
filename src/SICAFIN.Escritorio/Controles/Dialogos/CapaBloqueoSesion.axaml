@@ -38,7 +38,7 @@
           <TextBlock Text="{Binding AdvertenciaBloqueo}" Foreground="{DynamicResource ColorTextoAdvertencia}" TextWrapping="Wrap" />
         </Border>
         <Button Classes="boton-primario" HorizontalAlignment="Stretch"
-                Content="Desbloquear" IsDefault="True" Command="{Binding DesbloquearSesionCommand}" IsEnabled="{Binding !CerrarSesionCommand.IsRunning}" />
+                Content="Desbloquear" IsDefault="True" Command="{Binding DesbloquearSesionCommand}" IsEnabled="{Binding !CerrandoSesion}" />
         <Button Classes="boton-secundario" HorizontalAlignment="Stretch"
                 Content="Cerrar sesión" Command="{Binding CerrarSesionBloqueadaCommand}" IsEnabled="{Binding !DesbloquearSesionCommand.IsRunning}" />
       </StackPanel>

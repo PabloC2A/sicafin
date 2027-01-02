@@ -87,7 +87,7 @@ public sealed partial class BuscadorCreditoPredictivoViewModel(
         try
         {
             using var llamada = canal.ClienteConSesionFijada<ServicioCredito.ServicioCreditoClient>().ListarCreditoYSolicitudesAsync(
-                new ListarCreditoYSolicitudesPeticion
+                new ListarCreditoYSolicitudesSolicitud
                 {
                     Busqueda = texto.Trim(),
                     Estado = estado,

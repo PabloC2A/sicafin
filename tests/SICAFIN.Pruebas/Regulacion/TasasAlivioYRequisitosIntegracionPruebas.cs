@@ -54,7 +54,7 @@ public sealed class TasasAlivioYRequisitosIntegracionPruebas : BaseDePrueba
     public async Task Grpc_RechazaSesionAusenteUsuarioInactivoYServicioNoDisponible()
     {
         var ct = TestContext.Current.CancellationToken;
-        var solicitud = new ConsultaTasasAlivioYRequisitosSolicitud { FechaReferencia = "2026-11-15", SoloVigentes = true };
+        var solicitud = new ConsultarTasasAlivioYRequisitosSolicitud { FechaReferencia = "2026-11-15", SoloVigentes = true };
         var contexto = new ContextoGrpcConsulta(ct);
         var actor = PrepararActor(RolRepresentanteId, conPermiso: true);
         using var proveedor = CrearProveedor(null);
@@ -173,7 +173,7 @@ public sealed class TasasAlivioYRequisitosIntegracionPruebas : BaseDePrueba
         Assert.Equal("2026-11-01", medida.AplicableDesde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Assert.Equal(new DateOnly(2026, 12, 31), medida.AplicableHasta);
         Assert.Equal(new DateOnly(2027, 1, 15), medida.ReportarHasta);
-        Assert.Equal(3, medida.TerritoriosCount);
+        Assert.Equal(3, medida.CantidadTerritorios);
         Assert.Equal("Azuay, Pichincha", medida.TerritoriosResumen);
         Assert.False(string.IsNullOrWhiteSpace(medida.NumeroNorma));
 
@@ -197,7 +197,7 @@ public sealed class TasasAlivioYRequisitosIntegracionPruebas : BaseDePrueba
         using var proveedor = CrearProveedor(reloj);
         using var scope = proveedor.CreateScope();
         var servicio = scope.ServiceProvider.GetRequiredService<ServicioConsultarTasasAlivioYRequisitos>();
-        return await servicio.Consultar(fecha, soloVigentes, ct);
+        return await servicio.Consultar(fecha, soloVigentes, ct: ct);
     }
 
     private ServiceProvider CrearProveedor(TimeProvider? reloj)

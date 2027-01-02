@@ -11,6 +11,36 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaInicio"
              x:DataType="pan:PantallaInicioViewModel"
              AutomationProperties.Name="Inicio">
+  <UserControl.Styles>
+    <Style Selector="Border.alerta-error">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
+    </Style>
+    <Style Selector="material|MaterialIcon.alerta-error">
+      <Setter Property="Foreground" Value="{DynamicResource ColorError}" />
+    </Style>
+    <Style Selector="Border.alerta-advertencia">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
+    </Style>
+    <Style Selector="material|MaterialIcon.alerta-advertencia">
+      <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+    </Style>
+    <Style Selector="Border.alerta-exito">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieExito}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorExito}" />
+    </Style>
+    <Style Selector="material|MaterialIcon.alerta-exito">
+      <Setter Property="Foreground" Value="{DynamicResource ColorExito}" />
+    </Style>
+    <Style Selector="Border.alerta-info">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieInfo}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorInfo}" />
+    </Style>
+    <Style Selector="material|MaterialIcon.alerta-info">
+      <Setter Property="Foreground" Value="{DynamicResource ColorInfo}" />
+    </Style>
+  </UserControl.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,14,24,28" Spacing="18">
       <!-- Encabezado ejecutivo integrado: saludo a la izquierda, controles de período a la derecha -->
@@ -120,8 +150,6 @@
               <tarjetas:TarjetaKpi Etiqueta="{Binding Etiqueta}"
                                    Valor="{Binding Valor}"
                                    Subtexto="{Binding Subtexto}"
-                                   TextoTendencia="{Binding TextoTendencia}"
-                                   TipoTendencia="{Binding TipoTendencia}"
                                    Icono="{Binding Icono}"
                                    Acento="{Binding Acento}"
                                    AutomationProperties.Name="{Binding Etiqueta}" />
@@ -175,7 +203,7 @@
             <StackPanel Spacing="12">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <material:MaterialIcon Kind="MedalOutline" Width="19" Height="19"
-                                       Foreground="#2A9D8F" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
                 <TextBlock Text="Top 5 socios con mayor ahorro" FontSize="15.5" FontWeight="SemiBold"
                            Foreground="{DynamicResource ColorTextoPrimario}" VerticalAlignment="Center" />
               </StackPanel>
@@ -203,7 +231,7 @@
                         <Grid Grid.Column="3" ColumnDefinitions="*,50" ColumnSpacing="8" VerticalAlignment="Center">
                           <ProgressBar Minimum="0" Maximum="100" Value="{Binding ParticipacionPorcentaje}"
                                        Height="8" MinHeight="8" CornerRadius="4"
-                                       Foreground="#5DC1B9" Background="{DynamicResource ColorSuperficieAtenuada}"
+                                       Foreground="{DynamicResource ColorSecundario}" Background="{DynamicResource ColorSuperficieAtenuada}"
                                        ShowProgressText="False" />
                           <TextBlock Grid.Column="1" Text="{Binding ParticipacionTexto}" FontFeatures="tnum"
                                      FontSize="11.5" Foreground="{DynamicResource ColorTextoSecundario}" TextAlignment="Right" />
@@ -223,7 +251,7 @@
             <StackPanel Spacing="12">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <material:MaterialIcon Kind="ChartBar" Width="19" Height="19"
-                                       Foreground="#2A9D8F" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding SerieFlujoComparativo.Titulo}" FontSize="15.5" FontWeight="SemiBold"
                            Foreground="{DynamicResource ColorTextoPrimario}" VerticalAlignment="Center" />
               </StackPanel>
@@ -234,8 +262,8 @@
                           BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
                           CornerRadius="10" Padding="12,10">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                      <Border Width="28" Height="28" CornerRadius="14" Background="#F0FDF4" VerticalAlignment="Center">
-                        <material:MaterialIcon Kind="ArrowUp" Width="15" Height="15" Foreground="#137333"
+                      <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource ColorSuperficieExito}" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="ArrowUp" Width="15" Height="15" Foreground="{DynamicResource ColorExitoOscuro}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
                       <StackPanel Grid.Column="1" Spacing="1">
@@ -248,8 +276,8 @@
                           BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
                           CornerRadius="10" Padding="12,10">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                      <Border Width="28" Height="28" CornerRadius="14" Background="#FEF2F2" VerticalAlignment="Center">
-                        <material:MaterialIcon Kind="ArrowDown" Width="15" Height="15" Foreground="#B42318"
+                      <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource ColorSuperficieError}" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="ArrowDown" Width="15" Height="15" Foreground="{DynamicResource ColorError}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
                       <StackPanel Grid.Column="1" Spacing="1">
@@ -259,11 +287,11 @@
                     </Grid>
                   </Border>
                   <Border Background="{DynamicResource ColorSuperficieSecundaria}"
-                          BorderBrush="#5DC1B9" BorderThickness="1"
+                          BorderBrush="{DynamicResource ColorSecundario}" BorderThickness="1"
                           CornerRadius="10" Padding="12,12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                      <Border Width="30" Height="30" CornerRadius="8" Background="#DDEDEB" VerticalAlignment="Center">
-                        <material:MaterialIcon Kind="CashMultiple" Width="17" Height="17" Foreground="#1B4965"
+                      <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource ColorSuperficieSeleccion}" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="CashMultiple" Width="17" Height="17" Foreground="{DynamicResource ColorPrimario}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
                       <StackPanel Grid.Column="1" Spacing="1">
@@ -319,11 +347,11 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <material:MaterialIcon Kind="CalendarAlertOutline" Width="19" Height="19"
-                                         Foreground="#B42318" VerticalAlignment="Center" />
+                                         Foreground="{DynamicResource ColorError}" VerticalAlignment="Center" />
                   <TextBlock Text="Atraso de créditos" FontSize="15.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="{Binding TotalMoraTexto}" FontSize="16" FontWeight="Bold"
-                           FontFeatures="tnum" Foreground="#B42318" VerticalAlignment="Center" />
+                           FontFeatures="tnum" Foreground="{DynamicResource ColorError}" VerticalAlignment="Center" />
               </Grid>
               <ItemsControl ItemsSource="{Binding TramosMoraGlobal}">
                 <ItemsControl.ItemTemplate>
@@ -332,7 +360,7 @@
                       <TextBlock Text="{Binding Rango}" FontWeight="Medium" VerticalAlignment="Center" />
                       <ProgressBar Grid.Column="1" Minimum="0" Maximum="10000" Value="{Binding PorcentajeBps}"
                                    Height="8" MinHeight="8" CornerRadius="4"
-                                   Foreground="#D93025" Background="{DynamicResource ColorSuperficieAtenuada}"
+                                   Foreground="{DynamicResource ColorError}" Background="{DynamicResource ColorSuperficieAtenuada}"
                                    VerticalAlignment="Center" ShowProgressText="False" />
                       <primitivos:InsigniaEstado Grid.Column="2" Texto="{Binding SeveridadTexto}" Tipo="{Binding SeveridadTipo}"
                                                 VerticalAlignment="Center" />
@@ -367,12 +395,17 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="pan:AlertaTableroResumen">
-                    <Border Background="{Binding Fondo}"
-                            BorderBrush="{Binding Borde}"
+                    <Border Classes.alerta-error="{Binding EsError}"
+                            Classes.alerta-advertencia="{Binding EsAdvertencia}"
+                            Classes.alerta-exito="{Binding EsExito}"
+                            Classes.alerta-info="{Binding EsInfo}"
                             BorderThickness="1" CornerRadius="10" Padding="12,10">
                       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                         <material:MaterialIcon Kind="{Binding Icono}" Width="19" Height="19"
-                                               Foreground="{Binding ColorIcono}"
+                                               Classes.alerta-error="{Binding EsError}"
+                                               Classes.alerta-advertencia="{Binding EsAdvertencia}"
+                                               Classes.alerta-exito="{Binding EsExito}"
+                                               Classes.alerta-info="{Binding EsInfo}"
                                                VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1" Spacing="1">
                           <StackPanel Orientation="Horizontal" Spacing="6">

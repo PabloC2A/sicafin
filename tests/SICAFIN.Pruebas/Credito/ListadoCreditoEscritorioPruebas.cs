@@ -210,7 +210,7 @@ public sealed class ListadoCreditoEscritorioPruebas
         {
             using var registro = cancellationToken.Register(() => Cancelada.TrySetResult());
             byte[] cuerpo = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-            TamanoPagina = ListarCreditoYSolicitudesPeticion.Parser.ParseFrom(cuerpo[5..]).TamanoPagina;
+            TamanoPagina = ListarCreditoYSolicitudesSolicitud.Parser.ParseFrom(cuerpo[5..]).TamanoPagina;
             Iniciada.TrySetResult();
             await Cancelada.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             return ContratosGrpcPrueba.Enmarcar(new ListarCreditoYSolicitudesRespuesta

@@ -141,7 +141,11 @@ public sealed class BusquedaGlobalPruebas
             ventana.Show();
             Dispatcher.UIThread.RunJobs();
             var entrada = Assert.IsType<TextBox>(vista.FindControl<TextBox>("EntradaBusqueda"));
-            entrada.Focus();
+            capa.IsVisible = false;
+            Dispatcher.UIThread.RunJobs();
+            capa.IsVisible = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(entrada.IsFocused);
             entrada.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
             Assert.NotNull(elegido);
             elegido = null;

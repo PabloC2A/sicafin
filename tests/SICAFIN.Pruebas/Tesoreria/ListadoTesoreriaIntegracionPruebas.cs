@@ -112,16 +112,18 @@ public sealed class ListadoTesoreriaIntegracionPruebas : BaseDePrueba
             });
             var cliente = new ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient(canal);
             var acceso = new Metadata { { "sicafin-sesion", token } };
-            Func<ListadoTesoreriaSolicitud, Metadata?, DateTime?, CancellationToken, AsyncUnaryCall<ListadoTesoreriaRespuesta>>[] llamadas =
-            [
-                cliente.ListarEntidadesSfnAsync, cliente.ListarCuentasInstitucionalesAsync, cliente.ListarOrdenesTesoreriaAsync,
-                cliente.ListarConciliacionesBancariasAsync, cliente.ListarInversionesAsync,
-            ];
-
-            async Task<ListadoTesoreriaRespuesta> InvocarAsync(int recurso, ListadoTesoreriaSolicitud solicitud, Metadata? metadata)
+            async Task<ListadoTesoreriaRespuesta> InvocarAsync(
+                int recurso, string busqueda, string estado, string tipo, string entidadSfnId, string cuentaInstId, int pagina, Metadata? metadata, string periodo = "", int tamanoPagina = 0)
             {
-                using AsyncUnaryCall<ListadoTesoreriaRespuesta> llamada = llamadas[recurso](solicitud, metadata,
-                    TimeProvider.System.GetUtcNow().AddSeconds(60).UtcDateTime, ct);
+                var plazo = TimeProvider.System.GetUtcNow().AddSeconds(60).UtcDateTime;
+                using AsyncUnaryCall<ListadoTesoreriaRespuesta> llamada = recurso switch
+                {
+                    0 => cliente.ListarEntidadesSfnAsync(new ListarEntidadesSfnSolicitud { Busqueda = busqueda, Estado = estado, Tipo = tipo, EntidadSfnId = entidadSfnId, CuentaInstId = cuentaInstId, Periodo = periodo, Pagina = pagina, TamanoPagina = tamanoPagina }, metadata, plazo, ct),
+                    1 => cliente.ListarCuentasInstitucionalesAsync(new ListarCuentasInstitucionalesSolicitud { Busqueda = busqueda, Estado = estado, Tipo = tipo, EntidadSfnId = entidadSfnId, CuentaInstId = cuentaInstId, Periodo = periodo, Pagina = pagina, TamanoPagina = tamanoPagina }, metadata, plazo, ct),
+                    2 => cliente.ListarOrdenesTesoreriaAsync(new ListarOrdenesTesoreriaSolicitud { Busqueda = busqueda, Estado = estado, Tipo = tipo, EntidadSfnId = entidadSfnId, CuentaInstId = cuentaInstId, Periodo = periodo, Pagina = pagina, TamanoPagina = tamanoPagina }, metadata, plazo, ct),
+                    3 => cliente.ListarConciliacionesBancariasAsync(new ListarConciliacionesBancariasSolicitud { Busqueda = busqueda, Estado = estado, Tipo = tipo, EntidadSfnId = entidadSfnId, CuentaInstId = cuentaInstId, Periodo = periodo, Pagina = pagina, TamanoPagina = tamanoPagina }, metadata, plazo, ct),
+                    _ => cliente.ListarInversionesAsync(new ListarInversionesSolicitud { Busqueda = busqueda, Estado = estado, Tipo = tipo, EntidadSfnId = entidadSfnId, CuentaInstId = cuentaInstId, Periodo = periodo, Pagina = pagina, TamanoPagina = tamanoPagina }, metadata, plazo, ct),
+                };
                 return await llamada.ResponseAsync;
             }
 
@@ -132,25 +134,25 @@ public sealed class ListadoTesoreriaIntegracionPruebas : BaseDePrueba
                     new { rol, permiso }, cancellationToken: ct));
             }
 
-            for (int recurso = 0; recurso < llamadas.Length; recurso++)
+            for (int recurso = 0; recurso < 5; recurso++)
             {
-                ListadoTesoreriaRespuesta denegada = await InvocarAsync(recurso, new ListadoTesoreriaSolicitud(), acceso);
+                ListadoTesoreriaRespuesta denegada = await InvocarAsync(recurso, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, 0, acceso);
                 Assert.False(denegada.Exito);
                 Assert.Equal("E-SEG-PERMISO-DENEGADO", denegada.Error.Codigo);
                 Assert.Equal(TipoError.Funcional, denegada.Error.Tipo);
                 Assert.Empty(denegada.Filas);
             }
 
-            var anonima = await Assert.ThrowsAsync<RpcException>(() => InvocarAsync(0, new ListadoTesoreriaSolicitud(), null));
+            var anonima = await Assert.ThrowsAsync<RpcException>(() => InvocarAsync(0, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, 0, null));
             Assert.Equal(StatusCode.Unauthenticated, anonima.StatusCode);
             await HabilitarAsync(CatalogoPermisos.ConciliarCuentaBancaria);
             await HabilitarAsync(CatalogoPermisos.RegistrarInversion);
             await HabilitarAsync(CatalogoPermisos.RegistrarOrdenDeIngreso);
-            for (int recurso = 0; recurso < llamadas.Length; recurso++)
+            for (int recurso = 0; recurso < 5; recurso++)
             {
-                ListadoTesoreriaRespuesta vacia = await InvocarAsync(recurso, new ListadoTesoreriaSolicitud(), acceso);
+                ListadoTesoreriaRespuesta vacia = await InvocarAsync(recurso, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, 0, acceso);
                 Assert.True(vacia.Exito, vacia.Error?.Mensaje);
-                Assert.Equal(0, vacia.TotalRegistros);
+                Assert.Equal(0L, vacia.TotalRegistros);
                 Assert.Equal(1, vacia.Pagina);
                 Assert.Empty(vacia.Filas);
             }
@@ -224,51 +226,44 @@ public sealed class ListadoTesoreriaIntegracionPruebas : BaseDePrueba
                 }, cancellationToken: ct));
             }
 
-            ListadoTesoreriaSolicitud[] filtros =
+            (string Busqueda, string Estado, string Tipo, string EntidadSfnId, string CuentaInstId)[] filtros =
             [
-                new() { Busqueda = "TES-PAG", Estado = "REGISTRADA" },
-            new() { Busqueda = "Tesorería", Estado = "REGISTRADA", EntidadSfnId = entidad.ToString("D") },
-            new() { Busqueda = "órdenes de prueba", Estado = "V", Tipo = "ORDEN_INGRESO" },
-            new() { CuentaInstId = cuenta.ToString("D"), Estado = "PENDIENTE" },
-            new() { Busqueda = "tes-pag00", Estado = "VIGENTE", EntidadSfnId = entidad.ToString("D") },
-        ];
-            for (int recurso = 0; recurso < llamadas.Length; recurso++)
+                ("TES-PAG", "REGISTRADA", string.Empty, string.Empty, string.Empty),
+                ("Tesorería", "REGISTRADA", string.Empty, entidad.ToString("D"), string.Empty),
+                ("órdenes de prueba", "V", "ORDEN_INGRESO", string.Empty, string.Empty),
+                (string.Empty, "PENDIENTE", string.Empty, string.Empty, cuenta.ToString("D")),
+                ("tes-pag00", "VIGENTE", string.Empty, entidad.ToString("D"), string.Empty),
+            ];
+            for (int recurso = 0; recurso < 5; recurso++)
             {
-                ListadoTesoreriaSolicitud filtro = filtros[recurso];
-                int total = recurso < 2 ? 10 : 9;
-                ListadoTesoreriaRespuesta primera = await InvocarAsync(recurso, filtro, acceso);
+                var f = filtros[recurso];
+                long total = recurso < 2 ? 10 : 9;
+                ListadoTesoreriaRespuesta primera = await InvocarAsync(recurso, f.Busqueda, f.Estado, f.Tipo, f.EntidadSfnId, f.CuentaInstId, 0, acceso);
                 Assert.True(primera.Exito, primera.Error?.Mensaje);
                 Assert.Equal(total, primera.TotalRegistros);
                 Assert.Equal(8, primera.Filas.Count);
                 Assert.Equal(1, primera.Pagina);
-                filtro.Pagina = 2;
-                ListadoTesoreriaRespuesta segunda = await InvocarAsync(recurso, filtro, acceso);
-                Assert.Equal(total - 8, segunda.Filas.Count);
+                ListadoTesoreriaRespuesta segunda = await InvocarAsync(recurso, f.Busqueda, f.Estado, f.Tipo, f.EntidadSfnId, f.CuentaInstId, 2, acceso);
+                Assert.Equal((int)(total - 8), segunda.Filas.Count);
                 Assert.Equal(2, segunda.Pagina);
-                Assert.Empty(primera.Filas.Select(f => f.Id).Intersect(segunda.Filas.Select(f => f.Id)));
-                filtro.Pagina = 99;
-                ListadoTesoreriaRespuesta fuera = await InvocarAsync(recurso, filtro, acceso);
+                Assert.Empty(primera.Filas.Select(x => x.Id).Intersect(segunda.Filas.Select(x => x.Id)));
+                ListadoTesoreriaRespuesta fuera = await InvocarAsync(recurso, f.Busqueda, f.Estado, f.Tipo, f.EntidadSfnId, f.CuentaInstId, 99, acceso);
                 Assert.True(fuera.Exito, fuera.Error?.Mensaje);
                 Assert.Equal(total, fuera.TotalRegistros);
-                Assert.Equal(99, fuera.Pagina);
-                Assert.Empty(fuera.Filas);
+                Assert.Equal(2, fuera.Pagina);
+                Assert.Equal((int)(total - 8), fuera.Filas.Count);
             }
 
-            Assert.Empty((await InvocarAsync(0, new() { Busqueda = "1700000082" }, acceso)).Filas);
+            Assert.Empty((await InvocarAsync(0, "1700000082", "", "", "", "", 0, acceso)).Filas);
             await HabilitarAsync("d3.registrar_persona");
-            Assert.Equal(10, (await InvocarAsync(0, new() { Busqueda = "1700000082" }, acceso)).TotalRegistros);
-            Assert.Empty((await InvocarAsync(0, new() { Busqueda = "170000008" }, acceso)).Filas);
-            var cuentaEncontrada = Assert.Single((await InvocarAsync(1, new() { Busqueda = "156900001234" }, acceso)).Filas);
+            Assert.Equal(10, (await InvocarAsync(0, "1700000082", "", "", "", "", 0, acceso)).TotalRegistros);
+            Assert.Empty((await InvocarAsync(0, "170000008", "", "", "", "", 0, acceso)).Filas);
+            var cuentaEncontrada = Assert.Single((await InvocarAsync(1, "156900001234", "", "", "", "", 0, acceso)).Filas);
             Assert.Equal("••••1234", cuentaEncontrada.Referencia);
-            Assert.Empty((await InvocarAsync(1, new() { Busqueda = "15690000" }, acceso)).Filas);
-            Assert.Equal("E-SEG-PERMISO-DENEGADO", (await InvocarAsync(2, new() { Tipo = "ORDEN_PAGO" }, acceso)).Error.Codigo);
-            Assert.Equal("2090-04", Assert.Single((await InvocarAsync(3, new()
-            {
-                CuentaInstId = cuenta.ToString("D"),
-                Estado = "PENDIENTE",
-                Periodo = "2090-04",
-            }, acceso)).Filas).Periodo);
-            Assert.Equal("E-TES-LISTADO-FILTRO", (await InvocarAsync(4, new() { TamanoPagina = 9 }, acceso)).Error.Codigo);
+            Assert.Empty((await InvocarAsync(1, "15690000", "", "", "", "", 0, acceso)).Filas);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", (await InvocarAsync(2, "", "", "ORDEN_PAGO", "", "", 0, acceso)).Error.Codigo);
+            Assert.Equal("2090-04", Assert.Single((await InvocarAsync(3, "", "PENDIENTE", "", "", cuenta.ToString("D"), 0, acceso, periodo: "2090-04")).Filas).Periodo);
+            Assert.Equal("E-TES-LISTADO-FILTRO", (await InvocarAsync(4, "", "", "", "", "", 0, acceso, tamanoPagina: 9)).Error.Codigo);
         }
         finally
         {

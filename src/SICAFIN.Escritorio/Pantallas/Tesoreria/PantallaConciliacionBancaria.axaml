@@ -163,18 +163,20 @@
                 <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ListadoConciliaciones.Filas}" AutomationProperties.Name="Conciliaciones registradas">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTesoreriaLista">
-                      <Grid Classes="fila-datos" ColumnDefinitions="150,*,105,145,120,52" ColumnSpacing="8">
-                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding Periodo}" VerticalAlignment="Center" />
-                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="{Binding Monto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
-                        <Button Grid.Column="5" Classes="boton-accion-fila"
-                                Command="{Binding #Vista.((pan:PantallaConciliacionBancariaViewModel)DataContext).ConsultarFilaCommand}" CommandParameter="{Binding}"
-                                IsEnabled="{Binding !#Vista.((pan:PantallaConciliacionBancariaViewModel)DataContext).Ocupado}" ToolTip.Tip="Consultar conciliación" AutomationProperties.Name="Consultar conciliación">
-                          <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
-                        </Button>
-                      </Grid>
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="150,*,105,145,120,52" ColumnSpacing="8">
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Nombre}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding Periodo}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="3" Text="{Binding EstadoVisible}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Text="{Binding Monto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                          <Button Grid.Column="5" Classes="boton-accion-fila"
+                                  Command="{Binding #Vista.((pan:PantallaConciliacionBancariaViewModel)DataContext).ConsultarFilaCommand}" CommandParameter="{Binding}"
+                                  IsEnabled="{Binding !#Vista.((pan:PantallaConciliacionBancariaViewModel)DataContext).Ocupado}" ToolTip.Tip="Consultar conciliación" AutomationProperties.Name="Consultar conciliación">
+                            <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                          </Button>
+                        </Grid>
+                      </Border>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>

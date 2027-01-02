@@ -68,16 +68,16 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
     partial void OnVersionFiltroChanged(string value) => InvalidarFiltros();
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task BuscarEmisionesAsync(CancellationToken ct) => IniciarConsultaEmisionesAsync(1, ct);
+    private Task BuscarEmisionesAsync(CancellationToken ct) => IniciarConsultaEmisionesAsync(1, ct: ct);
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task RecargarEmisionesAsync(CancellationToken ct) => IniciarConsultaEmisionesAsync(PaginaActual, ct);
+    private Task RecargarEmisionesAsync(CancellationToken ct) => IniciarConsultaEmisionesAsync(PaginaActual, ct: ct);
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task LimpiarBusquedaEmisionesAsync(CancellationToken ct)
     {
         PeriodoFiltro = VersionFiltro = string.Empty;
-        return IniciarConsultaEmisionesAsync(1, ct);
+        return IniciarConsultaEmisionesAsync(1, ct: ct);
     }
 
     [RelayCommand]
@@ -89,7 +89,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
     [RelayCommand]
     private Task IrAPaginaAsync(int pagina, CancellationToken ct) =>
         !CargandoEmisiones && pagina >= 1 && pagina <= TotalPaginas && pagina != PaginaActual
-            ? IniciarConsultaEmisionesAsync(pagina, ct)
+            ? IniciarConsultaEmisionesAsync(pagina, ct: ct)
             : Task.CompletedTask;
 
     private void InvalidarFiltros()
@@ -118,19 +118,29 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
         CancelarConfirmacion();
     }
 
-    private Task IniciarConsultaEmisionesAsync(int pagina, CancellationToken ct)
+    private Task IniciarConsultaEmisionesAsync(int pagina, bool preservarSeleccion = false, CancellationToken ct = default)
     {
         CancelarConsultaEmisiones();
         return CargaActual = UsuarioActualId is not null && PuedeConsultarEmisiones && EsSesionVigente(VersionSesion)
-            ? ConsultarEmisionesAsync(pagina, ct) : Task.CompletedTask;
+            ? ConsultarEmisionesAsync(pagina, preservarSeleccion, ct) : Task.CompletedTask;
     }
 
-    private async Task ConsultarEmisionesAsync(int pagina, CancellationToken ct)
+    private async Task ConsultarEmisionesAsync(int pagina, bool preservarSeleccion = false, CancellationToken ct = default)
     {
-        DescartarSeleccionEmision();
+        var reporteFirmarPreservado = ReporteFirmarId;
+        var emisionAnteriorPreservada = EmisionAnteriorId;
+        if (!preservarSeleccion)
+        {
+            DescartarSeleccionEmision();
+        }
         ErrorEmisiones = string.Empty;
         MostrarEmisionesVacias = false;
         EstablecerPaginaEmisiones(pagina, 0, 0, 0, []);
+        if (preservarSeleccion)
+        {
+            ReporteFirmarId = reporteFirmarPreservado;
+            EmisionAnteriorId = emisionAnteriorPreservada;
+        }
         var solicitud = new ListarEmisionesFinancierasSolicitud
         {
             Periodo = PeriodoFiltro.Trim(),
@@ -181,9 +191,24 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
             EstablecerPaginaEmisiones(respuesta.Pagina, respuesta.TotalRegistros, respuesta.TotalFirmados,
                 respuesta.TotalReemplazos, [.. respuesta.Filas.Select(static f => new FilaEstadoFinancieroTabla(
                     f.ReporteEmitidoId, f.TipoEstado, f.FechaCorte, f.Version, f.Estado, f.CantidadLineas, f.Periodo))]);
+            if (preservarSeleccion)
+            {
+                if (string.IsNullOrEmpty(ReporteFirmarId))
+                {
+                    ReporteFirmarId = reporteFirmarPreservado;
+                }
+
+                if (string.IsNullOrEmpty(EmisionAnteriorId))
+                {
+                    EmisionAnteriorId = emisionAnteriorPreservada;
+                }
+            }
             MostrarEmisionesVacias = Vacio;
         }
         catch (OperationCanceledException) when (origen.IsCancellationRequested)
+        {
+        }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada)
         {
         }
         catch (RpcException) when (origen.IsCancellationRequested)
@@ -266,7 +291,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel : IPaginable
     }
 
     protected override Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct) =>
-        IniciarConsultaEmisionesAsync(1, ct);
+        IniciarConsultaEmisionesAsync(1, ct: ct);
 
     private static int ContarPaginas(long total) =>
         Math.Max(1, (int)((Math.Min(total, int.MaxValue) + TamanoPaginaEmisiones - 1) / TamanoPaginaEmisiones));

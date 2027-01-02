@@ -10,8 +10,12 @@ public sealed class ServicioListarEvidenciasIncidente(EjecutorConsultaAutorizada
         ServicioGestionarIncidenteDeSeguridad.PermisoGestionarIncidenteDeSeguridad,
         "No tiene permiso para seleccionar evidencias de incidentes.");
 
-    public Task<RespuestaAplicacion<PaginaEvidenciasIncidente>> ListarAsync(FiltroEvidenciasIncidente filtro, CancellationToken ct) =>
-        ejecutor.EjecutarParaServicioAsync<PaginaEvidenciasIncidente>(Permiso, async (actor, token) =>
+    public Task<RespuestaAplicacion<PaginaEvidenciasIncidente>> ListarAsync(FiltroEvidenciasIncidente filtro, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(ejecutor);
+        ArgumentNullException.ThrowIfNull(repositorio);
+        ArgumentNullException.ThrowIfNull(filtro);
+        return ejecutor.EjecutarParaServicioAsync<PaginaEvidenciasIncidente>(Permiso, async (actor, token) =>
         {
             var consulta = filtro with
             {
@@ -25,4 +29,5 @@ public sealed class ServicioListarEvidenciasIncidente(EjecutorConsultaAutorizada
             }
             return await repositorio.ListarAsync(actor, consulta, token).ConfigureAwait(false);
         }, ct);
+    }
 }

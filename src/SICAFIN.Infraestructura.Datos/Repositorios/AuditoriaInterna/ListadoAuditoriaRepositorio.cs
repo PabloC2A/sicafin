@@ -32,6 +32,8 @@ public sealed class ListadoAuditoriaRepositorio(FabricaConexiones fabrica) : ILi
     public async Task<PaginaListadoAuditoria> ListarAsync(
         RecursoListadoAuditoria recurso, FiltroListadoAuditoria filtro, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(fabrica);
+        ArgumentNullException.ThrowIfNull(filtro);
         string origen = recurso switch
         {
             RecursoListadoAuditoria.Auditorias => Auditorias,
@@ -48,26 +50,34 @@ public sealed class ListadoAuditoriaRepositorio(FabricaConexiones fabrica) : ILi
                 OR instr(lower(replace(replace(replace(replace(replace(replace(replace(Descripcion,
                     'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), @busqueda) > 0)
             """;
+        var pagina = Math.Max(1, filtro.Pagina);
         var parametros = new
         {
             busqueda = NormalizacionBusquedaSqlite.Normalizar(filtro.Busqueda),
             filtro = filtro.Filtro,
             limite = filtro.TamanoPagina,
-            salto = (long)(filtro.Pagina - 1) * filtro.TamanoPagina,
+            salto = (long)(pagina - 1) * filtro.TamanoPagina,
         };
         ct.ThrowIfCancellationRequested();
         await using var conexion = fabrica.Abrir();
         await using var tx = conexion.BeginTransaction(deferred: true);
         long total = await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) " + filtrado, parametros, tx, cancellationToken: ct)).ConfigureAwait(false);
-        if (total == 0 || parametros.salto >= total)
+        if (total == 0)
         {
-            return new(filtro.Pagina, total, []);
+            return new(1, 0, []);
         }
+
+        if (parametros.salto >= total)
+        {
+            pagina = (int)Math.Max(1L, ((total - 1) / filtro.TamanoPagina) + 1);
+            parametros = parametros with { salto = (long)(pagina - 1) * filtro.TamanoPagina };
+        }
+
         var filas = await conexion.QueryAsync<FilaDb>(new CommandDefinition(
             $"SELECT Id, Referencia, Tipo, Fecha, FechaHasta, Estado, Descripcion {filtrado} ORDER BY Fecha DESC, Id LIMIT @limite OFFSET @salto",
             parametros, tx, cancellationToken: ct)).ConfigureAwait(false);
-        return new(filtro.Pagina, total, [.. filas.Select(f => f.Modelo())]);
+        return new(pagina, total, [.. filas.Select(f => f.Modelo())]);
     }
 
     private sealed class FilaDb

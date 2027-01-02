@@ -21,10 +21,8 @@ public sealed record KpiInicioPresentacion(
     string Etiqueta,
     string Valor,
     string Subtexto,
-    string TextoTendencia,
-    string TipoTendencia,
     IconoSicafin Icono,
-    IBrush Acento);
+    IBrush? Acento);
 
 /// <summary>Fila del ranking de ahorros con saldo formateado y participación real.</summary>
 public sealed record RankingAhorroInicioPresentacion(
@@ -40,9 +38,13 @@ public sealed record AlertaTableroResumen(
     string Valor,
     string Subtexto,
     MaterialIconKind Icono,
-    IBrush Fondo,
-    IBrush Borde,
-    IBrush ColorIcono);
+    string TipoSemantica)
+{
+    public bool EsError => string.Equals(TipoSemantica, "error", StringComparison.Ordinal);
+    public bool EsAdvertencia => string.Equals(TipoSemantica, "advertencia", StringComparison.Ordinal);
+    public bool EsExito => string.Equals(TipoSemantica, "exito", StringComparison.Ordinal);
+    public bool EsInfo => !EsError && !EsAdvertencia && !EsExito;
+}
 
 /// <summary>Fila de mora con dinero y severidad preparados para lectura en la interfaz.</summary>
 public sealed record TramoMoraInicioPresentacion(
@@ -58,8 +60,6 @@ public sealed class BloqueInicioPresentacion(BloqueTableroDatos datos, bool most
 {
     public string Clave => datos.Clave;
     public string Titulo => datos.Titulo;
-    public string Subtitulo => datos.Subtitulo;
-    public string NotaPie => datos.NotaPie;
     public Google.Protobuf.Collections.RepeatedField<KpiTableroDatos> Kpis => datos.Kpis;
     public Google.Protobuf.Collections.RepeatedField<SerieTableroDatos> Series => datos.Series;
 
@@ -87,7 +87,7 @@ public sealed class BloqueInicioPresentacion(BloqueTableroDatos datos, bool most
             FormatosOperativos.FormatearDolares(tramo.MontoCentavos),
             tramo.Severidad switch
             {
-                "CRITICA" or "CRÍTICA" => "Crítica",
+                "CRITICA" => "Crítica",
                 "ALTA" => "Alta",
                 "MEDIA" => "Media",
                 "BAJA" => "Baja",
@@ -95,7 +95,7 @@ public sealed class BloqueInicioPresentacion(BloqueTableroDatos datos, bool most
             },
             tramo.Severidad switch
             {
-                "CRITICA" or "CRÍTICA" or "ALTA" => "error",
+                "CRITICA" or "ALTA" => "error",
                 "MEDIA" => "advertencia",
                 "BAJA" => "activa",
                 _ => "inactiva",
@@ -151,6 +151,7 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
     private CancellationTokenSource? _carga;
     private ContextoSesionCliente? _sesion;
     private int _generacion;
+    private int _liberado;
 
     private KpiInicioPresentacion[] _kpisDestacados = [];
     private SerieTableroDatos? _seriePrincipalLinea;
@@ -252,22 +253,9 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         Bloques.FirstOrDefault(b => b.Clave == bloqueClave)?
             .Kpis.FirstOrDefault(k => k.Clave == kpiClave)?.TextoValor;
 
-    private static readonly IBrush AcentoError = new ImmutableSolidColorBrush(Color.Parse("#B42318"));
+    private static readonly IBrush AcentoError = new ImmutableSolidColorBrush(Color.Parse("#D93025"));
     private static readonly IBrush AcentoExito = new ImmutableSolidColorBrush(Color.Parse("#2A9D8F"));
     private static readonly IBrush AcentoAdvertencia = new ImmutableSolidColorBrush(Color.Parse("#D4A017"));
-    private static readonly IBrush AcentoPrimario = new ImmutableSolidColorBrush(Color.Parse("#1B4965"));
-    private static readonly IBrush FondoError = new ImmutableSolidColorBrush(Color.Parse("#22D93025"));
-    private static readonly IBrush BordeError = new ImmutableSolidColorBrush(Color.Parse("#55D93025"));
-    private static readonly IBrush TextoError = new ImmutableSolidColorBrush(Color.Parse("#D93025"));
-    private static readonly IBrush FondoAdvertencia = new ImmutableSolidColorBrush(Color.Parse("#22F59E0B"));
-    private static readonly IBrush BordeAdvertencia = new ImmutableSolidColorBrush(Color.Parse("#55F59E0B"));
-    private static readonly IBrush TextoAdvertencia = new ImmutableSolidColorBrush(Color.Parse("#D97706"));
-    private static readonly IBrush FondoExito = new ImmutableSolidColorBrush(Color.Parse("#222A9D8F"));
-    private static readonly IBrush BordeExito = new ImmutableSolidColorBrush(Color.Parse("#552A9D8F"));
-    private static readonly IBrush TextoExito = new ImmutableSolidColorBrush(Color.Parse("#2A9D8F"));
-    private static readonly IBrush FondoInfo = new ImmutableSolidColorBrush(Color.Parse("#223B82F6"));
-    private static readonly IBrush BordeInfo = new ImmutableSolidColorBrush(Color.Parse("#553B82F6"));
-    private static readonly IBrush TextoInfo = new ImmutableSolidColorBrush(Color.Parse("#3B82F6"));
 
     private static KpiInicioPresentacion MapearKpi(KpiTableroDatos k)
     {
@@ -282,20 +270,18 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
             "ROS_PENDIENTES" or "DERECHOS_PENDIENTES" or "HALLAZGOS_ABIERTOS" => IconoSicafin.Documento,
             _ => IconoSicafin.Indicador,
         };
-        var acento = k.Acento switch
+        IBrush? acento = k.Acento switch
         {
             "error" => AcentoError,
             "exito" => AcentoExito,
             "advertencia" => AcentoAdvertencia,
-            _ => AcentoPrimario,
+            _ => null,
         };
         return new KpiInicioPresentacion(
             k.Clave,
             k.Etiqueta,
             k.TextoValor,
             string.IsNullOrWhiteSpace(k.Subtexto) ? "Resumen vigente" : k.Subtexto,
-            k.TendenciaTexto,
-            k.TendenciaTipo,
             icono,
             acento);
     }
@@ -372,18 +358,18 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
             .ToArray();
         _alertasCumplimiento = kpisAlertas.Select(static k =>
         {
-            var (fondo, borde, colorIcono, icono) = k.Acento switch
+            var (tipoSemantica, icono) = k.Acento switch
             {
-                "error" => (FondoError, BordeError, TextoError, MaterialIconKind.AlertOutline),
-                "advertencia" => (FondoAdvertencia, BordeAdvertencia, TextoAdvertencia, MaterialIconKind.FileClockOutline),
-                "exito" => (FondoExito, BordeExito, TextoExito, MaterialIconKind.CheckCircleOutline),
-                _ => (FondoInfo, BordeInfo, TextoInfo, MaterialIconKind.InformationOutline),
+                "error" => ("error", MaterialIconKind.AlertOutline),
+                "advertencia" => ("advertencia", MaterialIconKind.FileClockOutline),
+                "exito" => ("exito", MaterialIconKind.CheckCircleOutline),
+                _ => ("info", MaterialIconKind.InformationOutline),
             };
             if (k.Clave == "INCIDENTES_ABIERTOS") { icono = MaterialIconKind.ShieldAlertOutline; }
             else if (k.Clave == "USUARIOS_ACTIVOS") { icono = MaterialIconKind.AccountGroupOutline; }
             else if (k.Clave == "HALLAZGOS_ABIERTOS") { icono = MaterialIconKind.ClipboardCheckOutline; }
 
-            return new AlertaTableroResumen(k.Etiqueta, k.TextoValor, k.Subtexto, icono, fondo, borde, colorIcono);
+            return new AlertaTableroResumen(k.Etiqueta, k.TextoValor, k.Subtexto, icono, tipoSemantica);
         }).ToArray();
 
         _kpisMiCaja = Bloques.FirstOrDefault(static b => b.Clave == "TURNO_Y_PROYECCION")?.Kpis.Select(MapearKpi).ToArray() ?? [];
@@ -446,7 +432,7 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
     [RelayCommand]
     private async Task ActualizarAsync(CancellationToken cancellationToken)
     {
-        if (_sesion is null || EstaCargando)
+        if (Volatile.Read(ref _liberado) != 0 || _sesion is null || EstaCargando)
         {
             return;
         }
@@ -461,7 +447,7 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
     [RelayCommand]
     private async Task ReintentarBloqueAsync(ErrorBloqueTablero? error, CancellationToken cancellationToken)
     {
-        if (error is null || _sesion is null || EstaCargando)
+        if (Volatile.Read(ref _liberado) != 0 || error is null || _sesion is null || EstaCargando)
         {
             return;
         }
@@ -485,11 +471,22 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
 
     private async Task CargarAsync(string periodo, IEnumerable<string> bloques, CancellationToken cancellationToken)
     {
+        if (Volatile.Read(ref _liberado) != 0)
+        {
+            return;
+        }
+
         CancelarCarga();
         var carga = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         int generacion;
         lock (_bloqueoCarga)
         {
+            if (Volatile.Read(ref _liberado) != 0)
+            {
+                carga.Dispose();
+                return;
+            }
+
             _carga = carga;
             generacion = Volatile.Read(ref _generacion);
         }
@@ -572,6 +569,17 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         {
             // La respuesta cancelada se descarta al cambiar de usuario o liberar la pantalla.
         }
+        catch (ObjectDisposedException)
+        {
+            // El canal o la pantalla se liberaron mientras la consulta seguía en curso.
+        }
+        catch (InvalidOperationException)
+        {
+            if (generacion == Volatile.Read(ref _generacion) && Volatile.Read(ref _liberado) == 0)
+            {
+                MensajeError = "No se pudo conectar con el servicio del tablero. Intente nuevamente.";
+            }
+        }
         catch (RpcException)
         {
             if (generacion == Volatile.Read(ref _generacion))
@@ -619,10 +627,26 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
 
     private void CancelarCarga()
     {
+        CancellationTokenSource? anterior;
         lock (_bloqueoCarga)
         {
             Interlocked.Increment(ref _generacion);
-            _carga?.Cancel();
+            anterior = _carga;
+            _carga = null;
+        }
+
+        if (anterior is null)
+        {
+            return;
+        }
+
+        try
+        {
+            anterior.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // La carga anterior ya finalizó y liberó su origen de cancelación.
         }
     }
 
@@ -648,5 +672,9 @@ public sealed partial class PantallaInicioViewModel : PantallaEscrituraViewModel
         base.AlCambiarUsuario();
     }
 
-    protected override void AlLiberar() => CancelarCarga();
+    protected override void AlLiberar()
+    {
+        Interlocked.Exchange(ref _liberado, 1);
+        CancelarCarga();
+    }
 }

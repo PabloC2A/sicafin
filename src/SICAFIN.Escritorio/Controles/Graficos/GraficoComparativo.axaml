@@ -30,15 +30,15 @@
                Classes="texto-secundario" TextWrapping="Wrap" TextAlignment="Center" IsVisible="False" />
     <WrapPanel Grid.Row="1" HorizontalAlignment="Center" ItemSpacing="16" LineSpacing="4">
       <StackPanel Orientation="Horizontal" Spacing="6">
-        <Border Width="10" Height="10" CornerRadius="2" Background="#1B4965" VerticalAlignment="Center" />
+        <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
         <TextBlock Text="Entradas" Classes="texto-secundario" FontSize="12" />
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="6">
-        <Border Width="10" Height="10" CornerRadius="2" Background="#5DC1B9" VerticalAlignment="Center" />
+        <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource ColorSecundario}" VerticalAlignment="Center" />
         <TextBlock Text="Salidas" Classes="texto-secundario" FontSize="12" />
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="6">
-        <Ellipse Width="9" Height="9" Fill="{DynamicResource ColorSuperficie}" Stroke="#1B4965" StrokeThickness="2" VerticalAlignment="Center" />
+        <Ellipse Width="9" Height="9" Fill="{DynamicResource ColorSuperficie}" Stroke="{DynamicResource ColorPrimario}" StrokeThickness="2" VerticalAlignment="Center" />
         <TextBlock Text="Flujo neto" Classes="texto-secundario" FontSize="12" />
       </StackPanel>
     </WrapPanel>

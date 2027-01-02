@@ -158,13 +158,22 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
                 return;
             }
             EvidenciasDisponibles = [.. respuesta.Filas.Select(fila => new EvidenciaIncidenteOpcion(fila))];
-            _paginaEvidencias = respuesta.Pagina;
             _totalEvidencias = respuesta.TotalRegistros;
+            _paginaEvidencias = _totalEvidencias == 0 ? 1 : Math.Clamp(respuesta.Pagina, 1, CalcularTotalPaginasEvidencias());
             MensajeEvidencias = EvidenciasDisponibles.Count == 0
                 ? "No hay evidencias propias que coincidan con la búsqueda."
                 : $"Página {_paginaEvidencias} · {_totalEvidencias} evidencias";
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada) { }
+        catch (ObjectDisposedException)
+        {
+            if (consulta == _versionEvidencias && EsSesionVigente(version))
+            {
+                ErrorEvidencias = "La conexión ya no está disponible.";
+                MensajeEvidencias = ErrorEvidencias;
+            }
+        }
         catch (RpcException error) when (!ct.IsCancellationRequested)
         {
             if (consulta == _versionEvidencias && EsSesionVigente(version))
@@ -226,7 +235,15 @@ public sealed partial class PantallaIncidentesSeguridadViewModel
         public int TotalPaginas => padre.CalcularTotalPaginasEvidencias();
         public int MostrandoDesde => padre.HayEvidenciasDisponibles ? ((padre._paginaEvidencias - 1) * TamanoPaginaEvidencias) + 1 : 0;
         public int MostrandoHasta => padre.HayEvidenciasDisponibles ? MostrandoDesde + padre.EvidenciasDisponibles.Count - 1 : 0;
-        public IEnumerable<int> NumerosPagina => Enumerable.Range(Math.Max(1, PaginaActual - 2), Math.Min(5, TotalPaginas - Math.Max(1, PaginaActual - 2) + 1));
+        public IEnumerable<int> NumerosPagina
+        {
+            get
+            {
+                var fin = Math.Min(TotalPaginas, Math.Max(PaginaActual + 2, 5));
+                var inicio = Math.Max(1, fin - 4);
+                return Enumerable.Range(inicio, fin - inicio + 1);
+            }
+        }
         public ICommand PaginaAnteriorCommand => padre.RetrocederEvidenciasCommand;
         public ICommand PaginaSiguienteCommand => padre.AvanzarEvidenciasCommand;
         public ICommand IrAPaginaCommand => padre.IrAPaginaEvidenciasCommand;

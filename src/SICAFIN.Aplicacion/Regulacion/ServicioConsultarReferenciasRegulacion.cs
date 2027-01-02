@@ -12,8 +12,13 @@ public sealed class ServicioConsultarReferenciasRegulacion(
     IReferenciasRegulacionRepositorio referencias, ITraductorErrores traductor)
 {
     public async Task<RespuestaAplicacion<IReadOnlyList<ReferenciaRegulacion>>> Consultar(
-        string tipo, CancellationToken ct = default)
+        string tipo, int limite = 500, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(unidad);
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(sesiones);
+        ArgumentNullException.ThrowIfNull(referencias);
+        ArgumentNullException.ThrowIfNull(traductor);
         if (!sesion.Autenticada || sesion.EsSistema ||
             sesion.UsuarioId is not { } usuarioId || usuarioId == Guid.Empty ||
             sesion.SesionId is not { } sesionId || sesionId == Guid.Empty)
@@ -21,6 +26,14 @@ public sealed class ServicioConsultarReferenciasRegulacion(
             return RespuestaAplicacion.Fallo<IReadOnlyList<ReferenciaRegulacion>>(
                 "E-SEG-SESION", "Debe iniciar sesión para consultar referencias regulatorias.");
         }
+
+        if (limite is < 0 or > 500)
+        {
+            return RespuestaAplicacion.Fallo<IReadOnlyList<ReferenciaRegulacion>>(
+                "E-REG-REFERENCIA-LIMITE", "El límite de referencias debe estar entre 1 y 500.");
+        }
+
+        var tope = limite == 0 ? 500 : limite;
 
         TipoReferenciaRegulacion clase;
         string[] permisos;
@@ -60,7 +73,7 @@ public sealed class ServicioConsultarReferenciasRegulacion(
                     "E-SEG-PERMISO-DENEGADO", "Se requiere permiso para consultar estas referencias regulatorias.");
             }
 
-            var datos = await referencias.Listar(tx, clase, ct).ConfigureAwait(false);
+            var datos = await referencias.Listar(tx, clase, tope, ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);
             return RespuestaAplicacion.Exito(datos);
         }

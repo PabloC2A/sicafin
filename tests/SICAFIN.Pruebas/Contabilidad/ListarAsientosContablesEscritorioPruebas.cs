@@ -1,4 +1,5 @@
-﻿using System.Net.Http;
+﻿using System.Collections.Concurrent;
+using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -65,7 +66,7 @@ public sealed class ListarAsientosContablesEscritorioPruebas
                 await transporte.ConsultaFiltrada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
                 await modelo.PaginadorAsientos.CargaActual.WaitAsync(TimeSpan.FromSeconds(5), ct);
                 Assert.Equal(antes + 1, transporte.Consultas.Count);
-                var filtro = transporte.Consultas[^1];
+                var filtro = transporte.Consultas.Last();
                 Assert.Equal("ajuste", filtro.Busqueda);
                 Assert.Equal("2026-12", filtro.Periodo);
                 Assert.Equal("APROBADO", filtro.Estado);
@@ -93,7 +94,7 @@ public sealed class ListarAsientosContablesEscritorioPruebas
 
     private sealed class TransporteAsientos : HttpMessageHandler
     {
-        public List<ListarAsientosContablesSolicitud> Consultas { get; } = [];
+        public ConcurrentQueue<ListarAsientosContablesSolicitud> Consultas { get; } = new();
         public TaskCompletionSource PrimeraConsulta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource ConsultaFiltrada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -104,9 +105,10 @@ public sealed class ListarAsientosContablesEscritorioPruebas
                 return ContratosGrpcPrueba.Enmarcar(new ConsultarPlanCuentasRespuesta { Exito = true });
             }
 
-            var contenido = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            var content = Assert.IsAssignableFrom<HttpContent>(request.Content);
+            var contenido = await content.ReadAsByteArrayAsync(cancellationToken);
             var consulta = ListarAsientosContablesSolicitud.Parser.ParseFrom(contenido[5..]);
-            Consultas.Add(consulta);
+            Consultas.Enqueue(consulta);
             var respuesta = new ListarAsientosContablesRespuesta
             {
                 Exito = true,

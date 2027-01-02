@@ -50,14 +50,16 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     private ListadoAuditoriaViewModel? _listado;
     public ListadoAuditoriaViewModel Listado => _listado ??= new(
         [new(string.Empty, "Todos"), new("INTERNA", "Interna"), new("EXTERNA_ANUAL", "Externa anual"), new("ARQUEO", "Arqueo"), new("REVISION_CARTERA", "Revisión de cartera"), new("INSPECCION_SEPS", "Inspección SEPS")],
-        (solicitud, ct) => Cliente.ListarAuditoriasAsync(solicitud, deadline: Plazo(), cancellationToken: ct),
+        (busqueda, filtro, pagina, tamanoPagina, ct) => Cliente.ListarAuditoriasAsync(
+            new ListarAuditoriasSolicitud { Busqueda = busqueda, Filtro = filtro, Pagina = pagina, TamanoPagina = tamanoPagina },
+            deadline: Plazo(), cancellationToken: ct),
         async id =>
         {
             ConsultaAuditoriaId = id;
             await ConsultarAuditoriaCommand.ExecuteAsync(null);
         },
         () => ConsultaAuditoriaId = string.Empty,
-        () => VersionSesion, EsSesionVigente, NotificarErrorSesion);
+        () => VersionSesion, EsSesionVigente, () => UsuarioActualId is not null, () => Canal.SesionBloqueada, NotificarErrorSesion);
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();

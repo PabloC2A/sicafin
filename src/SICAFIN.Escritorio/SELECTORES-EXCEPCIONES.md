@@ -6,7 +6,8 @@ Los selectores consultan los servicios existentes. No crean ni modifican catálo
 
 | Pantalla o diálogo | Propiedades que conservan captura manual | Motivo |
 | --- | --- | --- |
-| Nómina | `EmpleadoAjusteId`, `ConceptoAjusteId` | No hay un catálogo consultable de empleados ni de conceptos para agregar un ajuste. |
+| Nómina (panel de liquidación) | `PeriodoNominaId`, `EmpleadoAjusteId`, `ConceptoAjusteId` | No hay un catálogo consultable de empleados ni de conceptos para agregar un ajuste. `PeriodoNominaId` permanece bajo el desplegable «Referencia avanzada del período» (`PanelLiquidarRolPagos.axaml`) para ingreso manual cuando no se precarga desde la sesión operativa. |
+| Nómina (diálogo de aprobación) | `RolPagosAprobarId`, `SolicitudAprobacionRolId` | Permanecen bajo el desplegable «Referencias avanzadas para aprobación» (`DialogoAprobarRolPagos.axaml`) para ingreso manual cuando no provienen de la selección del listado o de la sesión operativa. |
 | Auditorías y hallazgos | `PlanControlId`, `HallazgoEvidenciaArchivoId`, `InformeArchivoId` | La consulta devuelve vínculos ya registrados, pero no permite elegir otro plan ni un archivo nuevo para vincular. |
 | Seguimiento del plan de auditoría | `EvidenciaArchivoId` | No hay un catálogo para elegir el archivo de evidencia. |
 | Integridad de auditoría | `ArchivoIdsTexto` | La tabla permite volver a verificar un archivo de la muestra. Para archivos específicos fuera de ella, no hay un listado consultable. |
@@ -17,7 +18,7 @@ Los selectores consultan los servicios existentes. No crean ni modifican catálo
 
 ## Vías de contingencia con una consulta existente
 
-- La búsqueda por identificación es la vía principal para `AuditorPersonaId` (Auditoría), `SocioId` (Derechos del titular), `SocioId` y `PersonaId` (Posesión) y `SociosIdsTexto` (Multas). Si no se puede consultar, el formulario presenta la captura de contingencia sin alterar los permisos del servidor.
+- La búsqueda por identificación es la vía principal para `AuditorPersonaId` (Auditoría) y `SocioId`/`PersonaId` (Posesión de dignatario). En Posesión de dignatario, si no se puede consultar, el formulario presenta la captura de contingencia sin alterar los permisos del servidor. En Derechos del titular (`SocioId`) y Multas a socios (`SociosIdsTexto`), no existe captura manual de contingencia en la vista.
 - `PoliticaId` (Adoptar resolución) y `PoliticaRetencionId` (Dignatarios) ofrecen el catálogo administrativo o las opciones institucionales. Para un rol que no puede listar una política personalizada, se admite su referencia manual.
 - `DignatarioConsultaId` ya era una búsqueda fuera de los 54 campos inventariados. Se conserva porque permite llegar a los requisitos y a las referencias seleccionables del resultado.
 

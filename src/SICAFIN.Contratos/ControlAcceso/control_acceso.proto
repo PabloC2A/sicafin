@@ -14,7 +14,8 @@ message DesbloquearSesionSolicitud {
 message DesbloquearSesionRespuesta {
   bool exito = 1;
   sicafin.comun.v1.Error error = 2;
-  int32 intentos_restantes = 3;
+  reserved 3;
+  reserved "intentos_restantes";
   string nuevo_token = 4;
 }
 

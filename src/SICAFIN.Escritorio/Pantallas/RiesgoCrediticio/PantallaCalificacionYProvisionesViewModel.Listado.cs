@@ -169,6 +169,9 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel : IPaginab
         catch (OperationCanceledException) when (origen.IsCancellationRequested)
         {
         }
+        catch (InvalidOperationException) when (Canal.SesionBloqueada)
+        {
+        }
         catch (RpcException ex) when (!origen.IsCancellationRequested)
         {
             if (EsConsultaVigente())

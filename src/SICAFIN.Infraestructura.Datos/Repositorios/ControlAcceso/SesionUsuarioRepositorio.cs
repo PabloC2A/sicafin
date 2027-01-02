@@ -42,8 +42,11 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio, IRepos
     internal const string SqlRolesVigentes = """
         SELECT DISTINCT r.nombre
         FROM aud_usuario_rol ur
+        JOIN aud_usuario u ON u.usuario_id = ur.usuario_id
         JOIN aud_rol r ON r.rol_id = ur.rol_id
         WHERE ur.usuario_id = @usuarioId
+          AND u.estado = 'ACTIVO'
+          AND u.fecha_baja IS NULL
           AND COALESCE(
               (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
               ur.desde
@@ -78,8 +81,11 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio, IRepos
         SELECT rp.permiso AS Permiso,
                CASE WHEN MIN(rp.monto_limite) = 0 THEN 0 ELSE MAX(rp.monto_limite) END AS MontoLimite
         FROM aud_usuario_rol ur
+        JOIN aud_usuario u ON u.usuario_id = ur.usuario_id
         JOIN aud_rol_permiso rp ON rp.rol_id = ur.rol_id
         WHERE ur.usuario_id = @usuarioId
+          AND u.estado = 'ACTIVO'
+          AND u.fecha_baja IS NULL
           AND COALESCE(
               (SELECT fecha_negocio FROM reg_fecha_operativa ORDER BY fecha_negocio DESC LIMIT 1),
               ur.desde

@@ -82,7 +82,9 @@ public sealed class CapaDialogo : Grid
                     _focoPrevio ??= TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
                     var primeroEnfocable = this.GetVisualDescendants()
                         .OfType<InputElement>()
-                        .FirstOrDefault(e => e.Focusable && e.IsEffectivelyEnabled && e.IsEffectivelyVisible);
+                        .Where(e => e.Focusable && e.IsEffectivelyEnabled && e.IsEffectivelyVisible)
+                        .OrderBy(e => ObtenerTabIndexEfectivo(e, this))
+                        .FirstOrDefault();
                     if (primeroEnfocable is not null)
                     {
                         primeroEnfocable.Focus();
@@ -114,6 +116,28 @@ public sealed class CapaDialogo : Grid
                 }
             }
         }
+    }
+
+    private static int ObtenerTabIndexEfectivo(InputElement elemento, Visual limite)
+    {
+        for (Visual? actual = elemento; actual is not null; actual = actual.GetVisualParent())
+        {
+            if (actual is InputElement entrada)
+            {
+                var indice = KeyboardNavigation.GetTabIndex(entrada);
+                if (indice != int.MaxValue)
+                {
+                    return indice;
+                }
+            }
+
+            if (ReferenceEquals(actual, limite))
+            {
+                break;
+            }
+        }
+
+        return int.MaxValue;
     }
 
     /// <inheritdoc />

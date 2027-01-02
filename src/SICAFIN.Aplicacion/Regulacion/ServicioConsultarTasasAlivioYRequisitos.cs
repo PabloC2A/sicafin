@@ -41,8 +41,15 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
     public async Task<RespuestaAplicacion<TasasAlivioYRequisitosConsulta>> Consultar(
         string? fechaReferencia,
         bool soloVigentes,
+        int limite = 500,
         CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(unidad);
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(sesiones);
+        ArgumentNullException.ThrowIfNull(usuarios);
+        ArgumentNullException.ThrowIfNull(repositorio);
+        ArgumentNullException.ThrowIfNull(traductor);
         if (!sesion.Autenticada || sesion.EsSistema ||
             sesion.UsuarioId is not { } usuarioId || usuarioId == Guid.Empty ||
             sesion.SesionId is not { } sesionId || sesionId == Guid.Empty)
@@ -51,6 +58,15 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
                 "E-SEG-SESION",
                 "Debe iniciar sesión para consultar tasas, medidas de alivio y requisitos de cargo.");
         }
+
+        if (limite is < 0 or > 500)
+        {
+            return RespuestaAplicacion.Fallo<TasasAlivioYRequisitosConsulta>(
+                "E-REG-LIMITE",
+                "El límite de consulta debe estar entre 1 y 500.");
+        }
+
+        var tope = limite == 0 ? 500 : limite;
 
         DateOnly fecha;
         if (string.IsNullOrWhiteSpace(fechaReferencia))
@@ -87,7 +103,7 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
                     "E-SEG-PERMISO-DENEGADO", MensajeDenegado);
             }
 
-            var datos = await repositorio.Consultar(tx, fecha, soloVigentes, ct).ConfigureAwait(false);
+            var datos = await repositorio.Consultar(tx, fecha, soloVigentes, tope, ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);
             return RespuestaAplicacion.Exito(datos);
         }

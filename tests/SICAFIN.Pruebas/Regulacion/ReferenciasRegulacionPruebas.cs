@@ -44,10 +44,10 @@ public sealed class ReferenciasRegulacionPruebas : BaseDePrueba
         using var scope = proveedor.CreateScope();
         var servicio = scope.ServiceProvider.GetRequiredService<ServicioConsultarReferenciasRegulacion>();
         using var sesion = SesionActual.Establecer(Guid.CreateVersion7(), "prueba", Guid.CreateVersion7(), []);
-        var respuesta = await servicio.Consultar("DESCONOCIDO", TestContext.Current.CancellationToken);
+        var respuesta = await servicio.Consultar("DESCONOCIDO", ct: TestContext.Current.CancellationToken);
         Assert.True(respuesta.EsFallo);
         Assert.Equal("E-REG-REFERENCIA-TIPO", respuesta.Error.Codigo);
-        var denegada = await servicio.Consultar("MATRICES", TestContext.Current.CancellationToken);
+        var denegada = await servicio.Consultar("MATRICES", ct: TestContext.Current.CancellationToken);
         Assert.True(denegada.EsFallo);
         Assert.Equal("E-SEG-PERMISO-DENEGADO", denegada.Error.Codigo);
     }

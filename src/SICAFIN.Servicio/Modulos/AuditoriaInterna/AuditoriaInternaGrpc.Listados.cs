@@ -6,16 +6,29 @@ namespace SICAFIN.Servicio.Modulos.AuditoriaInterna;
 
 public sealed partial class AuditoriaInternaGrpc
 {
-    public override Task<ListadoAuditoriaRespuesta> ListarAuditorias(ListadoAuditoriaSolicitud request, ServerCallContext context) =>
-        ListarAsync(RecursoListadoAuditoria.Auditorias, request, context.CancellationToken);
+    public override Task<ListadoAuditoriaRespuesta> ListarAuditorias(ListarAuditoriasSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        return ListarAsync(RecursoListadoAuditoria.Auditorias, request.Busqueda, request.Filtro, request.Pagina, request.TamanoPagina, context.CancellationToken);
+    }
 
-    public override Task<ListadoAuditoriaRespuesta> ListarPlanesAccion(ListadoAuditoriaSolicitud request, ServerCallContext context) =>
-        ListarAsync(RecursoListadoAuditoria.Planes, request, context.CancellationToken);
+    public override Task<ListadoAuditoriaRespuesta> ListarPlanesAccion(ListarPlanesAccionSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        return ListarAsync(RecursoListadoAuditoria.Planes, request.Busqueda, request.Filtro, request.Pagina, request.TamanoPagina, context.CancellationToken);
+    }
 
-    public override Task<ListadoAuditoriaRespuesta> ListarRevisionesCartera(ListadoAuditoriaSolicitud request, ServerCallContext context) =>
-        ListarAsync(RecursoListadoAuditoria.Revisiones, request, context.CancellationToken);
+    public override Task<ListadoAuditoriaRespuesta> ListarRevisionesCartera(ListarRevisionesCarteraSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        return ListarAsync(RecursoListadoAuditoria.Revisiones, request.Busqueda, request.Filtro, request.Pagina, request.TamanoPagina, context.CancellationToken);
+    }
 
-    private async Task<ListadoAuditoriaRespuesta> ListarAsync(RecursoListadoAuditoria recurso, ListadoAuditoriaSolicitud request, CancellationToken ct)
+    private async Task<ListadoAuditoriaRespuesta> ListarAsync(
+        RecursoListadoAuditoria recurso, string busqueda, string filtro, int numeroPagina, int tamanoPagina, CancellationToken ct)
     {
         const string noDisponible = "El listado de auditoría no está disponible.";
         if (servicioListado is null)
@@ -23,7 +36,7 @@ public sealed partial class AuditoriaInternaGrpc
             return new() { Error = CrearError("E-AUD-LISTADO", noDisponible, true) };
         }
         var resultado = await servicioListado.ListarAsync(recurso,
-            new(request.Busqueda, request.Filtro, request.Pagina, request.TamanoPagina), ct).ConfigureAwait(false);
+            new(busqueda, filtro, numeroPagina, tamanoPagina), ct).ConfigureAwait(false);
         if (resultado.Datos is not { } pagina || resultado.EsFallo)
         {
             return new()

@@ -290,9 +290,6 @@ public sealed partial class PantallaMultasSociosViewModel : PantallaOperativaVie
     [ObservableProperty]
     public partial string IdentificacionSocioBusqueda { get; set; } = string.Empty;
 
-    [ObservableProperty]
-    public partial bool MostrarCapturaSocios { get; private set; }
-
     /// <summary>Personas incorporadas al formulario de multa.</summary>
     public string ResumenSociosMulta
     {
@@ -331,7 +328,6 @@ public sealed partial class PantallaMultasSociosViewModel : PantallaOperativaVie
 
         if (socio is not { EsSocio: true, SocioId: { Length: > 0 } id })
         {
-            MostrarCapturaSocios = aviso is not null;
             PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró un socio con esa identificación.");
             return;
         }
@@ -385,7 +381,6 @@ public sealed partial class PantallaMultasSociosViewModel : PantallaOperativaVie
         }
         _sociosMulta.Clear();
         IdentificacionSocioBusqueda = string.Empty;
-        MostrarCapturaSocios = false;
     }
 
     protected override void AlCambiarUsuario()

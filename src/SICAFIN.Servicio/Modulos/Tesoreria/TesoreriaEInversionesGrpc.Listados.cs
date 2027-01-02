@@ -8,31 +8,66 @@ public sealed partial class TesoreriaEInversionesGrpc
 {
     /// <inheritdoc />
     public override Task<ListadoTesoreriaRespuesta> ListarEntidadesSfn(
-        ListadoTesoreriaSolicitud request, ServerCallContext context) =>
-        ListarAsync(RecursoListadoTesoreria.Entidades, request, context.CancellationToken);
+        ListarEntidadesSfnSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        return ListarAsync(RecursoListadoTesoreria.Entidades,
+            new FiltroListadoTesoreria(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina,
+                request.Tipo, request.EntidadSfnId, request.CuentaInstId, request.Periodo),
+            context.CancellationToken);
+    }
 
     /// <inheritdoc />
     public override Task<ListadoTesoreriaRespuesta> ListarCuentasInstitucionales(
-        ListadoTesoreriaSolicitud request, ServerCallContext context) =>
-        ListarAsync(RecursoListadoTesoreria.Cuentas, request, context.CancellationToken);
+        ListarCuentasInstitucionalesSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        return ListarAsync(RecursoListadoTesoreria.Cuentas,
+            new FiltroListadoTesoreria(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina,
+                request.Tipo, request.EntidadSfnId, request.CuentaInstId, request.Periodo),
+            context.CancellationToken);
+    }
 
     /// <inheritdoc />
     public override Task<ListadoTesoreriaRespuesta> ListarOrdenesTesoreria(
-        ListadoTesoreriaSolicitud request, ServerCallContext context) =>
-        ListarAsync(RecursoListadoTesoreria.Ordenes, request, context.CancellationToken);
+        ListarOrdenesTesoreriaSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        return ListarAsync(RecursoListadoTesoreria.Ordenes,
+            new FiltroListadoTesoreria(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina,
+                request.Tipo, request.EntidadSfnId, request.CuentaInstId, request.Periodo),
+            context.CancellationToken);
+    }
 
     /// <inheritdoc />
     public override Task<ListadoTesoreriaRespuesta> ListarConciliacionesBancarias(
-        ListadoTesoreriaSolicitud request, ServerCallContext context) =>
-        ListarAsync(RecursoListadoTesoreria.Conciliaciones, request, context.CancellationToken);
+        ListarConciliacionesBancariasSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        return ListarAsync(RecursoListadoTesoreria.Conciliaciones,
+            new FiltroListadoTesoreria(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina,
+                request.Tipo, request.EntidadSfnId, request.CuentaInstId, request.Periodo),
+            context.CancellationToken);
+    }
 
     /// <inheritdoc />
     public override Task<ListadoTesoreriaRespuesta> ListarInversiones(
-        ListadoTesoreriaSolicitud request, ServerCallContext context) =>
-        ListarAsync(RecursoListadoTesoreria.Inversiones, request, context.CancellationToken);
+        ListarInversionesSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        return ListarAsync(RecursoListadoTesoreria.Inversiones,
+            new FiltroListadoTesoreria(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina,
+                request.Tipo, request.EntidadSfnId, request.CuentaInstId, request.Periodo),
+            context.CancellationToken);
+    }
 
     private async Task<ListadoTesoreriaRespuesta> ListarAsync(
-        RecursoListadoTesoreria recurso, ListadoTesoreriaSolicitud request, CancellationToken cancellationToken)
+        RecursoListadoTesoreria recurso, FiltroListadoTesoreria filtro, CancellationToken cancellationToken)
     {
         if (_servicioListado is null)
         {
@@ -42,8 +77,6 @@ public sealed partial class TesoreriaEInversionesGrpc
             };
         }
 
-        var filtro = new FiltroListadoTesoreria(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina,
-            request.Tipo, request.EntidadSfnId, request.CuentaInstId, request.Periodo);
         var resultado = await _servicioListado.ListarAsync(recurso, filtro, cancellationToken).ConfigureAwait(false);
         if (resultado.EsFallo || resultado.Datos is not { } pagina)
         {

@@ -45,20 +45,20 @@ dotnet test --project tests/SICAFIN.Pruebas -- --filter-not-trait "Categoria=Car
 # Por historia o criterio
 dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Historia=U-01"
 
-# Solo pruebas de UI headless del núcleo (SesionAvalonia, Carcasa, Navegación, Controles)
+# Solo pruebas de UI headless etiquetadas con Categoria=Escritorio
 dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Categoria=Escritorio"
 
-# Todas las pruebas que ejecutan SesionAvalonia (núcleo Categoria=Escritorio, *Escritorio* y pruebas mixtas de integración/navegación)
-dotnet test --project tests/SICAFIN.Pruebas -- --filter-class "*Escritorio*" --filter-class "*CarcasaPrincipalPruebas" --filter-class "*ControlesBasePruebas" --filter-class "*SistemaVisualPruebas" --filter-class "*NavegacionPruebas" --filter-class "*ComposicionPruebas" --filter-class "*ServicioAdministrarUsuariosYRolesPruebas" --filter-class "*ServicioConfigurarInstitucionYOficinasPruebas" --filter-class "*ServicioIniciarSesionPruebas" --filter-class "*ServicioRegistrarPersonaPruebas" --filter-class "*ServicioMantenerPlanDeCuentasYMatrizContablePruebas"
+# Pruebas de UI headless y flujos visuales (Categoria=Escritorio, *Escritorio*, *UxPruebas*, *Fase*Pruebas y núcleo/gráficos)
+dotnet test --project tests/SICAFIN.Pruebas -- --filter-class "*Escritorio*" --filter-class "*UxPruebas*" --filter-class "*Fase*Pruebas" --filter-class "*PantallaInicioPruebas" --filter-class "*BusquedaGlobalPruebas" --filter-class "*InactividadSesionPruebas" --filter-class "*AvisosCarcasaPrincipalPruebas" --filter-class "*GraficosNativosPruebas" --filter-class "*SelectorBuscablePruebas" --filter-class "*ServicioAdministrarUsuariosYRolesPruebas" --filter-class "*ServicioConfigurarInstitucionYOficinasPruebas" --filter-class "*ServicioIniciarSesionPruebas" --filter-class "*ServicioRegistrarPersonaPruebas"
 
 # Solo pruebas de arquitectura y licencias (DEC-88 / Clean Architecture)
 dotnet test --project tests/SICAFIN.Pruebas -- --filter-trait "Categoria=Arquitectura"
 
-# Backend, dominio e integración pura sin pruebas de UI headless (SesionAvalonia) ni carga sostenida
-dotnet test --project tests/SICAFIN.Pruebas -- --filter-not-trait "Categoria=Escritorio" --filter-not-trait "Categoria=Carga" --filter-not-class "*Escritorio*" --filter-not-class "*NavegacionPruebas" --filter-not-class "*ComposicionPruebas" --filter-not-class "*ServicioAdministrarUsuariosYRolesPruebas" --filter-not-class "*ServicioConfigurarInstitucionYOficinasPruebas" --filter-not-class "*ServicioIniciarSesionPruebas" --filter-not-class "*ServicioRegistrarPersonaPruebas" --filter-not-class "*ServicioMantenerPlanDeCuentasYMatrizContablePruebas"
+# Compilar y ejecutar únicamente backend, dominio e integración pura (sin SICAFIN.Escritorio ni pruebas Avalonia headless)
+dotnet test --project tests/SICAFIN.Pruebas -p:SoloBackend=true -- --filter-not-trait "Categoria=Carga"
 ```
 
-Además de las clases con `[Trait("Categoria", "Escritorio")]` y las clases `*Escritorio*` (`NormativaEscritorioPruebas`, `CatalogosExternosEscritorioPruebas`, `ConsentimientoEscritorioPruebas`, `EscritorioHumoPruebas`), las siguientes siete clases usan `SesionAvalonia` fuera de `Categoria=Escritorio`: `ComposicionPruebas`, `NavegacionPruebas`, `ServicioAdministrarUsuariosYRolesPruebas`, `ServicioConfigurarInstitucionYOficinasPruebas`, `ServicioIniciarSesionPruebas`, `ServicioRegistrarPersonaPruebas` y `ServicioMantenerPlanDeCuentasYMatrizContablePruebas` (las cinco `Servicio*Pruebas` combinan pruebas de servicio y de pantalla). Para excluir toda ejecución UI headless, conviene mantener todas ellas en `--filter-not-class`.
+Las pruebas que usan `SesionAvalonia` se agrupan en `[Trait("Categoria", "Escritorio")]`, las familias `*Escritorio*`, `*UxPruebas*` y `*Fase*Pruebas`, y clases específicas fuera del rasgo (`AvisosCarcasaPrincipalPruebas`, `ExportacionFase1Pruebas`, `GraficosNativosPruebas`, `SelectorBuscablePruebas`, `TablasFase1Pruebas`, `AutorizacionesExternasFase3Pruebas`, `GestionDocumentalFase3Pruebas`, `Fase6ExportacionPruebas` y las cuatro `Servicio*Pruebas` mixtas: `ServicioAdministrarUsuariosYRolesPruebas`, `ServicioConfigurarInstitucionYOficinasPruebas`, `ServicioIniciarSesionPruebas` y `ServicioRegistrarPersonaPruebas`). Para compilar y ejecutar solo backend sin referencia a `SICAFIN.Escritorio`, utiliza `-p:SoloBackend=true` (configurado en `tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj`).
 
 Al agregar o actualizar un paquete, regenera los `packages.lock.json` (`dotnet restore --force-evaluate`) y regístralo en `docs/LICENCIAS_TERCEROS.md`; si no, fallan las pruebas de arquitectura.
 

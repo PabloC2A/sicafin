@@ -35,7 +35,7 @@ public sealed partial class TesoreriaUxPruebas
             }
         };
         modelo.NotificarApertura();
-        ListadoTesoreriaSolicitud primera = await transporte.Solicitudes.Reader.ReadAsync(ct);
+        ListarConciliacionesBancariasSolicitud primera = await transporte.Solicitudes.Reader.ReadAsync(ct);
         await carga.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
         Assert.Equal(1, primera.Pagina);
         Assert.Equal(8, primera.TamanoPagina);
@@ -52,7 +52,7 @@ public sealed partial class TesoreriaUxPruebas
         Assert.Empty(modelo.ResumenConciliacion);
         listado.EstadoSeleccionado = listado.Estados[1];
         reloj.Advance(TimeSpan.FromMilliseconds(300));
-        ListadoTesoreriaSolicitud filtrada = await transporte.Solicitudes.Reader.ReadAsync(ct);
+        ListarConciliacionesBancariasSolicitud filtrada = await transporte.Solicitudes.Reader.ReadAsync(ct);
         Assert.Equal("2026-11", filtrada.Periodo);
         Assert.Equal("PENDIENTE", filtrada.Estado);
         Assert.Equal(1, filtrada.Pagina);
@@ -64,7 +64,7 @@ public sealed partial class TesoreriaUxPruebas
 
     private sealed class TransporteListadosConciliaciones : HttpMessageHandler
     {
-        public Channel<ListadoTesoreriaSolicitud> Solicitudes { get; } = Channel.CreateUnbounded<ListadoTesoreriaSolicitud>();
+        public Channel<ListarConciliacionesBancariasSolicitud> Solicitudes { get; } = Channel.CreateUnbounded<ListarConciliacionesBancariasSolicitud>();
         public string Id { get; } = Guid.CreateVersion7().ToString("D");
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -72,7 +72,7 @@ public sealed partial class TesoreriaUxPruebas
             if (request.RequestUri?.AbsolutePath.EndsWith("/ListarConciliacionesBancarias", StringComparison.Ordinal) == true)
             {
                 byte[] bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-                ListadoTesoreriaSolicitud solicitud = ListadoTesoreriaSolicitud.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+                ListarConciliacionesBancariasSolicitud solicitud = ListarConciliacionesBancariasSolicitud.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
                 await Solicitudes.Writer.WriteAsync(solicitud, cancellationToken);
                 var resultado = new ListadoTesoreriaRespuesta
                 {
