@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:reg="using:SICAFIN.Escritorio.Pantallas.Regulacion"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaParametrosNormativos"
+             x:DataType="pan:PantallaParametrosNormativosViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
+      <diseno:EncabezadoPagina Titulo="Parámetros normativos"
+                               RutaNavegacion="Inicio › Administración › Sistema › Parámetros y feriados › Parámetros normativos"
+                               Subtitulo="Consulte vigencias y versione parámetros normativos vinculados a artículos."
+                               TextoAccionPrimaria="Versionar parámetro"
+                               ComandoAccionPrimaria="{Binding AbrirModalVersionarParametroCommand}"
+                               MostrarAccionPrimaria="{Binding PuedeEscribir}"
+                               ComandoRecargar="{Binding ConsultarParametrosCommand}"
+                               EstaRecargando="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Consultando parámetros normativos"
+                         AutomationProperties.LiveSetting="Polite" />
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Consultar parámetros vigentes" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Código (opcional)" Texto="{Binding FiltroCodigo}" />
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaFechaConsultaNormativos" Text="Fecha de consulta (DD/MM/AAAA)" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding FechaConsultaParametros, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.LabeledBy="{Binding #EtiquetaFechaConsultaNormativos}" />
+            </StackPanel>
+            <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentesParametros}" />
+          </diseno:GrillaCamposAdaptativa>
+        </StackPanel>
+      </Border>
+      <Border x:Name="ResultadoParametrosNormativos" Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Parámetros encontrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <reg:TablaRegulacion Columnas="1.4*,140,145,120,120"
+                               ColumnaNumerica="1"
+                               AnchoMinimo="700"
+                               DataContext="{Binding TablaParametros}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

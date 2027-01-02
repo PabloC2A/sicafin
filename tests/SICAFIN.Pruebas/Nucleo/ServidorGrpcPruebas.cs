@@ -305,7 +305,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
             });
 
-            var cliente = canal.Cliente<ClienteEstadoPrueba>();
+            var cliente = canal.ClienteConFabrica(static invocador => new ClienteEstadoPrueba(invocador));
 
             // 1. Sin sesión -> E-SEG-SESION en unario, client-streaming, server-streaming y duplex-streaming
             var sinSesion = Assert.Throws<RpcException>(() => cliente.ConsultarComando(comandoId.ToString("D"), ct));
@@ -422,7 +422,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 CertificadoCaInterna = certCaReal,
                 HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCaReal),
             });
-            var cliente = canal.Cliente<ClienteEstadoPrueba>();
+            var cliente = canal.ClienteConFabrica(static invocador => new ClienteEstadoPrueba(invocador));
 
             var rpc = await Assert.ThrowsAsync<RpcException>(
                 () => cliente.ConsultarComandoAsync(Guid.CreateVersion7().ToString("D"), ct));
@@ -521,7 +521,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
 
             // Sin sesión: que responda el servicio demuestra que la estación aceptó el certificado.
             var respuesta = await Assert.ThrowsAsync<RpcException>(
-                () => canal.Cliente<ClienteEstadoPrueba>().ConsultarComandoAsync(comandoId.ToString("D"), ct));
+                () => canal.ClienteConFabrica(static invocador => new ClienteEstadoPrueba(invocador)).ConsultarComandoAsync(comandoId.ToString("D"), ct));
             Assert.Equal(StatusCode.Unauthenticated, respuesta.StatusCode);
             Assert.Equal("E-SEG-SESION", respuesta.Trailers.GetValue("codigo-error"));
 
@@ -668,7 +668,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                     },
                     calculadorEspera: _ => TimeSpan.Zero);
                 canal.EstablecerSesion(tokenValido);
-                var cliente = canal.Cliente<ClienteEstadoPrueba>();
+                var cliente = canal.ClienteConFabrica(static invocador => new ClienteEstadoPrueba(invocador));
 
                 var primero = await canal.EjecutarComandoEscritura(
                     comandoId,
@@ -724,7 +724,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 },
                 calculadorEspera: _ => TimeSpan.Zero);
             canal.EstablecerSesion(tokenValido);
-            var cliente = canal.Cliente<ClienteEstadoPrueba>();
+            var cliente = canal.ClienteConFabrica(static invocador => new ClienteEstadoPrueba(invocador));
 
             _ = await cliente.ConsultarComandoAsync(comandoId.ToString("D"), ct);
             var excedido = await Assert.ThrowsAsync<RpcException>(() => cliente.ConsultarComandoAsync(comandoId.ToString("D"), ct));
@@ -901,7 +901,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 HuellaSpkiCaSha256 = new string('f', 64),
             });
             canal.EstablecerSesion(tokenValido);
-            var cliente = canal.Cliente<ClienteEstadoPrueba>();
+            var cliente = canal.ClienteConFabrica(static invocador => new ClienteEstadoPrueba(invocador));
 
             var resultado = await canal.EjecutarComandoEscritura(
                 comandoId,
@@ -1278,7 +1278,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
                 HuellaSpkiCaSha256 = huellaCliente,
             });
             canal.EstablecerSesion(tokenValido);
-            var cliente = canal.Cliente<ClienteEstadoPrueba>();
+            var cliente = canal.ClienteConFabrica(static invocador => new ClienteEstadoPrueba(invocador));
 
             var rpc = await Assert.ThrowsAsync<RpcException>(() => cliente.ConsultarComandoAsync(comandoId.ToString("D"), ct));
             // En .NET 10 / Grpc.Net.Client, HttpRequestError.SecureConnectionError (AuthenticationException)

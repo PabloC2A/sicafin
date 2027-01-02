@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoFirmarEstadoFinanciero"
+             x:DataType="pan:FormularioFirmarEstadoFinanciero">
+  <dialogos:DialogoFormulario Titulo="Firmar estado financiero"
+                              Subtitulo="Confirme la firma del estado seleccionado."
+                              TextoAceptar="Continuar a confirmación"
+                              ComandoAceptar="{Binding Pantalla.FirmarEstadoFinancieroCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <Border Classes="resumen-operacion">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Estado seleccionado" Classes="etiqueta-campo" />
+            <TextBlock Text="{Binding Estado.ReferenciaVisible}" />
+            <TextBlock Text="{Binding Estado.TipoVisible}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Estado.FechaCorte, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
+            <TextBlock Text="{Binding Estado.EstadoVisible}" />
+            <TextBlock Text="{Binding Estado.Version, StringFormat='Versión {0}'}" />
+          </StackPanel>
+        </Border>
+        <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenRepresentanteDignatario}" />
+        <StackPanel Spacing="4">
+          <TextBlock Text="Usuario contador (opcional)" Classes="etiqueta-campo" />
+          <form:SelectorBuscable Elementos="{Binding Pantalla.UsuariosDisponibles}"
+                                 ElementoSeleccionado="{Binding Pantalla.ContadorUsuarioSeleccionado, Mode=TwoWay}"
+                                 MarcadorPosicion="Seleccione o busque un firmante"
+                                 AutomationProperties.Name="Usuario contador (opcional)" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

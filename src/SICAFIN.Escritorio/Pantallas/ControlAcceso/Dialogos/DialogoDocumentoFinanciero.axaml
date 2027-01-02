@@ -3,6 +3,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoDocumentoFinanciero"
              x:DataType="pan:FormularioDocumentoFinanciero">
@@ -11,7 +12,6 @@
                               TextoAceptar="Registrar documento financiero"
                               ComandoAceptar="{Binding Pantalla.RegistrarDocumentoCommand}"
                               ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
-                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
@@ -19,25 +19,37 @@
           <form:CampoTexto Etiqueta="Código de archivo digital *" Texto="{Binding Pantalla.ArchivoIdRegistro}" />
           <StackPanel Spacing="4">
             <TextBlock Text="Categoría financiera *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.CategoriasFinancieras}" SelectedItem="{Binding Pantalla.CategoriaFinanciera}"
+            <ComboBox ItemsSource="{Binding Pantalla.CategoriasOpciones}" SelectedValue="{Binding Pantalla.CategoriaFinanciera, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionDocumentalCatalogo}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionDocumentalCatalogo}"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="Categoría financiera" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Origen" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.OrigenesDocumento}" SelectedItem="{Binding Pantalla.OrigenDocumento}"
+            <ComboBox ItemsSource="{Binding Pantalla.OrigenesOpciones}" SelectedValue="{Binding Pantalla.OrigenDocumento, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionDocumentalCatalogo}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionDocumentalCatalogo}"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="Origen documento" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Estado de ciclo" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.EstadosCicloDocumento}" SelectedItem="{Binding Pantalla.EstadoCicloDocumento}"
+            <ComboBox ItemsSource="{Binding Pantalla.EstadosOpciones}" SelectedValue="{Binding Pantalla.EstadoCicloDocumento, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionDocumentalCatalogo}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionDocumentalCatalogo}"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="Estado de ciclo" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposEntidad}" SelectedItem="{Binding Pantalla.EntidadTipoRegistro}"
+            <ComboBox ItemsSource="{Binding Pantalla.EntidadesOpciones}" SelectedValue="{Binding Pantalla.EntidadTipoRegistro, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionDocumentalCatalogo}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionDocumentalCatalogo}"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de entidad registro" />
           </StackPanel>
-          <form:CampoTexto Etiqueta="Código de entidad asociada *" Texto="{Binding Pantalla.EntidadIdRegistro}" />
+          <form:CampoTexto Etiqueta="Referencia técnica de entidad asociada *" Texto="{Binding Pantalla.EntidadIdRegistro}" IsVisible="{Binding !Pantalla.RegistroEsSocio}" />
+          <StackPanel Spacing="4" IsVisible="{Binding Pantalla.RegistroEsSocio}">
+            <TextBlock Text="Socio asociado *" Classes="etiqueta-campo" />
+            <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorSocioRegistro}" AutomationProperties.Name="Buscar socio asociado" />
+          </StackPanel>
           <form:CampoTexto Etiqueta="Número de documento (opcional)" Texto="{Binding Pantalla.NumeroDocumento}" />
           <form:CampoTexto Etiqueta="Versión de plantilla (opcional)" Texto="{Binding Pantalla.PlantillaVersion}" />
         </diseno:GrillaCamposAdaptativa>

@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -6,4 +7,14 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaIncidentesSeguridad : UserControl
 {
     public PantallaIncidentesSeguridad() => InitializeComponent();
+
+    private void AlSeleccionarFilaAccion(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: FilaTexto fila }
+            && DataContext is PantallaIncidentesSeguridadViewModel modelo
+            && !ReferenceEquals(modelo.TablaIncidentes.Seleccionada, fila))
+        {
+            modelo.TablaIncidentes.Seleccionada = fila;
+        }
+    }
 }

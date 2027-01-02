@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -117,8 +118,8 @@ public sealed class ConsentimientoEscritorioPruebas : BaseDePrueba
                     ventana.Show();
                     Dispatcher.UIThread.RunJobs();
                     Assert.Single(vista.GetLogicalDescendants().OfType<PaginacionControl>());
-                    var identificador = Assert.IsType<TextBox>(vista.FindControl<TextBox>("IdentificadorPersona"));
-                    identificador.Text = personaId.ToString("D").ToUpperInvariant();
+                    var buscador = Assert.IsType<BuscadorSocioPredictivo>(vista.FindControl<BuscadorSocioPredictivo>("BuscadorTitular"));
+                    await buscador.Modelo!.BuscarTextoAsync(personaId.ToString("D").ToUpperInvariant());
                     Dispatcher.UIThread.RunJobs();
                     vm.Finalidad = finalidad;
                     vm.PoliticaRetencionId = politica;

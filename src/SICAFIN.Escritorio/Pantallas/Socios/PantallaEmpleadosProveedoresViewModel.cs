@@ -3,27 +3,34 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Registro, desvinculación y cambio de estado de empleados y proveedores.</summary>
-public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaEmpleadosProveedoresViewModel : PantallaPersonaBaseViewModel
 {
-    /// <inheritdoc />
-    public string Titulo => "Empleados y proveedores";
+    private string? _documentoConfirmado;
 
-    /// <inheritdoc />
-    public string Modulo => "Socios";
+    public PantallaEmpleadosProveedoresViewModel(CanalServicio canal) : base(canal)
+    {
+        var fecha = FechaActual(canal);
+        FechaIngreso = FechaSalida = fecha;
+        Buscador.PropertyChanged += (_, cambio) =>
+        {
+            if (cambio.PropertyName == nameof(Buscador.Texto)
+                && !string.Equals(Buscador.Texto, _documentoConfirmado, StringComparison.Ordinal))
+            {
+                LimpiarPersonaNoEncontrada();
+            }
+        };
+    }
 
-    /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarEmpleadoOProveedor];
-
-
-    public IReadOnlyList<OpcionTexto> TiposIdentificacion { get; } =
-        [new("C", "Cédula"), new("R", "RUC"), new("P", "Pasaporte"), new("F", "Refugiado")];
+    public override string Titulo => "Empleados y proveedores";
+    public override IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarEmpleadoOProveedor];
+    internal override DestinoSocios Destino => DestinoSocios.EmpleadosProveedores;
 
     public IReadOnlyList<OpcionTexto> TiposRol { get; } =
         [new("EMPLEADO", "Empleado"), new("PROVEEDOR", "Proveedor")];
@@ -31,8 +38,6 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     public IReadOnlyList<OpcionTexto> EstadosProveedor { get; } =
         [new("ACTIVO", "Activo"), new("INACTIVO", "Inactivo")];
 
-    [ObservableProperty] public partial OpcionTexto? TipoIdentificacionBusqueda { get; set; }
-    [ObservableProperty] public partial string IdentificacionBusqueda { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenPersonaSeleccionada))]
     public partial string PersonaEncontradaResumen { get; private set; } = string.Empty;
@@ -51,7 +56,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     [ObservableProperty] public partial string Cargo { get; set; } = string.Empty;
     [ObservableProperty] public partial string SueldoMensualTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial bool AfiliadoIess { get; set; }
-    [ObservableProperty] public partial string FechaIngreso { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string FechaIngreso { get; set; } = string.Empty;
     [ObservableProperty] public partial string BienOServicio { get; set; } = string.Empty;
     [ObservableProperty] public partial bool EsFondeador { get; set; }
     [ObservableProperty]
@@ -62,14 +67,14 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenRolTerminacion))]
     public partial string RolIdTerminacion { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FechaSalida { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string FechaSalida { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionTexto? NuevoEstadoProveedor { get; set; }
 
     public string ResumenPersonaSeleccionada => !string.IsNullOrWhiteSpace(PersonaEncontradaResumen)
         ? PersonaEncontradaResumen
         : !string.IsNullOrWhiteSpace(PersonaId)
             ? "Persona vinculada desde la sesión."
-            : "Busque arriba a la persona por documento de identificación.";
+            : string.Empty;
 
     public string ResumenRolTerminacion => !string.IsNullOrWhiteSpace(ResumenRolRegistrado)
         ? ResumenRolRegistrado
@@ -77,46 +82,24 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
             ? "Rol seleccionado desde la sesión."
             : "Registre el rol arriba para seleccionarlo en esta sesión.";
 
-    [RelayCommand]
-    private Task BuscarPersonaAsync(CancellationToken ct)
+    protected override Task SeleccionarSocioAsync(OpcionBusquedaSocio opcion)
     {
-        if (!PuedeEditar || TipoIdentificacionBusqueda is not { } tipo || string.IsNullOrWhiteSpace(IdentificacionBusqueda))
+        if (PuedeEditar && UsuarioActualId is not null && FormatosOperativos.TryParseUuid(opcion.PersonaId, out var personaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Seleccione el tipo e ingrese el número de identificación para buscar a la persona.");
-            return Task.CompletedTask;
+            _documentoConfirmado = opcion.Identificacion;
+            Buscador.Texto = opcion.Identificacion;
+            PersonaId = personaId.ToString("D");
+            PersonaEncontradaResumen = $"{opcion.NombreCompleto} · {opcion.Identificacion}";
+            Mensaje = null;
         }
 
-        return EjecutarConsultaAsync(
-            () => UsuarioActualId is not null && PuedeEditar,
-            async token =>
-            {
-                using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
-                    .BuscarPersonaAsync(
-                        new BuscarPersonaSolicitud { TipoIdentificacion = tipo.Codigo, Identificacion = IdentificacionBusqueda.Trim() },
-                        deadline: Plazo(),
-                        cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito,
-            static r => r.Error,
-            r =>
-            {
-                if (!r.Encontrada || r.Persona is null)
-                {
-                    PersonaEncontradaResumen = string.Empty;
-                    PublicarAviso(TipoNotificacion.Informacion, "No se encontró una persona con esa identificación.");
-                    return;
-                }
+        return Task.CompletedTask;
+    }
 
-                var p = r.Persona;
-                PersonaId = p.PersonaId;
-                var nombre = string.IsNullOrWhiteSpace(p.RazonSocial) ? $"{p.Nombres} {p.Apellidos}".Trim() : p.RazonSocial;
-                PersonaEncontradaResumen = $"{nombre} · ID {p.PersonaId}";
-            },
-            () => PersonaEncontradaResumen = string.Empty,
-            static () => false,
-            "No se pudo buscar a la persona.",
-            ct);
+    protected override void LimpiarPersonaNoEncontrada()
+    {
+        _documentoConfirmado = null;
+        PersonaEncontradaResumen = PersonaId = string.Empty;
     }
 
     [RelayCommand]
@@ -231,20 +214,19 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
             ct);
     }
 
-    protected override void AlLiberar()
-    {
-        CancelarConsultaActiva(BuscarPersonaCommand);
-        base.AlLiberar();
-    }
-
     protected override void LimpiarFormulario()
     {
-        TipoIdentificacionBusqueda = TipoRolRegistro = TipoRolTerminacion = NuevoEstadoProveedor = null;
-        IdentificacionBusqueda = PersonaEncontradaResumen = PersonaId = Cargo = SueldoMensualTexto =
+        Buscador.Texto = string.Empty;
+        LimpiarPersonaNoEncontrada();
+        TipoRolRegistro = TipoRolTerminacion = NuevoEstadoProveedor = null;
+        Cargo = SueldoMensualTexto =
             BienOServicio = ResumenRolRegistrado = RolIdTerminacion = string.Empty;
         AfiliadoIess = EsFondeador = false;
-        FechaIngreso = FechaSalida = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FechaIngreso = FechaSalida = FechaActual(Canal);
     }
+
+    private static string FechaActual(CanalServicio canal) =>
+        DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public sealed record OpcionTexto(string Codigo, string Etiqueta);
 }

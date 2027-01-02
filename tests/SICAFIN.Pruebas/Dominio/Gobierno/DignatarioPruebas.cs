@@ -25,7 +25,7 @@ public sealed class DignatarioPruebas
     [InlineData("VOCAL", TipoOrgano.Directivo, "REPRESENTANTE_LEGAL", false)]
     public void VerificaCorrespondenciaDeCargoYOrgano(string cargo, TipoOrgano tipo, string cargoRequisito, bool esperado)
     {
-        var resultado = CrearDignatario(cargo, tipo).VerificarRequisito(Requisito(cargoRequisito), true, Archivo(), Fecha, Guid.NewGuid(), null);
+        var resultado = CrearDignatario(cargo, tipo).VerificarRequisito(Requisito(cargoRequisito), true, Archivo(), Fecha, Guid.CreateVersion7(), null);
         Assert.Equal(esperado, resultado.EsExito);
         if (!esperado)
         {
@@ -40,7 +40,7 @@ public sealed class DignatarioPruebas
     [InlineData(1, false)]
     public void VigenciaIncluyeAmbosExtremos(int dias, bool esperado)
     {
-        var resultado = CrearDignatario("VOCAL", TipoOrgano.Control).VerificarRequisito(Requisito("VOCAL"), true, Archivo(), Fecha.AddDays(dias), Guid.NewGuid(), null);
+        var resultado = CrearDignatario("VOCAL", TipoOrgano.Control).VerificarRequisito(Requisito("VOCAL"), true, Archivo(), Fecha.AddDays(dias), Guid.CreateVersion7(), null);
         Assert.Equal(esperado, resultado.EsExito);
         if (!esperado)
         {
@@ -51,7 +51,7 @@ public sealed class DignatarioPruebas
     [Fact]
     public void NoCumpleSinObservacionSeRechaza()
     {
-        var resultado = CrearDignatario("VOCAL", TipoOrgano.Control).VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.NewGuid(), " ");
+        var resultado = CrearDignatario("VOCAL", TipoOrgano.Control).VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.CreateVersion7(), " ");
         Assert.True(resultado.EsFallo);
         Assert.Equal("E-GOB-OBSERVACION", resultado.Error.Codigo);
     }
@@ -60,8 +60,8 @@ public sealed class DignatarioPruebas
     public void ObservacionNoExcedeLimiteFisico()
     {
         var dignatario = CrearDignatario("VOCAL", TipoOrgano.Control);
-        Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.NewGuid(), new string('a', 2000)).EsExito);
-        Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.NewGuid(), new string('a', 2001)).EsFallo);
+        Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.CreateVersion7(), new string('a', 2000)).EsExito);
+        Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.CreateVersion7(), new string('a', 2001)).EsFallo);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class DignatarioPruebas
         var dignatario = CrearDignatario("VOCAL", TipoOrgano.Control);
         var requisito = Requisito("VOCAL");
         var respaldo = Archivo();
-        var responsable = Guid.NewGuid();
+        var responsable = Guid.CreateVersion7();
         var resultado = dignatario.VerificarRequisito(requisito, false, respaldo, Fecha, responsable, "Pendiente");
         Assert.True(resultado.EsExito);
         Assert.Equal(dignatario.DignatarioId, resultado.Valor.DignatarioId);
@@ -86,8 +86,8 @@ public sealed class DignatarioPruebas
     public void VigenciaSinFinYResponsableObligatorio()
     {
         var dignatario = CrearDignatario("VOCAL", TipoOrgano.Control);
-        var requisito = new RequisitoCargo(Guid.NewGuid(), Guid.NewGuid(), "VOCAL", "SER_SOCIO", Fecha, null);
-        Assert.True(dignatario.VerificarRequisito(requisito, true, Archivo(), Fecha.AddYears(10), Guid.NewGuid(), null).EsExito);
+        var requisito = new RequisitoCargo(Guid.CreateVersion7(), Guid.CreateVersion7(), "VOCAL", "SER_SOCIO", Fecha, null);
+        Assert.True(dignatario.VerificarRequisito(requisito, true, Archivo(), Fecha.AddYears(10), Guid.CreateVersion7(), null).EsExito);
         Assert.Equal("E-GOB-VERIFICACION", dignatario.VerificarRequisito(requisito, true, Archivo(), Fecha, Guid.Empty, null).Error.Codigo);
     }
 
@@ -96,8 +96,8 @@ public sealed class DignatarioPruebas
     {
         var dignatario = CrearDignatario("VOCAL", TipoOrgano.Control);
         var observacion = string.Concat(Enumerable.Repeat("😀", 2000));
-        Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.NewGuid(), observacion).EsExito);
-        Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.NewGuid(), observacion + "a").EsFallo);
+        Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.CreateVersion7(), observacion).EsExito);
+        Assert.True(dignatario.VerificarRequisito(Requisito("VOCAL"), false, Archivo(), Fecha, Guid.CreateVersion7(), observacion + "a").EsFallo);
     }
 
     [Fact]
@@ -150,9 +150,9 @@ public sealed class DignatarioPruebas
         Assert.Equal("E-GOB-CALIDAD-INVALIDA", calidadInvalida.Error.Codigo);
     }
     private static Dignatario CrearDignatario(string cargo, TipoOrgano tipo) =>
-        Dignatario.Crear(Guid.NewGuid(), cargo, Organo.Crear(Guid.NewGuid(), tipo, false, ModalidadAsamblea.Socios).Valor).Valor;
+        Dignatario.Crear(Guid.CreateVersion7(), cargo, Organo.Crear(Guid.CreateVersion7(), tipo, false, ModalidadAsamblea.Socios).Valor).Valor;
 
-    private static RequisitoCargo Requisito(string cargo) => new(Guid.NewGuid(), Guid.NewGuid(), cargo, "SER_SOCIO", Fecha, Fecha);
+    private static RequisitoCargo Requisito(string cargo) => new(Guid.CreateVersion7(), Guid.CreateVersion7(), cargo, "SER_SOCIO", Fecha, Fecha);
 
-    private static ArchivoDigital Archivo() => ArchivoDigital.Crear(Guid.NewGuid(), "respaldo", TipoDocumental.Evidencia, ClasificacionArchivo.Interna, new string('a', 64), 1, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Guid.NewGuid(), Guid.NewGuid()).Valor;
+    private static ArchivoDigital Archivo() => ArchivoDigital.Crear(Guid.CreateVersion7(), "respaldo", TipoDocumental.Evidencia, ClasificacionArchivo.Interna, new string('a', 64), 1, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Guid.CreateVersion7(), Guid.CreateVersion7()).Valor;
 }

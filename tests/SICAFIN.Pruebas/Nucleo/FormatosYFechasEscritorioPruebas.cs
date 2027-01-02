@@ -122,7 +122,7 @@ public sealed class FormatosYFechasEscritorioPruebas
             nombreArchivo,
             stream,
             limiteBytes: 1024,
-            CancellationToken.None);
+            TestContext.Current.CancellationToken);
 
         Assert.Null(resultado.Archivo);
         Assert.False(string.IsNullOrWhiteSpace(resultado.ErrorMensaje));
@@ -134,8 +134,8 @@ public sealed class FormatosYFechasEscritorioPruebas
         await using var vacio = new MemoryStream();
         await using var valido = new MemoryStream([10, 20, 30, 40]);
 
-        var resVacio = await FormatosOperativos.LeerArchivoDigitalAsync("vacio.pdf", vacio, 1024, CancellationToken.None);
-        var resValido = await FormatosOperativos.LeerArchivoDigitalAsync(" respaldo.pdf ", valido, 1024, CancellationToken.None);
+        var resVacio = await FormatosOperativos.LeerArchivoDigitalAsync("vacio.pdf", vacio, 1024, TestContext.Current.CancellationToken);
+        var resValido = await FormatosOperativos.LeerArchivoDigitalAsync(" respaldo.pdf ", valido, 1024, TestContext.Current.CancellationToken);
 
         Assert.Null(resVacio.Archivo);
         Assert.NotNull(resVacio.ErrorMensaje);

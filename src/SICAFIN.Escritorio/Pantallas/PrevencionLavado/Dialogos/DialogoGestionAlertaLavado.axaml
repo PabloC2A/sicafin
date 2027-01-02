@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoGestionAlertaLavado"
+             x:DataType="pan:FormularioGestionAlertaLavado">
+  <dialogos:DialogoFormulario Titulo="Revisión y cierre de alerta"
+                              Subtitulo="Documente el análisis del oficial de cumplimiento para revisar o cerrar la alerta seleccionada."
+                              MostrarBotonAceptar="False"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Alerta de lavado *" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAlertaLavado}" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaDecisionAlertaCierre" Text="Decisión para cierre" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Decisiones}"
+                      SelectedItem="{Binding Pantalla.DecisionCierre}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaDecisionAlertaCierre}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Análisis *" Texto="{Binding Pantalla.Analisis}" Multilinea="True" />
+        <Border Classes="resumen-operacion"
+                IsVisible="{Binding Pantalla.ResumenAlerta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAlerta}" />
+        </Border>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel ItemSpacing="8" LineSpacing="6">
+        <Button Classes="boton-secundario"
+                Content="Registrar revisión"
+                IsEnabled="{Binding Pantalla.PuedeEditar}"
+                Command="{Binding Pantalla.RevisarAlertaCommand}"
+                AutomationProperties.Name="Registrar revisión de la alerta" />
+        <Button Classes="boton-primario"
+                Content="Cerrar alerta"
+                IsEnabled="{Binding Pantalla.PuedeEditar}"
+                Command="{Binding Pantalla.SolicitarCierreCommand}"
+                AutomationProperties.Name="Cerrar alerta" />
+      </WrapPanel>
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

@@ -35,6 +35,10 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
     [ObservableProperty] public partial string? FechaVerificacion { get; set; }
     [ObservableProperty] public partial bool Confirmada { get; set; }
 
+    public TablaTextoViewModel TablaCargasRecientes { get; } = new("ENTE", "CATÁLOGO", "VERSIÓN", "CÓDIGO VERIFICADO", "");
+
+    private readonly List<FilaTexto> _cargasRecientes = [];
+
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(EnteCodigo) or nameof(EnteNombre) or nameof(Numero) or nameof(NombreCatalogo)
@@ -118,10 +122,24 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
             respuesta => respuesta.Exito ? null : respuesta.Error ?? new Error { Mensaje = "No se pudo cargar el catálogo." },
             respuesta =>
             {
+                _cargasRecientes.Insert(0, new FilaTexto(
+                    solicitud.EnteCodigo,
+                    $"{solicitud.Numero} · {solicitud.Nombre}",
+                    solicitud.VersionFuente,
+                    respuesta.CodigoVerificado,
+                    string.Empty));
+                TablaCargasRecientes.Cargar(_cargasRecientes);
                 LimpiarFormulario();
                 PublicarAviso(TipoNotificacion.Exito, $"Carga confirmada. Código externo verificado: {respuesta.CodigoVerificado}.");
             },
             ct);
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        _cargasRecientes.Clear();
+        TablaCargasRecientes.Limpiar();
+        base.AlCambiarUsuario();
     }
 
     protected override void LimpiarFormulario()

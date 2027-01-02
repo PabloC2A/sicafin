@@ -3,6 +3,7 @@
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoCierreSuplencia"
              x:DataType="pan:PantallaSuplenciaViewModel">
@@ -30,14 +31,16 @@
                               HorizontalAlignment="Stretch"
                               AutomationProperties.LabeledBy="{Binding #EtiquetaCierre}" />
         </StackPanel>
-        <Border Classes.banner-informativo="{Binding !Revocar}"
-                Classes.banner-advertencia="{Binding Revocar}">
+        <ui:FAInfoBar IsOpen="True"
+                      Severity="{Binding Revocar, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                      IsClosable="False"
+                      AutomationProperties.LiveSetting="Polite">
           <StackPanel Spacing="4">
             <CheckBox x:Name="CasillaRevocar" Content="Revocar por retiro anticipado" IsChecked="{Binding Revocar}" />
             <TextBlock Text="Si deja la casilla sin marcar, la suplencia se finaliza."
                        Classes="texto-secundario" TextWrapping="Wrap" />
           </StackPanel>
-        </Border>
+        </ui:FAInfoBar>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
     <dialogos:DialogoFormulario.AccionesAdicionales>

@@ -94,7 +94,7 @@ public sealed partial class MainWindowViewModel
     }
 
     private bool PuedeMostrarAyudaPara(IPantalla pantalla) =>
-        EstaAutenticado && !ReferenceEquals(pantalla, _pantallaLogin)
+        EstaAutenticado && !SesionBloqueada && !ReferenceEquals(pantalla, _pantallaLogin)
         && Pantallas.Any(autorizada => ReferenceEquals(autorizada, pantalla));
 
     private static bool CoincideAyuda(ResultadoAyuda resultado, string[] terminos)
@@ -108,7 +108,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirBusquedaAyuda(bool? carcasaHabilitada)
     {
-        if (!EstaAutenticado || carcasaHabilitada == false)
+        if (!EstaAutenticado || SesionBloqueada || carcasaHabilitada == false)
         {
             return;
         }
@@ -119,7 +119,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirAsistente()
     {
-        if (!EstaAutenticado)
+        if (!EstaAutenticado || SesionBloqueada)
         {
             return;
         }
@@ -204,6 +204,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void RetrocederAyuda()
     {
+        if (SesionBloqueada)
+        {
+            return;
+        }
+
         if (AyudaPuedeRetroceder)
         {
             PasoAyuda--;
@@ -213,6 +218,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AvanzarAyuda()
     {
+        if (SesionBloqueada)
+        {
+            return;
+        }
+
         if (AyudaPuedeAvanzar)
         {
             PasoAyuda++;
@@ -242,6 +252,9 @@ public sealed partial class MainWindowViewModel
     {
         if (!value)
         {
+            DetenerControlInactividad();
+            CerrarBusquedaGlobal();
+            _contextoBusquedaGlobal = null;
             CerrarAyuda();
             _avanceGuias.Clear();
             PasoAyuda = 0;

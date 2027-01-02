@@ -1,4 +1,7 @@
-﻿namespace SICAFIN.Escritorio.Servicios;
+﻿using SICAFIN.Escritorio.Controles;
+using SICAFIN.Escritorio.Navegacion;
+
+namespace SICAFIN.Escritorio.Servicios;
 
 /// <summary>
 /// Contexto operativo volátil de la sesión autenticada para enlazar flujos consecutivos
@@ -6,12 +9,26 @@
 ///</summary>
 internal sealed class EstadoOperativoSesion
 {
+    private IntencionSocios? _intencionSocios;
+
+    public void PrepararIntencionSocios(IntencionSocios? intencion) => _intencionSocios = intencion;
+
+    public IntencionSocios? TomarIntencionSocios(DestinoSocios destino)
+    {
+        var intencion = _intencionSocios;
+        _intencionSocios = null;
+        return intencion?.Destino == destino ? intencion : null;
+    }
+
     public string? TurnoActivoId { get; set; }
     public string? CajaActivaId { get; set; }
     public string? UltimoSocioId { get; set; }
     public string? UltimaCuentaAhorroId { get; set; }
     public string? UltimoNumeroCuenta { get; set; }
     public string? UltimaLiquidacionId { get; set; }
+    public string? SocioDeUltimaLiquidacionId { get; set; }
+    public OpcionBusquedaSocio? SocioAdmitidoReciente { get; set; }
+    public string? SocioConBajaRecienteId { get; set; }
     public string? UltimaSolicitudAprobacionId { get; set; }
     public string? UltimaSolicitudCreditoId { get; set; }
     public string? UltimoCreditoId { get; set; }
@@ -53,12 +70,16 @@ internal sealed class EstadoOperativoSesion
 
     public void Limpiar()
     {
+        _intencionSocios = null;
         TurnoActivoId = null;
         CajaActivaId = null;
         UltimoSocioId = null;
         UltimaCuentaAhorroId = null;
         UltimoNumeroCuenta = null;
         UltimaLiquidacionId = null;
+        SocioDeUltimaLiquidacionId = null;
+        SocioAdmitidoReciente = null;
+        SocioConBajaRecienteId = null;
         UltimaSolicitudAprobacionId = null;
         UltimaSolicitudCreditoId = null;
         UltimoCreditoId = null;

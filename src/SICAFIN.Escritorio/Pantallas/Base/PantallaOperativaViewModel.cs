@@ -32,7 +32,7 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
         }
     }
 
-    /// <summary>Indica si el formulario de escritura está habilitado para el usuario actual.</summary>
+    /// <summary>Permite escribir solo si <see cref="PantallaEscrituraViewModel.PuedeEditar"/> es verdadero y la pantalla no está en <see cref="SoloLectura"/>.</summary>
     public bool PuedeEscribir => PuedeEditar && !SoloLectura;
 
     /// <inheritdoc />
@@ -62,8 +62,8 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
     }
 
     internal void ConectarArchivos(
-        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> selector,
-        Func<string, byte[], CancellationToken, Task<bool>> guardador)
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? selector,
+        Func<string, byte[], CancellationToken, Task<bool>>? guardador)
     {
         _selector = selector;
         _guardador = guardador;
@@ -81,10 +81,16 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
     /// <summary>Guarda en disco un archivo generado por el servidor, solicitando el destino al usuario.</summary>
     protected async Task GuardarArchivoAsync(string nombreSugerido, byte[] datos, CancellationToken ct)
     {
+        _ = await GuardarArchivoConResultadoAsync(nombreSugerido, datos, ct);
+    }
+
+    /// <summary>Guarda un archivo e indica si el destino confirmó la escritura.</summary>
+    protected async Task<bool> GuardarArchivoConResultadoAsync(string nombreSugerido, byte[] datos, CancellationToken ct)
+    {
         if (_guardador is not { } guardador)
         {
             PublicarAviso(TipoNotificacion.Error, "El selector de destino no está disponible.");
-            return;
+            return false;
         }
 
         try
@@ -92,11 +98,15 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
             if (await guardador(nombreSugerido, datos, ct))
             {
                 PublicarAviso(TipoNotificacion.Exito, $"Archivo guardado: {nombreSugerido}.");
+                return true;
             }
+
+            return false;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException)
         {
             PublicarAviso(TipoNotificacion.Error, "No se pudo guardar el archivo en el destino elegido.");
+            return false;
         }
     }
 
@@ -114,7 +124,9 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
         Action<T> alRecibir,
         string mensajeError,
         CancellationToken ct,
-        Action? limpiar = null)
+        Action? limpiar = null,
+        bool limpiarAnteCualquierFallo = false,
+        Action<string>? mostrarErrorEnVista = null)
         where T : class =>
         EjecutarConsultaAsync(
             () => UsuarioActualId is not null && !Ocupado,
@@ -129,7 +141,9 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
             limpiar ?? (() => { }),
             () => false,
             mensajeError,
-            ct);
+            ct,
+            limpiarAnteCualquierFallo: limpiarAnteCualquierFallo,
+            mostrarErrorEnVista: mostrarErrorEnVista);
 
     /// <summary>Escritura idempotente con identificador de comando generado por el canal.</summary>
     protected Task EscribirAsync<T>(

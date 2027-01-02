@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaIncidentesSeguridadSelectorEvidencias"
+             x:Name="VistaSelectorEvidencias"
+             x:DataType="pan:PantallaIncidentesSeguridadViewModel">
+  <StackPanel Spacing="10">
+    <TextBlock Text="Evidencias propias (opcional)" Classes="etiqueta-campo" />
+    <form:CampoBusqueda TextoBusqueda="{Binding BusquedaEvidencias, Mode=TwoWay}" LongitudMaxima="200"
+                        MarcadorPosicion="Buscar por referencia o fecha"
+                        ComandoBuscar="{Binding BuscarEvidenciasCommand}" />
+    <ui:FAProgressRing IsActive="{Binding CargandoEvidencias}" IsVisible="{Binding CargandoEvidencias}"
+                       Width="20" Height="20" HorizontalAlignment="Center"
+                       AutomationProperties.Name="Consultando evidencias propias"
+                       AutomationProperties.LiveSetting="Polite" />
+    <ui:FAInfoBar IsOpen="{Binding HayErrorEvidencias}" Severity="Error" IsClosable="False" Message="{Binding ErrorEvidencias}" />
+    <tablas:TablaEstandar AnchoMinimoContenido="360" IsVisible="{Binding HayEvidenciasDisponibles}">
+      <tablas:TablaEstandar.Encabezado>
+        <Grid ColumnDefinitions="*,56" ColumnSpacing="8">
+          <TextBlock Grid.Column="0" Text="REFERENCIA Y FECHA" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="1" Text="ACCIÓN" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
+        </Grid>
+      </tablas:TablaEstandar.Encabezado>
+      <tablas:TablaEstandar.Filas>
+        <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding EvidenciasDisponibles}"
+                 SelectedItem="{Binding EvidenciaSeleccionada, Mode=TwoWay}"
+                 AutomationProperties.Name="Evidencias disponibles">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="pan:EvidenciaIncidenteOpcion">
+              <Border Classes="fila-datos">
+                <Grid ColumnDefinitions="*,56" ColumnSpacing="8">
+                  <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Etiqueta}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="boton-accion-fila" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Command="{Binding #VistaSelectorEvidencias.((pan:PantallaIncidentesSeguridadViewModel)DataContext).AgregarEvidenciaFilaCommand}"
+                          CommandParameter="{Binding}"
+                          ToolTip.Tip="Agregar evidencia"
+                          AutomationProperties.Name="{Binding Etiqueta, StringFormat='Agregar evidencia {0}'}">
+                    <material:MaterialIcon Kind="PlusCircleOutline" Width="18" Height="18" />
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </tablas:TablaEstandar.Filas>
+      <tablas:TablaEstandar.Pie>
+        <tablas:PaginacionControl DataContext="{Binding PaginacionEvidencias}" />
+      </tablas:TablaEstandar.Pie>
+    </tablas:TablaEstandar>
+    <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin evidencias"
+                      Mensaje="{Binding MensajeEvidencias}" MostrarAccion="False"
+                      IsVisible="{Binding SinEvidenciasDisponibles}" />
+    <ItemsControl ItemsSource="{Binding EvidenciasAgregadas}" AutomationProperties.Name="Evidencias agregadas">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="pan:EvidenciaIncidenteOpcion">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,2">
+            <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Etiqueta}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="boton-accion-fila" VerticalAlignment="Center"
+                    CommandParameter="{Binding}"
+                    Command="{Binding #VistaSelectorEvidencias.((pan:PantallaIncidentesSeguridadViewModel)DataContext).QuitarEvidenciaCommand}"
+                    ToolTip.Tip="Quitar evidencia"
+                    AutomationProperties.Name="{Binding Etiqueta, StringFormat='Quitar evidencia {0}'}">
+              <material:MaterialIcon Kind="Close" Width="16" Height="16" />
+            </Button>
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

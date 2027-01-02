@@ -60,8 +60,8 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                     IncompatiblesTexto = RolCajeroId,
                 };
                 await pantalla.CrearCommand.ExecuteAsync(null);
-                Assert.StartsWith("Rol creado. Identificador: ", pantalla.Mensaje);
-                idTexto = pantalla.Mensaje!["Rol creado. Identificador: ".Length..];
+                Assert.Equal("Rol creado correctamente.", pantalla.Mensaje);
+                idTexto = Assert.Single(pantalla.RolesVisibles).RolId;
                 Assert.True(Guid.TryParseExact(idTexto, "D", out var rolId));
                 Assert.NotEqual(Guid.Empty, rolId);
                 var fila = Assert.Single(pantalla.RolesVisibles);

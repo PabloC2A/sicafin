@@ -2,11 +2,11 @@
 using FsCheck.Xunit;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Aportaciones;
-using SICAFIN.Dominio.Fondos;
-using SICAFIN.Dominio.Recaudacion;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Fondos;
 using SICAFIN.Dominio.PrevencionLavado;
 using SICAFIN.Dominio.Productos;
+using SICAFIN.Dominio.Recaudacion;
 using SICAFIN.Dominio.Regulacion;
 using SICAFIN.Dominio.Reportes;
 using SICAFIN.Dominio.RiesgoCrediticio;

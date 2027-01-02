@@ -1,0 +1,58 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:SICAFIN.Escritorio.Controles.Graficos"
+        x:Class="SICAFIN.Escritorio.Controles.Graficos.DialogoDatosGrafico"
+        x:DataType="local:DialogoDatosGrafico"
+        Title="Datos del gráfico" Width="820" Height="430" MinWidth="360" MinHeight="240"
+        WindowStartupLocation="CenterOwner" CanResize="True"
+        AutomationProperties.Name="Datos exactos del gráfico">
+  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+    <TextBlock x:Name="Titulo" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock Grid.Row="1" x:Name="Subtitulo" Classes="texto-secundario" TextWrapping="Wrap" />
+    <Grid Grid.Row="2" RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+      <Grid ColumnSpacing="10" Margin="12,4,12,8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="gVal" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="gVal2" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="gVal3" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="gCant" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="gUni" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Categoría" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="1" Text="Clave" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="2" Text="Valor" FontWeight="SemiBold" TextAlignment="Right" />
+        <TextBlock Grid.Column="3" Text="Valor 2" FontWeight="SemiBold" TextAlignment="Right" />
+        <TextBlock Grid.Column="4" Text="Valor 3" FontWeight="SemiBold" TextAlignment="Right" />
+        <TextBlock Grid.Column="5" Text="Cantidad" FontWeight="SemiBold" TextAlignment="Right" />
+        <TextBlock Grid.Column="6" Text="Unidad" FontWeight="SemiBold" />
+      </Grid>
+      <ListBox Grid.Row="1" ItemsSource="{Binding Filas}" AutomationProperties.Name="Tabla de datos del gráfico">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="local:FilaDatosGrafico">
+            <Grid ColumnSpacing="10" Margin="0,7">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="gVal" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="gVal2" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="gVal3" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="gCant" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="gUni" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="{Binding Etiqueta}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Categoria}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="2" Text="{Binding Valor}" FontFeatures="tnum" TextAlignment="Right" />
+              <TextBlock Grid.Column="3" Text="{Binding Secundario}" FontFeatures="tnum" TextAlignment="Right" />
+              <TextBlock Grid.Column="4" Text="{Binding Terciario}" FontFeatures="tnum" TextAlignment="Right" />
+              <TextBlock Grid.Column="5" Text="{Binding Cantidad}" FontFeatures="tnum" TextAlignment="Right" />
+              <TextBlock Grid.Column="6" Text="{Binding Unidad}" Classes="texto-secundario" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+    <Button Grid.Row="3" HorizontalAlignment="Right" Content="Cerrar" Click="AlCerrar" IsDefault="True" />
+  </Grid>
+</Window>

@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoAprobarRolPagos"
+             x:DataType="pan:FormularioAprobarRolPagos">
+  <dialogos:DialogoFormulario Titulo="Aprobar rol de pagos"
+                              Subtitulo="Revise el rol seleccionado y confirme su contabilización."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              ComandoAceptar="{Binding Pantalla.AprobarRolDePagosCommand}"
+                              TextoAceptar="Aprobar rol de pagos"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeOperarNomina}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="420" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Rol de pagos" Classes="etiqueta-campo" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ReferenciaRol}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Solicitud de doble firma (opcional)" Classes="etiqueta-campo" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ReferenciaSolicitud}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Tipo de transacción (opcional)" Classes="etiqueta-campo" />
+          <form:SelectorBuscable Elementos="{Binding Pantalla.TiposTransaccionDisponibles}"
+                                 ElementoSeleccionado="{Binding Pantalla.TipoTransaccionSeleccionado, Mode=TwoWay}"
+                                 MarcadorPosicion="Sin tipo de transacción asignado"
+                                 AutomationProperties.Name="Tipo de transacción" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaGlosaRol" Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
+          <TextBox Text="{Binding Pantalla.GlosaRol, Mode=TwoWay}"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaGlosaRol}" />
+        </StackPanel>
+
+        <Expander Header="Referencias avanzadas para aprobación">
+          <StackPanel Spacing="8">
+            <TextBox Text="{Binding Pantalla.RolPagosAprobarId, Mode=TwoWay}"
+                     AutomationProperties.Name="Identificador del rol de pagos"
+                     PlaceholderText="Identificador del rol de pagos" />
+            <TextBox Text="{Binding Pantalla.SolicitudAprobacionRolId, Mode=TwoWay}"
+                     AutomationProperties.Name="Identificador de solicitud de doble firma"
+                     PlaceholderText="Identificador de solicitud de doble firma (opcional)" />
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

@@ -17,9 +17,137 @@ public sealed class NormasYParametrosGrpc(
     ServicioMantenerManualDeCredito? manualCredito = null,
     ServicioFijarPoliticasDeRiesgoYCumplimiento? politicasRiesgo = null,
     ServicioRegistrarNormaYObligaciones? registroNormas = null,
-    ServicioAtenderAlertasDeCumplimiento? atencionAlertas = null)
+    ServicioAtenderAlertasDeCumplimiento? atencionAlertas = null,
+    ServicioConsultarReferenciasRegulacion? referencias = null,
+    ServicioConsultarTasasAlivioYRequisitos? consultaTasasAlivioYRequisitos = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
+    public override async Task<ConsultarTasasAlivioYRequisitosRespuesta> ConsultarTasasAlivioYRequisitos(
+        ConsultarTasasAlivioYRequisitosSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (consultaTasasAlivioYRequisitos is null)
+        {
+            return new ConsultarTasasAlivioYRequisitosRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = "E-REG-TASAS-SERVICIO",
+                    Mensaje = "Consulta de tasas, alivio y requisitos no disponible.",
+                    Tipo = TipoErrorContrato.Tecnico,
+                },
+            };
+        }
+
+        var servicioTasas = consultaTasasAlivioYRequisitos;
+        var respuesta = await servicioTasas.Consultar(
+            request.FechaReferencia,
+            request.SoloVigentes,
+            request.Limite,
+            context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarTasasAlivioYRequisitosRespuesta
+            {
+                Exito = false,
+                Error = CrearError(respuesta.Error),
+            };
+        }
+
+        var datos = respuesta.Datos!;
+        var salida = new ConsultarTasasAlivioYRequisitosRespuesta { Exito = true };
+        foreach (var tasa in datos.TasasMaximas)
+        {
+            salida.TasasMaximas.Add(new TasaMaximaConsultaDatos
+            {
+                TasaMaximaId = FormatearGuid(tasa.TasaMaximaId),
+                SegmentoId = FormatearGuid(tasa.SegmentoId),
+                CodigoSegmento = tasa.CodigoSegmento,
+                NombreSegmento = tasa.NombreSegmento,
+                NormaId = FormatearGuid(tasa.NormaId),
+                NumeroNorma = tasa.NumeroNorma,
+                TituloNorma = tasa.TituloNorma,
+                TasaEfectivaMaximaMillonesimas = tasa.TasaEfectivaMaximaMillonesimas,
+                VigenteDesde = FormatearFecha(tasa.VigenteDesde),
+                VigenteHasta = tasa.VigenteHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
+            });
+        }
+
+        foreach (var medida in datos.MedidasAlivio)
+        {
+            salida.MedidasAlivio.Add(new MedidaAlivioConsultaDatos
+            {
+                MedidaId = FormatearGuid(medida.MedidaId),
+                NormaId = FormatearGuid(medida.NormaId),
+                NumeroNorma = medida.NumeroNorma,
+                TituloNorma = medida.TituloNorma,
+                CodigoReporte = medida.CodigoReporte,
+                AplicableDesde = FormatearFecha(medida.AplicableDesde),
+                AplicableHasta = medida.AplicableHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
+                ReportarHasta = medida.ReportarHasta is { } reportar ? FormatearFecha(reportar) : string.Empty,
+                CantidadTerritorios = medida.CantidadTerritorios,
+                TerritoriosResumen = medida.TerritoriosResumen,
+            });
+        }
+
+        foreach (var requisito in datos.RequisitosCargo)
+        {
+            salida.RequisitosCargo.Add(new RequisitoCargoConsultaDatos
+            {
+                RequisitoId = FormatearGuid(requisito.RequisitoId),
+                GrupoId = FormatearGuid(requisito.GrupoId),
+                CodigoGrupo = requisito.CodigoGrupo,
+                Cargo = requisito.Cargo,
+                Requisito = requisito.Requisito,
+                ArticuloId = FormatearGuid(requisito.ArticuloId),
+                NumeroArticulo = requisito.NumeroArticulo,
+                NormaId = FormatearGuid(requisito.NormaId),
+                NumeroNorma = requisito.NumeroNorma,
+                TituloNorma = requisito.TituloNorma,
+                VigenteDesde = FormatearFecha(requisito.VigenteDesde),
+                VigenteHasta = requisito.VigenteHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
+            });
+        }
+
+        return salida;
+    }
+
+    public override async Task<ConsultarReferenciasRegulacionRespuesta> ConsultarReferenciasRegulacion(
+        ConsultarReferenciasRegulacionSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (referencias is null)
+        {
+            return new ConsultarReferenciasRegulacionRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = "E-REG-REFERENCIAS-SERVICIO",
+                    Mensaje = "El servicio de referencias regulatorias no está configurado.",
+                    Tipo = TipoErrorContrato.Tecnico,
+                },
+            };
+        }
+
+        var respuesta = await referencias.Consultar(request.Tipo, request.Limite, context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarReferenciasRegulacionRespuesta { Exito = false, Error = CrearError(respuesta.Error) };
+        }
+
+        var salida = new ConsultarReferenciasRegulacionRespuesta { Exito = true };
+        foreach (var dato in respuesta.Datos!)
+        {
+            salida.Opciones.Add(new ReferenciaRegulacionDatos { Id = dato.Id, Etiqueta = dato.Etiqueta });
+        }
+
+        return salida;
+    }
+
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
         DefinirProductoAhorroSolicitud request,
         ServerCallContext context)

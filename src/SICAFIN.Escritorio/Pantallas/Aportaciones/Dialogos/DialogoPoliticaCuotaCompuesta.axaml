@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoPoliticaCuotaCompuesta"
+             x:DataType="pan:FormularioPoliticaCuotaCompuesta">
+  <dialogos:DialogoFormulario Titulo="Definir nueva política de cuota compuesta"
+      TextoAceptar="Guardar" ComandoAceptar="{Binding Pantalla.DefinirPoliticaCuotaCommand}"
+      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+      MensajeError="{Binding Pantalla.MensajeErrorActual}"
+      Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+              <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+                <TextBlock Text="Definir nueva política de cuota compuesta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Código de política *" Texto="{Binding Pantalla.CodigoPolitica}" />
+                  <form:CampoTexto Etiqueta="Monto referencial (USD) *" Texto="{Binding Pantalla.MontoReferencialPoliticaTexto}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Periodicidad" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Pantalla.Periodicidades}" SelectedItem="{Binding Pantalla.PeriodicidadPolitica}"
+                              HorizontalAlignment="Stretch" AutomationProperties.Name="Periodicidad política" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBlock Text="Reglas de distribución" Classes="etiqueta-campo" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="8">
+                  <ComboBox ItemsSource="{Binding Pantalla.TiposDestinoRegla}" SelectedItem="{Binding Pantalla.TipoDestinoRegla}"
+                            HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de destino" />
+                  <ComboBox ItemsSource="{Binding Pantalla.ModosRegla}" SelectedItem="{Binding Pantalla.ModoRegla}"
+                            HorizontalAlignment="Stretch" AutomationProperties.Name="Modo de distribución" />
+                  <TextBox Text="{Binding Pantalla.ValorReglaTexto}" PlaceholderText="Valor USD o %" AutomationProperties.Name="Valor regla" />
+                  <ComboBox ItemsSource="{Binding Pantalla.DestinosReglaDisponibles}"
+                            SelectedItem="{Binding Pantalla.DestinoReglaSeleccionado, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            PlaceholderText="Destino (opcional)"
+                            AutomationProperties.Name="Destino de la regla" />
+                </diseno:GrillaCamposAdaptativa>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-secundario" Command="{Binding Pantalla.AgregarReglaCommand}"
+                          AutomationProperties.Name="Agregar regla">
+                    <prim:EtiquetaIcono Icono="Plus" Texto="Agregar regla" TamanoIcono="16" />
+                  </Button>
+                  <Button Classes="boton-secundario" Command="{Binding Pantalla.QuitarReglaCommand}"
+                          AutomationProperties.Name="Quitar regla">
+                    <prim:EtiquetaIcono Icono="Close" Texto="Quitar regla" TamanoIcono="16" />
+                  </Button>
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Pantalla.ReglasPolitica}" SelectedItem="{Binding Pantalla.ReglaSeleccionada, Mode=TwoWay}"
+                         IsVisible="{Binding Pantalla.ReglasPolitica.Count}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaReglaCuotaEntrada">
+                      <prim:TextoResumenLinea Text="{Binding Descripcion}" />
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

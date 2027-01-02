@@ -107,7 +107,7 @@ public sealed class PanelesOperativosPresentacionPruebas
                 {
                     foreach (var clase in territorial.Pantalla.TiposElemento)
                     {
-                        territorial.Pantalla.TipoElemento = clase;
+                        territorial.Pantalla.TipoElementoSeleccionado = clase;
                         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                         var activa = Assert.Single(vista.GetVisualDescendants().OfType<GrillaCamposAdaptativa>(),
                             grilla => grilla.IsEffectivelyVisible);
@@ -121,16 +121,19 @@ public sealed class PanelesOperativosPresentacionPruebas
                         vista, "Vigente desde (DD/MM/AAAA) *");
                 }
 
-                if (tipo is "orden" or "ros" or "manual")
+                if (tipo is "orden" or "ros")
                 {
-                    var nombreSelector = tipo switch
-                    {
-                        "orden" => "Política de retención documental",
-                        "ros" => "Sesión de comité (opcional)",
-                        _ => "Resolución aprobatoria",
-                    };
+                    var nombreSelector = tipo == "orden"
+                        ? "Política de retención documental"
+                        : "Sesión de comité (opcional)";
                     Assert.Single(vista.GetVisualDescendants().OfType<ComboBox>(),
                         selector => selector.IsEffectivelyVisible && AutomationProperties.GetName(selector) == nombreSelector);
+                }
+
+                if (tipo == "manual")
+                {
+                    Assert.Single(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Formularios.SelectorBuscable>(),
+                        selector => selector.IsEffectivelyVisible && AutomationProperties.GetName(selector) == "Resolución aprobatoria");
                 }
 
                 if (tipo is "ros" or "norma" or "manual")
@@ -160,10 +163,10 @@ public sealed class PanelesOperativosPresentacionPruebas
                     Assert.Equal(titulos.Length, riesgo.Pantalla.TiposElemento.Count);
                     for (var i = 0; i < titulos.Length; i++)
                     {
-                        riesgo.Pantalla.TipoElemento = riesgo.Pantalla.TiposElemento[i];
+                        riesgo.Pantalla.TipoElemento = riesgo.Pantalla.TiposElemento[i].Codigo;
                         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                         var seccion = Assert.Single(vista.GetVisualDescendants().OfType<TextBlock>(),
-                            bloque => bloque.IsEffectivelyVisible && titulos.Contains(bloque.Text));
+                            bloque => bloque.IsEffectivelyVisible && bloque.Classes.Contains("encabezado-tarjeta") && titulos.Contains(bloque.Text));
                         Assert.Equal(titulos[i], seccion.Text);
                         var activas = vista.GetVisualDescendants().OfType<GrillaCamposAdaptativa>()
                             .Where(grilla => grilla.IsEffectivelyVisible).ToArray();
@@ -186,6 +189,36 @@ public sealed class PanelesOperativosPresentacionPruebas
                     Assert.Equal("Adjuntar oficio digital", ToolTip.GetTip(adjuntar));
                 }
             }, ancho, 700);
+
+    [Theory]
+    [InlineData(620)]
+    [InlineData(1080)]
+    [InlineData(1560)]
+    public Task Arqueo_ConservaAlineacionDeEncabezadoYFilas(int ancho) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal =>
+            {
+                var modelo = PrepararPantalla(new PantallaTurnosCajaViewModel(canal));
+                modelo.IndicePestana = 1;
+                return (modelo, new PantallaTurnosCaja { DataContext = modelo });
+            },
+            vista =>
+            {
+                var tabla = Assert.Single(vista.GetVisualDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(), control => control.IsEffectivelyVisible);
+                var encabezado = Assert.IsType<Grid>(tabla.Encabezado);
+                var filas = tabla.GetVisualDescendants().OfType<Grid>()
+                    .Where(grilla => !ReferenceEquals(grilla, encabezado) && grilla.ColumnDefinitions.Count == 3
+                        && grilla.ColumnDefinitions[1].Width == encabezado.ColumnDefinitions[1].Width).ToArray();
+                Assert.NotEmpty(filas);
+                Assert.All(filas, fila =>
+                {
+                    Assert.Equal(encabezado.ColumnDefinitions.Select(c => c.Width), fila.ColumnDefinitions.Select(c => c.Width));
+                    Assert.Equal(encabezado.ColumnSpacing, fila.ColumnSpacing);
+                    Assert.Equal(encabezado.Bounds.Width, fila.Bounds.Width, precision: 0);
+                });
+            },
+            ancho: ancho);
 
     private static TPantalla PrepararPantalla<TPantalla>(TPantalla pantalla)
         where TPantalla : PantallaEscrituraViewModel, IPantalla

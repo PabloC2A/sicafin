@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos;
@@ -6,8 +6,10 @@ using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Dominio.ControlAcceso;
+#if !SOLO_BACKEND
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
+#endif
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
@@ -38,6 +40,7 @@ public sealed class JornadaUnipersonalValidacionIntegralPruebas : BaseDePrueba
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
     }
 
+#if !SOLO_BACKEND
     [Fact]
     public async Task NavegacionEscritorioOperadorIntegralOcultaModulosDeshabilitadosYExponeNucleoYHistorial()
     {
@@ -92,6 +95,8 @@ public sealed class JornadaUnipersonalValidacionIntegralPruebas : BaseDePrueba
         Assert.False(descriptorNomina.PuedeAcceder(sesionCliente, new PantallaPrueba(["d8.liquidar_rol_de_pagos"])));
         Assert.False(descriptorAuditoriaInterna.PuedeAcceder(sesionCliente, new PantallaPrueba(["d14.planificar_y_ejecutar_auditoria"])));
     }
+
+#endif
 
     [Fact]
     public async Task RespaldoCifradoYVerificacionArranqueEnBaseV13SonIntegros()
@@ -176,12 +181,15 @@ public sealed class JornadaUnipersonalValidacionIntegralPruebas : BaseDePrueba
             cancellationToken: ct));
     }
 
+#if !SOLO_BACKEND
     private sealed class PantallaPrueba(IReadOnlyList<string> permisos) : IPantalla
     {
         public string Modulo => "Prueba";
         public string Titulo => "Prueba";
         public IReadOnlyList<string> Permisos => permisos;
     }
+
+#endif
 
     private sealed class RelojPrueba(DateTimeOffset instante) : TimeProvider
     {

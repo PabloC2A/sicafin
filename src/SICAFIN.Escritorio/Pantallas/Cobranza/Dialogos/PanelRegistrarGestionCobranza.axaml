@@ -27,15 +27,24 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaEtapaCobranza" Text="Etapa de cobranza" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.EtapasCobranza}" SelectedItem="{Binding Pantalla.EtapaCobranza}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Etapa de cobranza"/>
+            <ComboBox ItemsSource="{Binding Pantalla.EtapasCobranza}" SelectedValue="{Binding Pantalla.EtapaCobranza, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionCobranza}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionCobranza}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Etapa de cobranza" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaMedioCobranza" Text="Medio utilizado" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.MediosCobranza}" SelectedItem="{Binding Pantalla.MedioCobranza}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Medio utilizado"/>
+            <ComboBox ItemsSource="{Binding Pantalla.MediosCobranza}" SelectedValue="{Binding Pantalla.MedioCobranza, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionCobranza}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionCobranza}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Medio utilizado" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaResultadoCobranza" Text="Resultado" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ResultadosCobranza}" SelectedItem="{Binding Pantalla.ResultadoCobranza}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Resultado"/>
+            <ComboBox ItemsSource="{Binding Pantalla.ResultadosCobranza}" SelectedValue="{Binding Pantalla.ResultadoCobranza, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionCobranza}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionCobranza}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Resultado" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <TextBlock Text="Compromiso y respaldo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

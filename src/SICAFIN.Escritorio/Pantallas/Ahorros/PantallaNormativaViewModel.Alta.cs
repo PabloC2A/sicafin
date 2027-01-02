@@ -49,14 +49,15 @@ public sealed partial class PantallaNormativaViewModel
     }
 
     [RelayCommand]
-    private Task GuardarProductoAsync(CancellationToken ct)
+    private async Task GuardarProductoAsync(CancellationToken ct)
     {
         if (!PuedeEditar || !MostrarEditorProducto || PrepararAlta() is not { } solicitud)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        return EjecutarEscrituraAsync(
+        var guardado = false;
+        await EjecutarEscrituraAsync(
             "DefinirProductoAhorro",
             async (id, token) =>
             {
@@ -69,13 +70,17 @@ public sealed partial class PantallaNormativaViewModel
                 ? null : new Error { Mensaje = "El servicio no devolvió el producto registrado." }),
             respuesta =>
             {
+                guardado = true;
                 LimpiarEditorProducto();
-                Productos = [];
                 var producto = respuesta.Producto;
                 PublicarAviso(TipoNotificacion.Exito,
-                    $"Producto registrado. Identificador: {producto.ProductoId}. Consulte los productos para actualizar el listado.");
+                    $"Producto registrado. Identificador: {producto.ProductoId}.");
             },
             ct);
+        if (guardado && !ct.IsCancellationRequested && PuedeEditar)
+        {
+            await ConsultarSilenciosoAsync(ct);
+        }
     }
 
     private DefinirProductoAhorroSolicitud? PrepararAlta()

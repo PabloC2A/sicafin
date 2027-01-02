@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -6,4 +7,10 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaGarantiasYGarantes : UserControl
 {
     public PantallaGarantiasYGarantes() => InitializeComponent();
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        (DataContext as PantallaGarantiasYGarantesViewModel)?.AlDesmontarVista();
+        base.OnDetachedFromVisualTree(e);
+    }
 }

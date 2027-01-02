@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelAdoptarResolucion"
+             x:DataType="pan:FormularioAdoptarResolucion">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Adoptar resolución"
+                              Subtitulo="Registre lo resuelto en una sesión y adjunte su acta firmada. Esta pantalla no ejecuta cargos ni condonaciones."
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}"
+                              MostrarBotonAceptar="False"
+                              ComandoAceptar="{Binding Pantalla.AdoptarCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Datos de la resolución" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaSesionRegistrada" Text="Sesión registrada" Classes="etiqueta-campo" />
+              <ComboBox x:Name="SelectorSesionesRegistradas" ItemsSource="{Binding Pantalla.SesionesDisponibles}"
+                        SelectedItem="{Binding Pantalla.SesionSeleccionada, Mode=TwoWay}"
+                        PlaceholderText="Seleccione una sesión registrada…" HorizontalAlignment="Stretch"
+                        AutomationProperties.LabeledBy="{Binding #EtiquetaSesionRegistrada}"
+                        DisplayMemberBinding="{Binding Descripcion, x:DataType=pan:OpcionSesionConsultada}" />
+            </StackPanel>
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Número de resolución *" Classes="etiqueta-campo" />
+                <TextBox x:Name="NumeroResolucion" Text="{Binding Pantalla.Numero, Mode=TwoWay}" MaxLength="200"
+                         AutomationProperties.Name="Número de resolución" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Materia *" Classes="etiqueta-campo" />
+                <ComboBox x:Name="MateriaResolucion" ItemsSource="{Binding Pantalla.Materias}" SelectedItem="{Binding Pantalla.Materia, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Materia de la resolución"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionMateriaResolucion}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Texto de la resolución *" Classes="etiqueta-campo" />
+              <TextBox x:Name="TextoResolucion" Text="{Binding Pantalla.Texto, Mode=TwoWay}" MaxLength="2000"
+                       MinHeight="84" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Texto de la resolución" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Resultado de la votación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="160" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Votos a favor *" Classes="etiqueta-campo" />
+                <TextBox x:Name="VotosFavorResolucion" Text="{Binding Pantalla.VotosFavor, Mode=TwoWay}" MaxLength="10"
+                         AutomationProperties.Name="Votos a favor" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Votos en contra *" Classes="etiqueta-campo" />
+                <TextBox x:Name="VotosContraResolucion" Text="{Binding Pantalla.VotosContra, Mode=TwoWay}" MaxLength="10"
+                         AutomationProperties.Name="Votos en contra" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Abstenciones *" Classes="etiqueta-campo" />
+                <TextBox x:Name="AbstencionesResolucion" Text="{Binding Pantalla.Abstenciones, Mode=TwoWay}" MaxLength="10"
+                         AutomationProperties.Name="Abstenciones" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <WrapPanel>
+              <CheckBox Content="Votación secreta" AutomationProperties.Name="Votación secreta"
+                        IsChecked="{Binding Pantalla.VotoSecreto, Mode=TwoWay}" Margin="0,0,16,0" />
+              <CheckBox Content="La presidencia emitió un voto dirimente"
+                        AutomationProperties.Name="La presidencia emitió un voto dirimente"
+                        IsChecked="{Binding Pantalla.VotoDirimente, Mode=TwoWay}" />
+            </WrapPanel>
+            <TextBlock Text="Ingrese el resultado tal como consta en el acta. El servidor valida el quórum y la votación."
+                       Classes="ayuda-campo" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Acta firmada" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <TextBlock Text="Adjunte el documento firmado completo (máximo 20 MiB). SICAFIN comprueba la huella del archivo, no la firma."
+                       Classes="texto-secundario" TextWrapping="Wrap" />
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
+              <Button Classes="boton-secundario" Content="Elegir acta" Command="{Binding Pantalla.ElegirActaCommand}"
+                      AutomationProperties.Name="Elegir acta" Margin="0,0,8,4" />
+              <Button Classes="boton-secundario" Content="Quitar acta" Command="{Binding Pantalla.QuitarActaCommand}"
+                      AutomationProperties.Name="Quitar acta" Margin="0,0,0,4"
+                      IsVisible="{Binding Pantalla.NombreActa, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </WrapPanel>
+            <SelectableTextBlock Text="{Binding Pantalla.NombreActa}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                 IsVisible="{Binding Pantalla.NombreActa, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Clasificación del acta *" Classes="etiqueta-campo" />
+                <ComboBox x:Name="ClasificacionResolucion" ItemsSource="{Binding Pantalla.Clasificaciones}" SelectedItem="{Binding Pantalla.Clasificacion, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Clasificación del acta"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionClasificacionActa}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Política de retención *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <ComboBox x:Name="PoliticaResolucion" ItemsSource="{Binding Pantalla.PoliticasDisponibles}" SelectedItem="{Binding Pantalla.PoliticaSeleccionada, Mode=TwoWay}"
+                          PlaceholderText="Política de retención" AutomationProperties.Name="Política de retención" HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="pres:OpcionPoliticaRetencion">
+                      <TextBlock Text="{Binding Etiqueta}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Expander Header="Política personalizada no listada">
+                  <form:CampoTexto Etiqueta="Política personalizada no listada" Texto="{Binding Pantalla.PoliticaId}" LongitudMaxima="36" />
+                </Expander>
+                <TextBlock Text="Seleccione la política indicada por Administración." Classes="ayuda-campo" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Conservar hasta (opcional)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding Pantalla.ConservarHasta, Mode=TwoWay}" AutomationProperties.Name="Conservar acta hasta" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <CheckBox x:Name="ConfirmacionActa" IsChecked="{Binding Pantalla.ConfirmaActaFirmada, Mode=TwoWay}"
+                      AutomationProperties.Name="Confirmo que el acta está firmada y corresponde a esta sesión"
+                      IsEnabled="{Binding Pantalla.NombreActa, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="Confirmo que el acta está firmada y corresponde a esta sesión." TextWrapping="Wrap" />
+            </CheckBox>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button x:Name="GuardarResolucion" Classes="boton-primario"
+              Content="Registrar resolución" Command="{Binding Pantalla.AdoptarCommand}"
+              IsEnabled="{Binding Pantalla.PuedeEditar}"
+              AutomationProperties.Name="Registrar resolución" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

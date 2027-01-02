@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:socios="using:SICAFIN.Escritorio.Controles"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAdmisionSocio"
+             x:DataType="pan:PantallaAdmisionSocioViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Admisión de socio" RutaNavegacion="Institución › Socios › Admisión de socio"
+                                  Subtitulo="Registre la solicitud y el respaldo de vínculo común." />
+      <ui:FAProgressRing AutomationProperties.Name="Procesando admisión" AutomationProperties.LiveSetting="Polite"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                           Width="28" Height="28" HorizontalAlignment="Left" />
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Registrar admisión de socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Persona por admitir *" Classes="etiqueta-campo" />
+                <socios:BuscadorSocioPredictivo Modelo="{Binding Buscador}" />
+                <TextBlock Text="{Binding ResumenPersonaAdmision}" Classes="texto-secundario" TextWrapping="Wrap"
+                           IsVisible="{Binding ResumenPersonaAdmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock x:Name="EtiquetaFechaAdmision" Text="Fecha de solicitud (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding AdmisionFechaSolicitud, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.Name="Fecha de solicitud de admisión"
+                                 AutomationProperties.LabeledBy="{Binding #EtiquetaFechaAdmision}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Vínculo común institucional" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding VinculosComunesDisponibles}" SelectedItem="{Binding AdmisionVinculoSeleccionado}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionVinculoComunCatalogo}"
+                          AutomationProperties.Name="Vínculo común institucional" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Política de retención documental" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding PoliticasRetencion}" SelectedItem="{Binding AdmisionPoliticaRetencionSeleccionada}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}"
+                          AutomationProperties.Name="Política de retención documental" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Resolución de aprobación (opcional)" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding AdmisionResolucionSeleccionada}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                          AutomationProperties.Name="Resolución de aprobación (opcional)" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Dignatario certificador (opcional)" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding UsuariosDisponibles}" SelectedItem="{Binding AdmisionDignatarioSeleccionado}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                          AutomationProperties.Name="Dignatario certificador (opcional)" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Descripción de la evidencia del vínculo común" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <TextBox Text="{Binding AdmisionDescripcionEvidencia}" MaxLength="300"
+                         AutomationProperties.Name="Descripción de la evidencia del vínculo común" />
+              </StackPanel>
+              <CheckBox Content="Socio fundador" IsChecked="{Binding AdmisionEsFundador}" VerticalAlignment="Bottom" />
+            </diseno:GrillaCamposAdaptativa>
+            <TextBlock Text="Adjuntos de admisión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+            <diseno:GrillaCamposAdaptativa x:Name="AdjuntosAdmision" AnchoColapso="640" ColumnasMaximas="2"
+                                         ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="Solicitud firmada *" Classes="etiqueta-campo" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="boton-accion-fila" VerticalAlignment="Center"
+                          AutomationProperties.Name="Adjuntar solicitud firmada *" ToolTip.Tip="Adjuntar solicitud firmada *"
+                          Command="{Binding ElegirSolicitudAdmisionCommand}">
+                    <material:MaterialIcon Kind="Paperclip" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                  </Button>
+                </Grid>
+                <TextBlock Text="{Binding NombreArchivoSolicitudAdmision}" TextWrapping="Wrap" Classes="texto-secundario"
+                           IsVisible="{Binding NombreArchivoSolicitudAdmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="Evidencia *" Classes="etiqueta-campo" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="boton-accion-fila" VerticalAlignment="Center"
+                          AutomationProperties.Name="Adjuntar evidencia *" ToolTip.Tip="Adjuntar evidencia *"
+                          Command="{Binding ElegirEvidenciaAdmisionCommand}">
+                    <material:MaterialIcon Kind="Paperclip" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                  </Button>
+                </Grid>
+                <TextBlock Text="{Binding NombreArchivoEvidenciaAdmision}" TextWrapping="Wrap" Classes="texto-secundario"
+                           IsVisible="{Binding NombreArchivoEvidenciaAdmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Admitir socio"
+                    Command="{Binding AdmitirSocioCommand}" />
+          </StackPanel>
+        </Border>
+        <Border x:Name="ResultadoAdmision" Classes="tarjeta"
+                IsVisible="{Binding ResumenSocioAdmitido, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+              <material:MaterialIcon Grid.Column="0" Kind="CheckCircleOutline" Width="20" Height="20"
+                                     Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="Resultado de la admisión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            </Grid>
+            <SelectableTextBlock Text="{Binding ResumenSocioAdmitido}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

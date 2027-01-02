@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,7 +18,10 @@ public sealed record FilaMovimientoBancoEntrada(
     long ValorCentavos,
     string ValorTexto,
     string Referencia,
-    string TransaccionId);
+    string TransaccionId)
+{
+    public string TipoMostrar => PantallaConciliacionBancariaViewModel.NombreTipo(Tipo);
+}
 
 /// <summary>Partida conciliatoria entre extracto bancario y libro mayor.</summary>
 public sealed record FilaPartidaConciliatoriaTabla(
@@ -26,13 +30,62 @@ public sealed record FilaPartidaConciliatoriaTabla(
     string Valor,
     string Referencia,
     string Categoria,
-    string Descripcion);
+    string Descripcion)
+{
+    public string TipoMostrar => PantallaConciliacionBancariaViewModel.NombreTipo(Tipo);
+}
 
 /// <summary>Registro de movimientos bancarios y conciliación bancaria mensual.</summary>
-public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaConciliacionBancariaViewModel
+    : PantallaEscrituraViewModel, IPantalla
 {
     private readonly List<FilaPartidaConciliatoriaTabla> _partidas = [];
+
+    public PantallaConciliacionBancariaViewModel(CanalServicio canal) : base(canal)
+    {
+        ListadoConciliaciones = new(canal, ListadoTesoreria.Conciliaciones, NotificarErrorSesion);
+        ListadoCuentas = new(canal, ListadoTesoreria.Cuentas, NotificarErrorSesion);
+        ListadoConciliaciones.FiltrosCambiados += DesvincularConsulta;
+    }
+
+    public ListadoTesoreriaViewModel ListadoConciliaciones { get; }
+    public ListadoTesoreriaViewModel ListadoCuentas { get; }
+
+    [ObservableProperty] public partial FilaTesoreriaLista? CuentaMovimientosSeleccionada { get; set; }
+    [ObservableProperty] public partial FilaTesoreriaLista? CuentaConciliacionSeleccionada { get; set; }
+    [ObservableProperty] public partial FilaTesoreriaLista? CuentaFiltro { get; set; }
+
+    partial void OnCuentaMovimientosSeleccionadaChanged(FilaTesoreriaLista? value) =>
+        CuentaInstMovimientosId = value?.Id ?? string.Empty;
+    partial void OnCuentaConciliacionSeleccionadaChanged(FilaTesoreriaLista? value) =>
+        CuentaInstConciliacionId = value?.Id ?? string.Empty;
+    partial void OnCuentaFiltroChanged(FilaTesoreriaLista? value) => ListadoConciliaciones.FiltrarPorCuenta(value?.Id);
+
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        bool permitido = sesion.TieneCapacidad(CatalogoPermisos.ConciliarCuentaBancaria);
+        ListadoConciliaciones.Autorizar(permitido);
+        ListadoCuentas.Autorizar(permitido);
+    }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) => RecargarListadosAsync(ct);
+
+    [RelayCommand]
+    private Task RecargarListadosAsync(CancellationToken cancellationToken) => Task.WhenAll(
+        ListadoCuentas.CargarAsync(cancellationToken: cancellationToken),
+        ListadoConciliaciones.CargarAsync(cancellationToken: cancellationToken));
+
+    [RelayCommand]
+    private async Task ConsultarFilaAsync(FilaTesoreriaLista? fila, CancellationToken cancellationToken)
+    {
+        if (fila is not null && !Ocupado)
+        {
+            ConciliacionConsultaId = fila.Id;
+            await ConsultarConciliacionBancariaAsync(cancellationToken);
+        }
+    }
+
+    private void DesvincularConsulta() => ConciliacionConsultaId = string.Empty;
 
     /// <inheritdoc />
     public string Titulo => "Movimientos y conciliación bancaria";
@@ -49,7 +102,11 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     public ObservableCollection<FilaMovimientoBancoEntrada> MovimientosEntrada { get; } = [];
     public PaginadorLista<FilaPartidaConciliatoriaTabla> PaginadorPartidas { get; } = new(8);
 
-    [ObservableProperty] public partial int IndicePestana { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarResultadoConciliacion))]
+    public partial int IndicePestana { get; set; }
+
+    public bool MostrarResultadoConciliacion => IndicePestana > 0;
     [ObservableProperty] public partial FilaMovimientoBancoEntrada? MovimientoSeleccionado { get; set; }
 
     // --- Tab 0: Movimientos bancarios ---
@@ -57,7 +114,28 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     [NotifyPropertyChangedFor(nameof(ResumenCuentaInstMovimientos))]
     public partial string CuentaInstMovimientosId { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string TipoMovimiento { get; set; } = "DEPOSITO";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TipoMovimientoMostrar))]
+    public partial string TipoMovimiento { get; set; } = "DEPOSITO";
+
+    public IReadOnlyList<string> TiposMovimientoMostrar => TiposMovimiento.Select(NombreTipo).ToArray();
+
+    public string TipoMovimientoMostrar
+    {
+        get => NombreTipo(TipoMovimiento);
+        set => TipoMovimiento = TiposMovimiento.FirstOrDefault(t => NombreTipo(t) == value) ?? TipoMovimiento;
+    }
+
+    internal static string NombreTipo(string tipo) => tipo switch
+    {
+        "TRANSFERENCIA_ENTRANTE" => "Transferencia entrante",
+        "TRANSFERENCIA_SALIENTE" => "Transferencia saliente",
+        "DEPOSITO" => "Depósito",
+        "RETIRO" => "Retiro",
+        "NOTA_DEBITO" => "Nota de débito",
+        "NOTA_CREDITO" => "Nota de crédito",
+        _ => tipo.Replace('_', ' '),
+    };
     [ObservableProperty] public partial string FechaMovimiento { get; set; } = string.Empty;
     [ObservableProperty] public partial string ValorMovimientoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReferenciaMovimiento { get; set; } = string.Empty;
@@ -77,18 +155,22 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     [ObservableProperty] public partial string SaldoEstadoCuentaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConciliacionConsultaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenConciliacion { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string EstadoConciliacionMostrar { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string SaldoEstadoMostrar { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string SaldoLibrosMostrar { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string DiferenciaMostrar { get; private set; } = string.Empty;
 
     public string ResumenCuentaInstMovimientos => string.IsNullOrWhiteSpace(CuentaInstMovimientosId)
         ? "Sin cuenta bancaria institucional vinculada. Usa Precargar desde sesión o consulta/registra una cuenta en Entidades y cuentas."
-        : $"Cuenta bancaria institucional vinculada ({CuentaInstMovimientosId.Trim()}).";
+        : "Cuenta bancaria institucional vinculada a la sesión.";
 
     public string ResumenTransaccionMovimiento => string.IsNullOrWhiteSpace(TransaccionMovimientoId)
         ? "Sin transacción de caja/tesorería vinculada (opcional)."
-        : $"Transacción vinculada ({TransaccionMovimientoId.Trim()}).";
+        : "Transacción vinculada.";
 
     public string ResumenCuentaInstConciliacion => string.IsNullOrWhiteSpace(CuentaInstConciliacionId)
         ? "Sin cuenta institucional vinculada. Usa Precargar desde sesión o selecciona una cuenta en Entidades y cuentas."
-        : $"Cuenta institucional vinculada ({CuentaInstConciliacionId.Trim()}).";
+        : "Cuenta institucional vinculada a la sesión.";
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -182,7 +264,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
                 var l = r.Lote!;
                 Canal.Operativo.UltimaCuentaInstitucionalId = l.CuentaInstId;
                 CuentaInstConciliacionId = l.CuentaInstId;
-                ResumenMovimientos = $"Cuenta {l.CuentaInstId} · Movimientos registrados: {l.Movimientos.Count}";
+                ResumenMovimientos = $"Movimientos registrados: {l.Movimientos.Count}";
                 PublicarAviso(TipoNotificacion.Exito, $"Se registraron {l.Movimientos.Count} movimientos bancarios.");
             },
             ct);
@@ -225,7 +307,11 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
                 return await llamada.ResponseAsync.ConfigureAwait(false);
             },
             static r => r.Exito && r.Conciliacion is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo ejecutar la conciliación bancaria." },
-            r => CargarConciliacion(r.Conciliacion!, "Conciliación bancaria ejecutada."),
+            r =>
+            {
+                CargarConciliacion(r.Conciliacion!, "Conciliación bancaria ejecutada.");
+                _ = ListadoConciliaciones.CargarAsync();
+            },
             ct);
     }
 
@@ -237,7 +323,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
             : ConciliacionConsultaId;
         if (!FormatosOperativos.TryParseUuid(concTexto, out var conciliacionId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de conciliación bancaria.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione una conciliación del listado.");
             return;
         }
 
@@ -261,11 +347,42 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
             ct);
     }
 
+    private bool _cargandoConciliacion;
+
+    public bool MostrarReintentoConsulta => !Ocupado && !PuedeMostrarEstadoVacioConsulta;
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(PuedeMostrarEstadoVacioConsulta) or nameof(Ocupado))
+        {
+            OnPropertyChanged(nameof(MostrarReintentoConsulta));
+        }
+    }
+
+    partial void OnConciliacionConsultaIdChanged(string value)
+    {
+        if (_cargandoConciliacion)
+        {
+            return;
+        }
+
+        CancelarConsultaActiva(ConsultarConciliacionBancariaCommand);
+        LimpiarConciliacion();
+    }
     private void CargarConciliacion(ConciliacionBancariaContrato c, string aviso)
     {
         Canal.Operativo.UltimaConciliacionId = c.ConciliacionId;
         Canal.Operativo.UltimaCuentaInstitucionalId = c.CuentaInstId;
-        ConciliacionConsultaId = c.ConciliacionId;
+        _cargandoConciliacion = true;
+        try
+        {
+            ConciliacionConsultaId = c.ConciliacionId;
+        }
+        finally
+        {
+            _cargandoConciliacion = false;
+        }
         _partidas.Clear();
         foreach (var p in c.Partidas)
         {
@@ -279,8 +396,12 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
         }
 
         PaginadorPartidas.RefrescarFuente(_partidas);
+        SaldoEstadoMostrar = FormatosOperativos.FormatearDolares(c.SaldoEstadoCuenta?.Centavos ?? 0);
+        SaldoLibrosMostrar = FormatosOperativos.FormatearDolares(c.SaldoLibros?.Centavos ?? 0);
+        DiferenciaMostrar = FormatosOperativos.FormatearDolares(c.Diferencia?.Centavos ?? 0);
+        EstadoConciliacionMostrar = $"Período {c.Periodo} · Cuadrada: {(c.EstaCuadrada ? "Sí" : "No")}";
         ResumenConciliacion =
-            $"Conciliación {c.ConciliacionId} · Período {c.Periodo} · Cuadrada: {(c.EstaCuadrada ? "Sí" : "No")}\n" +
+            $"Período {c.Periodo} · Cuadrada: {(c.EstaCuadrada ? "Sí" : "No")}\n" +
             $"Saldo estado cuenta: {FormatosOperativos.FormatearDolares(c.SaldoEstadoCuenta?.Centavos ?? 0)} · " +
             $"Saldo libros: {FormatosOperativos.FormatearDolares(c.SaldoLibros?.Centavos ?? 0)} · " +
             $"Diferencia: {FormatosOperativos.FormatearDolares(c.Diferencia?.Centavos ?? 0)}";
@@ -291,17 +412,32 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     {
         _partidas.Clear();
         ResumenConciliacion = string.Empty;
+        EstadoConciliacionMostrar = string.Empty;
+        SaldoEstadoMostrar = SaldoLibrosMostrar = DiferenciaMostrar = string.Empty;
         PaginadorPartidas.RefrescarFuente(_partidas);
+    }
+
+    internal void AlDesmontarVista()
+    {
+        ListadoCuentas.Cancelar();
+        ListadoConciliaciones.Cancelar();
+        CancelarConsultaActiva(ConsultarConciliacionBancariaCommand);
     }
 
     protected override void AlCambiarUsuario()
     {
+        CuentaMovimientosSeleccionada = CuentaConciliacionSeleccionada = CuentaFiltro = null;
+        ListadoCuentas.Limpiar();
+        ListadoConciliaciones.Limpiar();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarConciliacionBancariaCommand);
     }
 
     protected override void AlLiberar()
     {
+        ListadoConciliaciones.FiltrosCambiados -= DesvincularConsulta;
+        ListadoConciliaciones.Dispose();
+        ListadoCuentas.Dispose();
         CancelarConsultaActiva(ConsultarConciliacionBancariaCommand);
         base.AlLiberar();
     }

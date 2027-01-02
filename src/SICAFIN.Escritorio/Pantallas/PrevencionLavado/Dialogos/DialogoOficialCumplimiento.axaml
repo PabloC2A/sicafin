@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoOficialCumplimiento"
+             x:DataType="pan:FormularioOficialCumplimiento">
+  <dialogos:DialogoFormulario Titulo="Registrar oficial de cumplimiento"
+                              Subtitulo="Designe al oficial de cumplimiento con su resolución, calificación SEPS y código UAFE."
+                              TextoAceptar="Registrar oficial"
+                              ComandoAceptar="{Binding Pantalla.RegistrarOficialCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Contraparte (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenContraparte}" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Persona designada (opcional)" Classes="etiqueta-campo" />
+            <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorOficial}"
+                                               AutomationProperties.Name="Buscar persona para oficial de cumplimiento" />
+            <Border Classes="resumen-operacion">
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersona}" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaModalidadOficial" Text="Modalidad *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Modalidades}"
+                      SelectedValue="{Binding Pantalla.Modalidad, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionPrevencion}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaModalidadOficial}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaCalidadOficial" Text="Calidad *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Calidades}"
+                      SelectedValue="{Binding Pantalla.Calidad, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionPrevencion}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaCalidadOficial}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaResolucionOficial" Text="Resolución designación *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
+                      SelectedItem="{Binding Pantalla.ResolucionDesignacionSeleccionada}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaResolucionOficial}" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Número calificación SEPS" Texto="{Binding Pantalla.NumeroCalificacionSeps}" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaFechaCalificacionOficial" Text="Fecha calificación (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaCalificacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCalificacionOficial}" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Código UAFE" Texto="{Binding Pantalla.CodigoUafe}" />
+          <form:CampoTexto Etiqueta="Horas capacitación PLA *" Texto="{Binding Pantalla.HorasPlaTexto}" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaImpedimentosOficial" Text="Verificación impedimentos (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaImpedimentos, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaImpedimentosOficial}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaSeparacionOficial" Text="Separación anterior (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaSeparacionAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaSeparacionOficial}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <CheckBox Content="Separar al oficial de cumplimiento anterior"
+                  IsChecked="{Binding Pantalla.SepararAnterior}"
+                  AutomationProperties.Name="Separar al oficial de cumplimiento anterior" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

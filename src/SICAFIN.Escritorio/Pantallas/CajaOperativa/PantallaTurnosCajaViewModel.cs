@@ -62,6 +62,9 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     [ObservableProperty] public partial OpcionPoliticaRetencion? PoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
     [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
     [ObservableProperty] public partial string NombreActa { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string SaldoSistemaArqueo { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string FisicoArqueo { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string DiferenciaArqueo { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenArqueo { get; private set; } = string.Empty;
 
     /// <summary>Resumen legible del turno que se cerrará o arqueará automáticamente.</summary>
@@ -88,6 +91,14 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     internal void ConectarSelectorActa(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar) =>
         _seleccionarActa = seleccionar;
 
+    internal void DesconectarSelectorActa(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar)
+    {
+        if (ReferenceEquals(_seleccionarActa, seleccionar))
+        {
+            _seleccionarActa = null;
+        }
+    }
+
     partial void OnCajaSeleccionadaChanged(OpcionCajaVentanilla? value)
     {
         if (value is not null)
@@ -109,7 +120,9 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        PrecargarTurnoSesion();
         await CargarCajasAsync(ct);
+        PrecargarTurnoSesion();
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
         TestigosDisponibles.Clear();
         TestigosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin testigo"));
@@ -256,6 +269,9 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
             {
                 Canal.Operativo.TurnoActivoId = r.TurnoId;
                 TurnoCierreId = r.TurnoId;
+                SaldoSistemaArqueo = FormatosOperativos.FormatearDolares(r.TotalSistema?.Centavos ?? 0);
+                FisicoArqueo = FormatosOperativos.FormatearDolares(r.TotalFisico?.Centavos ?? 0);
+                DiferenciaArqueo = FormatosOperativos.FormatearDolares(r.Diferencia?.Centavos ?? 0);
                 ResumenArqueo = $"Sistema {FormatosOperativos.FormatearDolares(r.TotalSistema?.Centavos ?? 0)} · "
                     + $"Físico {FormatosOperativos.FormatearDolares(r.TotalFisico?.Centavos ?? 0)} · "
                     + $"Diferencia {FormatosOperativos.FormatearDolares(r.Diferencia?.Centavos ?? 0)} ({r.Resultado})"
@@ -263,7 +279,7 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
                     + (r.RequiereJustificacion ? " · Requiere justificación" : string.Empty);
                 PublicarAviso(TipoNotificacion.Informacion, $"Previsualización de arqueo: {r.Resultado}.");
             },
-            () => ResumenArqueo = string.Empty,
+            LimpiarPrevisualizacion,
             static () => false,
             "No se pudo calcular el arqueo del turno.",
             ct);
@@ -380,6 +396,9 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
         base.AlLiberar();
     }
 
+    private void LimpiarPrevisualizacion() =>
+        SaldoSistemaArqueo = FisicoArqueo = DiferenciaArqueo = ResumenArqueo = string.Empty;
+
     protected override void LimpiarFormulario()
     {
         CajasDisponibles.Clear();
@@ -388,6 +407,7 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
         TestigosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin testigo"));
         TestigoSeleccionado = TestigosDisponibles[0];
         PoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
+        LimpiarPrevisualizacion();
         CajaId = TurnoCierreId = TestigoId = Justificacion = NombreActa = ResumenTurno = ResumenArqueo = string.Empty;
         PoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
         SaldoInicialTexto = "0.00";

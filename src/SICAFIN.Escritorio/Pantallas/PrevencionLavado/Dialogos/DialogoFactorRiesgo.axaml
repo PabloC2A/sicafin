@@ -13,7 +13,7 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="180" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="180" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Dimensión *" Classes="etiqueta-campo" />
             <ComboBox x:Name="DimensionFactor"

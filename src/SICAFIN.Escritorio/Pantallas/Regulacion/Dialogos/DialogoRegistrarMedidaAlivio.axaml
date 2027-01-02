@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoRegistrarMedidaAlivio"
+             x:DataType="pan:FormularioRegistrarMedidaAlivio">
+  <dialogos:DialogoFormulario Titulo="Registrar medida de alivio financiero"
+                              Subtitulo="Registre una medida de alivio vinculada a su norma aplicable y fechas de reporte."
+                              TextoAceptar="Registrar medida"
+                              ComandoAceptar="{Binding Pantalla.RegistrarMedidaAlivioCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Norma aplicable *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.NormasDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.AlivioNormaSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Buscar norma aplicable…"
+                                   AutomationProperties.Name="Norma de medida de alivio" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Código reporte *" Texto="{Binding Pantalla.AlivioCodigoReporte}" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Aplicable desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.AlivioDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Aplicable desde" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Aplicable hasta (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.AlivioHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Aplicable hasta" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Reportar hasta (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.AlivioReportarHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Reportar hasta" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Territorios afectados (opcional)" Texto="{Binding Pantalla.AlivioTerritoriosTexto}" Multilinea="True"
+                         Ayuda="Una línea por territorio: provincia|cantón|parroquia" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

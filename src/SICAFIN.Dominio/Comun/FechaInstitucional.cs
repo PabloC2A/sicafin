@@ -1,4 +1,4 @@
-namespace SICAFIN.Dominio.Comun;
+﻿namespace SICAFIN.Dominio.Comun;
 
 /// <summary>
 /// Conversión determinística de instantes UTC a la fecha calendario institucional de Ecuador

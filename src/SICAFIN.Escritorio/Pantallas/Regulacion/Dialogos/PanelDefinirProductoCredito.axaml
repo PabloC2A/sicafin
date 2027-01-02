@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -18,6 +18,10 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <StackPanel Spacing="4" IsVisible="{Binding Pantalla.Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding Pantalla.Referencias.Aviso}" TextWrapping="Wrap" Classes="ayuda-campo" />
+          <Button Classes="boton-secundario" HorizontalAlignment="Left" Content="Recargar catálogos" Command="{Binding Pantalla.Referencias.RecargarCommand}" />
+        </StackPanel>
         <TextBlock Text="Identificación del producto" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Código *" Texto="{Binding Pantalla.Codigo}" />
@@ -27,7 +31,7 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Método de amortización *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.MetodosAmortizacion}" SelectedItem="{Binding Pantalla.Metodo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Método de amortización"/>
+            <ComboBox ItemsSource="{Binding Pantalla.MetodosAmortizacion}" SelectedItem="{Binding Pantalla.MetodoSeleccionado}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaProductosCreditoViewModel+OpcionCodigo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Método de amortización"/>
           </StackPanel>
           <form:CampoTexto Etiqueta="Tasa nominal anual (%) *" Texto="{Binding Pantalla.TasaNominalTexto}" Marcador="14.50" />
           <form:CampoTexto Etiqueta="Monto mínimo (USD) *" Texto="{Binding Pantalla.MontoMinimoTexto}" Marcador="100.00" />
@@ -42,17 +46,17 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
-                      SelectedItem="{Binding Pantalla.ResolucionDefinicionSeleccionada}"
-                      HorizontalAlignment="Stretch"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                      AutomationProperties.Name="Resolución aprobatoria" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ResolucionDefinicionSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque una resolución"
+                                   AutomationProperties.Name="Resolución aprobatoria" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Segmento existente" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenSegmento}" TextWrapping="Wrap" />
-            </Border>
+            <form:SelectorBuscable Elementos="{Binding Pantalla.Referencias.Segmentos}"
+                                   ElementoSeleccionado="{Binding Pantalla.SegmentoSeleccionado, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque un segmento"
+                                   AutomationProperties.Name="Segmentos" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 
@@ -64,11 +68,10 @@
             <form:CampoTexto Etiqueta="Tasa efectiva máxima (%)" Texto="{Binding Pantalla.NuevoSegmentoTasaMaxTexto}" />
             <StackPanel Spacing="4">
               <TextBlock Text="Norma de respaldo *" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding Pantalla.NormasDisponibles}"
-                        SelectedItem="{Binding Pantalla.NuevoSegmentoNormaSeleccionada}"
-                        HorizontalAlignment="Stretch"
-                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
-                        AutomationProperties.Name="Norma de respaldo del segmento" />
+              <form:SelectorBuscable Elementos="{Binding Pantalla.NormasDisponibles}"
+                                     ElementoSeleccionado="{Binding Pantalla.NuevoSegmentoNormaSeleccionada, Mode=TwoWay}"
+                                     MarcadorPosicion="Seleccione o busque una norma"
+                                     AutomationProperties.Name="Norma de respaldo del segmento" />
             </StackPanel>
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaDesdeSegmento" Text="Segmento vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -90,7 +93,7 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Nivel de riesgo" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Pantalla.NivelesRiesgo}" SelectedItem="{Binding Pantalla.NivelRiesgo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
+                <ComboBox ItemsSource="{Binding Pantalla.NivelesRiesgo}" SelectedItem="{Binding Pantalla.RiesgoSeleccionado}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaProductosCreditoViewModel+OpcionCodigo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaEvaluacionProducto" Text="Fecha evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />

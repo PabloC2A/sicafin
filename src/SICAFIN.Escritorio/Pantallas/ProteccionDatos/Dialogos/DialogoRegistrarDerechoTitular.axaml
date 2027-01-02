@@ -1,9 +1,12 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoRegistrarDerechoTitular"
              x:DataType="pan:FormularioDerechoTitular">
@@ -15,30 +18,41 @@
                               MensajeError="{Binding Pantalla.MensajeErrorActual}"
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
-      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <StackPanel Spacing="6">
-            <TextBlock Text="Socio solicitante *" Classes="etiqueta-campo" />
-            <Grid ColumnDefinitions="120,*,Auto" ColumnSpacing="8">
-              <ComboBox Grid.Column="0" ItemsSource="{Binding Pantalla.TiposIdentificacionBusqueda}"
-                        SelectedItem="{Binding Pantalla.TipoIdentificacionSocioBusqueda}"
-                        HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación del socio solicitante" />
-              <TextBox Grid.Column="1" Text="{Binding Pantalla.IdentificacionSocioBusqueda}" MaxLength="20"
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaTipoIdentificacionTitular" Text="Tipo de identificación *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposIdentificacionBusqueda}"
+                      SelectedItem="{Binding Pantalla.TipoIdentificacionSocioBusqueda}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaTipoIdentificacionTitular}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaIdentificacionTitular" Text="Identificación del titular *" Classes="etiqueta-campo" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <TextBox Grid.Column="0"
+                       Text="{Binding Pantalla.IdentificacionSocioBusqueda}"
+                       MaxLength="20"
                        PlaceholderText="Documento de identidad"
-                       AutomationProperties.Name="Identificación del socio solicitante" />
-              <Button Grid.Column="2" Content="Buscar" Command="{Binding Pantalla.BuscarSocioCommand}"
-                      AutomationProperties.Name="Buscar socio solicitante" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaIdentificacionTitular}">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding Pantalla.BuscarSocioCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+              <Button Grid.Column="1"
+                      Classes="boton-icono"
+                      ToolTip.Tip="Buscar titular"
+                      AutomationProperties.Name="Buscar titular"
+                      Command="{Binding Pantalla.BuscarSocioCommand}">
+                <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
+              </Button>
             </Grid>
-              <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding Pantalla.MostrarCapturaSocio}">
-                <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding Pantalla.SocioId}" LongitudMaxima="36" />
-              </Expander>
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenSocio}" TextWrapping="Wrap" />
-            </Border>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaDerechoSolicitado" Text="Derecho solicitado *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.Derechos}" SelectedItem="{Binding Pantalla.Derecho}" HorizontalAlignment="Stretch"
+            <ComboBox ItemsSource="{Binding Pantalla.Derechos}"
+                      SelectedItem="{Binding Pantalla.Derecho}"
+                      HorizontalAlignment="Stretch"
                       AutomationProperties.LabeledBy="{Binding #EtiquetaDerechoSolicitado}"
                       DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
           </StackPanel>
@@ -46,6 +60,21 @@
                            Texto="{Binding Pantalla.RecibidaUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
                            Marcador="DD/MM/AAAA HH:mm:ssZ" />
         </diseno:GrillaCamposAdaptativa>
+        <StackPanel Orientation="Horizontal"
+                    Spacing="8"
+                    IsVisible="{Binding Pantalla.BuscarSocioCommand.IsRunning}">
+          <ui:FAProgressRing IsActive="{Binding Pantalla.BuscarSocioCommand.IsRunning}"
+                             Width="16"
+                             Height="16"
+                             AutomationProperties.Name="Consultando titular"
+                             AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Text="Consultando titular…"
+                     VerticalAlignment="Center"
+                     AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+        <Border Classes="resumen-operacion">
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenSocio}" />
+        </Border>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

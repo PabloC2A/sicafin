@@ -79,9 +79,12 @@ public sealed class CapaDialogo : Grid
                         return;
                     }
 
+                    _focoPrevio ??= TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
                     var primeroEnfocable = this.GetVisualDescendants()
                         .OfType<InputElement>()
-                        .FirstOrDefault(e => e.Focusable && e.IsEffectivelyEnabled && e.IsEffectivelyVisible);
+                        .Where(e => e.Focusable && KeyboardNavigation.GetIsTabStop(e) && e.IsEffectivelyEnabled && e.IsEffectivelyVisible)
+                        .OrderBy(e => ObtenerTabIndexEfectivo(e, this))
+                        .FirstOrDefault();
                     if (primeroEnfocable is not null)
                     {
                         primeroEnfocable.Focus();
@@ -105,7 +108,7 @@ public sealed class CapaDialogo : Grid
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
-                        if (controlPrevio.IsEffectivelyVisible && controlPrevio.IsEffectivelyEnabled)
+                        if (!IsVisible && controlPrevio.IsEffectivelyVisible && controlPrevio.IsEffectivelyEnabled)
                         {
                             controlPrevio.Focus();
                         }
@@ -113,6 +116,24 @@ public sealed class CapaDialogo : Grid
                 }
             }
         }
+    }
+
+    private static int ObtenerTabIndexEfectivo(InputElement elemento, Visual limite)
+    {
+        var masExterno = int.MaxValue;
+        for (Visual? actual = elemento; actual is not null && !ReferenceEquals(actual, limite); actual = actual.GetVisualParent())
+        {
+            if (actual is InputElement entrada)
+            {
+                var indice = KeyboardNavigation.GetTabIndex(entrada);
+                if (indice != int.MaxValue)
+                {
+                    masExterno = indice;
+                }
+            }
+        }
+
+        return masExterno;
     }
 
     /// <inheritdoc />

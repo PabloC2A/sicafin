@@ -176,7 +176,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
                     continue;
                 }
 
-            var disponible = cuentaDebito.SaldoContableCentavos - cuentaDebito.SaldoBloqueadoCentavos - cuentaDebito.SaldoMinimoCentavos;
+                var disponible = cuentaDebito.SaldoContableCentavos - cuentaDebito.SaldoBloqueadoCentavos - cuentaDebito.SaldoMinimoCentavos;
                 if (disponible < montoVencidoCuota)
                 {
                     omitidosSaldo++;

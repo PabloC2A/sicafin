@@ -11,7 +11,6 @@
                               TextoAceptar="Registrar versión firmada"
                               ComandoAceptar="{Binding Pantalla.RegistrarVersionFirmadaCommand}"
                               ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
-                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">

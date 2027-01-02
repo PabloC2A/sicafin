@@ -333,7 +333,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
                             "No existe una fecha operativa abierta para activar el producto de ahorro.");
                     }
 
-                var activacion = producto.Activar(fechaOperativa.Value, comando.ResolucionId);
+                    var activacion = producto.Activar(fechaOperativa.Value, comando.ResolucionId);
                     if (activacion.EsFallo)
                     {
                         return activacion.Error;

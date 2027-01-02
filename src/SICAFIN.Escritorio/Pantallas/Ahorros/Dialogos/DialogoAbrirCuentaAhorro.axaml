@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoAbrirCuentaAhorro"
@@ -17,42 +19,8 @@
         <Border x:Name="TarjetaTitularAhorro" Classes="tarjeta">
           <StackPanel Spacing="8">
             <TextBlock Text="Titular de la cuenta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-            <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="8">
-              <ComboBox ItemsSource="{Binding Pantalla.TiposIdentificacionBusqueda}"
-                        SelectedItem="{Binding Pantalla.TipoIdentificacionBusqueda}"
-                        HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="Tipo de identificación" />
-              <TextBox Grid.Column="1" Text="{Binding Pantalla.IdentificacionBusqueda}"
-                       PlaceholderText="Cédula, RUC o pasaporte"
-                       AutomationProperties.Name="Identificación del titular">
-                <TextBox.KeyBindings>
-                  <KeyBinding Gesture="Enter" Command="{Binding Pantalla.BuscarSocioCommand}" />
-                </TextBox.KeyBindings>
-              </TextBox>
-              <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar"
-                      Command="{Binding Pantalla.BuscarSocioCommand}" />
-            </Grid>
-            <Border Classes="resumen-operacion"
-                    IsVisible="{Binding Pantalla.SocioEncontrado, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource ColorSuperficieMarca}" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Pantalla.SocioEncontrado.Iniciales, FallbackValue=''}"
-                             Foreground="{DynamicResource ColorSobrePrimario}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Pantalla.SocioEncontrado.NombreCompleto, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding Pantalla.SocioEncontrado.Identificacion, FallbackValue=''}" Classes="texto-secundario" />
-                </StackPanel>
-              </Grid>
-            </Border>
-            <TextBlock Text="{Binding Pantalla.AvisoBusquedaSocio}" Classes="texto-secundario" TextWrapping="Wrap"
-                       IsVisible="{Binding Pantalla.AvisoBusquedaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <StackPanel Spacing="4">
-              <TextBlock Text="Socio titular seleccionado *" Classes="etiqueta-campo" />
-              <Border Classes="resumen-operacion">
-                <TextBlock Text="{Binding Pantalla.ResumenSocioSeleccionado}" TextWrapping="Wrap" />
-              </Border>
-            </StackPanel>
+            <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorSocio}" AutomationProperties.Name="Buscar socio activo" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenSocioSeleccionado}" />
           </StackPanel>
         </Border>
 
@@ -82,9 +50,7 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Turno operativo (si hay depósito inicial)" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding Pantalla.ResumenTurnoApertura}" TextWrapping="Wrap" />
-                </Border>
+                <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenTurnoApertura}" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
           </StackPanel>
@@ -94,7 +60,7 @@
                 IsVisible="{Binding Pantalla.ResumenPrevioApertura, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <StackPanel Spacing="4">
             <TextBlock Text="Resumen de la apertura" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Pantalla.ResumenPrevioApertura}" TextWrapping="Wrap" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPrevioApertura}" />
           </StackPanel>
         </Border>
       </StackPanel>

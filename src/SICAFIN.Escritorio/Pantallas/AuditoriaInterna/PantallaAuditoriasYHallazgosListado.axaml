@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAuditoriasYHallazgosListado"
+             x:Name="VistaListado"
+             x:DataType="pan:ListadoAuditoriaViewModel">
+  <StackPanel Spacing="12">
+    <Border Classes="superficie-tabla" Padding="14,10">
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="640" ColumnSpacing="12" RowSpacing="8">
+        <form:CampoBusqueda TextoBusqueda="{Binding Busqueda, Mode=TwoWay}" LongitudMaxima="200"
+                            MarcadorPosicion="Buscar por referencia, fecha o descripción"
+                            ComandoBuscar="{Binding BuscarCommand}" />
+        <ComboBox ItemsSource="{Binding Filtros}" SelectedItem="{Binding Filtro}"
+                  HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                  DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:FiltroAuditoriaOpcion}"
+                  AutomationProperties.Name="Filtrar registros" />
+      </diseno:GrillaCamposAdaptativa>
+    </Border>
+    <ui:FAProgressRing IsActive="{Binding Cargando}" IsVisible="{Binding Cargando}"
+                       Width="24" Height="24" HorizontalAlignment="Center"
+                       AutomationProperties.Name="Consultando registros de auditoría"
+                       AutomationProperties.LiveSetting="Polite" />
+    <ui:FAInfoBar IsOpen="{Binding HayError}" Severity="Error" IsClosable="False" Message="{Binding Error}" />
+    <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding HayFilas}">
+      <tablas:TablaEstandar.Encabezado>
+        <Grid ColumnDefinitions="135,130,150,115,*,56" ColumnSpacing="10">
+          <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="2" Text="FECHA" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="4" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
+        </Grid>
+      </tablas:TablaEstandar.Encabezado>
+      <tablas:TablaEstandar.Filas>
+        <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding Filas}"
+                 SelectedItem="{Binding Seleccionada, Mode=TwoWay}"
+                 AutomationProperties.Name="Resultados de auditoría">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="pan:RegistroListadoAuditoriaFila">
+              <Border Classes="fila-datos">
+                <Grid ColumnDefinitions="135,130,150,115,*,56" ColumnSpacing="10">
+                  <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Referencia}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Tipo}" VerticalAlignment="Center" />
+                  <prim:TextoResumenLinea Grid.Column="2" Text="{Binding Fecha}" Classes="entidad-mono" VerticalAlignment="Center" />
+                  <prim:TextoResumenLinea Grid.Column="3" Text="{Binding Estado}" VerticalAlignment="Center" />
+                  <prim:TextoResumenLinea Grid.Column="4" Text="{Binding Descripcion}" VerticalAlignment="Center" />
+                  <Button Grid.Column="5" Classes="boton-accion-fila" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Command="{Binding #VistaListado.((pan:ListadoAuditoriaViewModel)DataContext).AbrirFilaCommand}"
+                          CommandParameter="{Binding}"
+                          ToolTip.Tip="Consultar detalle"
+                          AutomationProperties.Name="Consultar detalle">
+                    <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </tablas:TablaEstandar.Filas>
+      <tablas:TablaEstandar.Pie>
+        <tablas:PaginacionControl />
+      </tablas:TablaEstandar.Pie>
+    </tablas:TablaEstandar>
+    <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin registros"
+                      Mensaje="{Binding Mensaje}" MostrarAccion="False"
+                      IsVisible="{Binding SinFilas}" />
+  </StackPanel>
+</UserControl>

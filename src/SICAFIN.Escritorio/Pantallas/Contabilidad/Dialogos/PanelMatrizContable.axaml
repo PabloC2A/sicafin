@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelMatrizContable"
+             x:DataType="pan:PanelFormularioMatrizContable">
+  <dialogos:DialogoFormulario x:Name="FormularioMatriz"
+                              Classes="formulario-lateral"
+                              Titulo="Regla de matriz contable"
+                              Subtitulo="Configure el alcance y las cuentas de contrapartida para contabilización automática."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              ComandoAceptar="{Binding Pantalla.GuardarMatrizCommand}"
+                              TextoAceptar="Guardar regla contable"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="16" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <TextBlock Text="Alcance de la regla" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.TiposTransaccionDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.TipoMatrizSeleccionado, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque tipo de transacción"
+                                   AutomationProperties.Name="Tipo de transacción" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaMatrizComponente" Text="Componente (opcional)" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Componentes}"
+                      SelectedValue="{Binding Pantalla.Matriz.Componente, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionContable}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Componente (opcional)">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:OpcionContable">
+                  <TextBlock Text="{Binding Nombre}" Classes="etiqueta-campo" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Producto de crédito (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ProductosCreditoDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ProductoMatrizSeleccionado, Mode=TwoWay}"
+                                   MarcadorPosicion="Opcional: todos los productos"
+                                   AutomationProperties.Name="Producto de crédito (opcional)" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Segmento (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenSegmentoMatriz}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <TextBlock Text="Cuentas de contrapartida y vigencia" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Cuenta del debe *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.CuentaDebeMatrizSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque cuenta del debe"
+                                   AutomationProperties.Name="Cuenta del debe" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Cuenta del haber *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.CuentaHaberMatrizSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque cuenta del haber"
+                                   AutomationProperties.Name="Cuenta del haber" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaMatrizCartera" Text="Estado de cartera (opcional)" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.EstadosCartera}"
+                      SelectedValue="{Binding Pantalla.Matriz.EstadoCartera, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionContable}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Estado de cartera (opcional)">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:OpcionContable">
+                  <TextBlock Text="{Binding Nombre}" Classes="etiqueta-campo" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaMatrizVigente" Text="Vigente desde" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.Matriz.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaMatrizVigente}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

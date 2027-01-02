@@ -1,15 +1,17 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:d13="using:SICAFIN.Contratos.ControlAcceso"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCatalogosExternos"
              x:DataType="pan:PantallaCatalogosExternosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Catálogos externos"
                                RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Catálogos externos"
                                Subtitulo="Consulte catálogos por ente o registre una tabla de referencia.">
@@ -20,13 +22,18 @@
           </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+      <Border Classes="tarjeta">
         <StackPanel Spacing="8">
           <TextBlock Text="Filtrar por ente" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <TextBlock x:Name="EtiquetaCodigoEnte" Text="Código del ente" Classes="etiqueta-campo" />
           <DockPanel LastChildFill="True">
-            <Button x:Name="ConsultarCatalogos" DockPanel.Dock="Right" Margin="12,0,0,0"
-                    Classes="boton-primario" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+              <Button Classes="boton-secundario" Content="Limpiar"
+                      Command="{Binding LimpiarFiltroCommand}"
+                      IsVisible="{Binding CodigoEnte, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <Button x:Name="ConsultarCatalogos"
+                      Classes="boton-primario" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
+            </StackPanel>
             <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}"
                      PlaceholderText="Código del ente, por ejemplo SEPS" AutomationProperties.LabeledBy="{Binding #EtiquetaCodigoEnte}" />
           </DockPanel>
@@ -34,20 +41,36 @@
                      Classes="ayuda-campo" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAInfoBar IsOpen="{Binding TieneErrorConsulta}" Severity="Error" IsClosable="False"
+                    Title="No se pudo consultar los catálogos"
+                    AutomationProperties.Name="Error al consultar catálogos" AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" />
+        <ui:FAInfoBar.ActionButton>
+          <Button Content="Reintentar consulta"
+                  Command="{Binding ConsultarCommand}" AutomationProperties.Name="Reintentar consulta de catálogos" />
+        </ui:FAInfoBar.ActionButton>
+      </ui:FAInfoBar>
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando la operación actual" AutomationProperties.LiveSetting="Polite" />
+      <diseno:GrillaCamposAdaptativa IsVisible="{Binding Catalogos.Count}" ColumnasMaximas="2" AnchoMinimoColumna="180" ColumnSpacing="12" RowSpacing="8">
+        <tarjetas:TarjetaKpi Etiqueta="Catálogos encontrados" Valor="{Binding Catalogos.Count}" />
+        <tarjetas:TarjetaKpi Etiqueta="Entes representados" Valor="{Binding ConteoEntes}" />
+      </diseno:GrillaCamposAdaptativa>
       <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin resultados para mostrar"
-                        Mensaje="Consulte los catálogos registrados o cambie el filtro por ente."
-                        MostrarAccion="False" IsVisible="{Binding !Catalogos.Count}" />
+                        Mensaje="{Binding MensajeCatalogosVacios}" MostrarAccion="False">
+        <prim:EstadoVacio.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="!Catalogos.Count" />
+            <Binding Path="!TieneErrorConsulta" />
+            <Binding Path="!Ocupado" />
+          </MultiBinding>
+        </prim:EstadoVacio.IsVisible>
+      </prim:EstadoVacio>
       <Border Classes="tarjeta" IsVisible="{Binding Catalogos.Count}">
         <StackPanel Spacing="12">
           <TextBlock Text="Catálogos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <tablas:TablaEstandar AnchoMinimoContenido="700">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="*,1.5*,90,100,125" ColumnSpacing="12">
+              <Grid ColumnDefinitions="1.4*,1.4*,95,105,130" ColumnSpacing="12">
                 <TextBlock Text="CATÁLOGO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="ENTE" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="2" Text="NÚMERO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
@@ -60,7 +83,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="d13:CatalogoExternoDatosContrato">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="*,1.5*,90,100,125" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="1.4*,1.4*,95,105,130" ColumnSpacing="12">
                         <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding EnteNombre}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" />

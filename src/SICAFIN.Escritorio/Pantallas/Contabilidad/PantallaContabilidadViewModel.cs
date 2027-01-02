@@ -16,6 +16,20 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Datos de FilaErrorContable.</summary>
 public sealed record FilaErrorContable(long Fila, string Codigo, string Mensaje);
 
+/// <summary>Concepto de nómina registrado en la sesión actual.</summary>
+public sealed record FilaConceptoSesionTabla(
+    string Codigo,
+    string Nombre,
+    string Tipo,
+    string Calculo,
+    string VigenteDesde);
+
+/// <summary>Contenedor del cajón lateral para crear cuentas contables.</summary>
+public sealed record PanelFormularioCuentaContable(PantallaContabilidadViewModel Pantalla);
+
+/// <summary>Contenedor del cajón lateral para configurar reglas de matriz contable.</summary>
+public sealed record PanelFormularioMatrizContable(PantallaContabilidadViewModel Pantalla);
+
 /// <summary>Opción de un formulario contable.</summary>
 public sealed record OpcionContable(string Codigo, string Nombre);
 
@@ -128,6 +142,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     public PantallaContabilidadViewModel(CanalServicio canal) : base(canal)
     {
         _canal = canal;
+        _debouncePlanCuentas = new DebouncerConsulta(canal.Reloj);
+        _debounceMatrizContable = new DebouncerConsulta(canal.Reloj);
     }
     /// <summary>Información de la pantalla.</summary>
     public string Titulo => "Cuentas contables";
@@ -217,7 +233,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     public partial IReadOnlyList<FilaErrorContable> Errores { get; private set; } = [];
     /// <summary>Valor de RegistrosId.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TieneRegistros))]
+    [NotifyPropertyChangedFor(nameof(TieneRegistros), nameof(ResumenRegistros))]
     public partial IReadOnlyList<string> RegistrosId { get; private set; } = [];
     /// <summary>Valor de EvidenciaAprobacion.</summary>
     [ObservableProperty]
@@ -333,6 +349,10 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     public bool TieneErrores => Errores.Count > 0;
     /// <summary>Información de la pantalla.</summary>
     public bool TieneRegistros => RegistrosId.Count > 0;
+    /// <summary>Resumen de registros importados sin exponer identificadores internos.</summary>
+    public string ResumenRegistros => RegistrosId.Count == 1
+        ? "Se guardó 1 registro."
+        : $"Se guardaron {RegistrosId.Count} registros.";
     internal void ConectarArchivos(ArchivosPlanCuentasAvalonia a) => _archivos = a;
     /// <inheritdoc />
     protected override void AlCambiarUsuario()
@@ -341,6 +361,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         SeccionActiva = SeccionContable.Cuenta;
         _generacion++;
         Cancelar();
+        _debouncePlanCuentas.Cancelar();
+        _debounceMatrizContable.Cancelar();
         ReiniciarConsultasContables();
         Ocupado = false;
     }
@@ -368,6 +390,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Errores = [];
         RegistrosId = [];
         EvidenciaAprobacion = null;
+        _conceptosSesion.Clear();
+        PaginadorConceptosSesion.RefrescarFuente(_conceptosSesion);
     }
     private void Cancelar()
     {
@@ -381,7 +405,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         {
             return Task.CompletedTask;
         }
-        if (!int.TryParse(Cuenta.Nivel, out var nivel))
+        if (!int.TryParse(Cuenta.Nivel, NumberStyles.Integer, CultureInfo.InvariantCulture, out var nivel))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese el nivel como número entero.");
             return Task.CompletedTask;
@@ -440,7 +464,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         };
         if (!string.IsNullOrWhiteSpace(Concepto.Porcentaje))
         {
-            if (!long.TryParse(Concepto.Porcentaje, out var porcentaje))
+            if (!long.TryParse(Concepto.Porcentaje, NumberStyles.Integer, CultureInfo.InvariantCulture, out var porcentaje))
             {
                 PublicarAviso(TipoNotificacion.Error, "Ingrese el porcentaje como entero en millonésimas.");
                 return Task.CompletedTask;
@@ -540,7 +564,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         return respuesta;
     }
 
-    private void Procesar(ResultadoComandoEscritura<ContabilidadRespuesta> resultado)
+    private void Procesar(ResultadoComandoEscritura<ContabilidadRespuesta> resultado, string operacion)
     {
         if (resultado.Estado != EstadoComandoEscritura.Confirmado || resultado.Valor is not { } respuesta)
         {
@@ -550,7 +574,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Errores = respuesta.ErroresFila.Select(e => new FilaErrorContable(e.Fila, e.Error?.Codigo ?? "", e.Error?.Mensaje ?? "")).ToArray();
         RegistrosId = respuesta.RegistrosId.ToArray();
         EvidenciaAprobacion = string.IsNullOrWhiteSpace(respuesta.ResolucionId) && string.IsNullOrWhiteSpace(respuesta.ActaId) && string.IsNullOrWhiteSpace(respuesta.FechaAprobacion)
-            ? null : $"Resolución: {respuesta.ResolucionId} · Acta: {respuesta.ActaId} · Fecha: {FechaVisible.Formatear(respuesta.FechaAprobacion)}";
+            ? null : $"Resolución y acta registradas · Fecha: {FechaVisible.Formatear(respuesta.FechaAprobacion)}";
         if (respuesta.Error is { } error)
         {
             Mostrar(error.Codigo, error.Mensaje);
@@ -562,6 +586,12 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         }
         else if (RegistrosId.Count > 0)
         {
+            CerrarFormularioFlotanteAlExito();
+            if (operacion == "MantenerConceptoNomina")
+            {
+                RegistrarConceptoEnSesion();
+            }
+
             PublicarAviso(TipoNotificacion.Exito, "Operación registrada.");
             _planModificadoPendienteReconsulta = true;
         }
@@ -673,6 +703,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     {
         _generacion++;
         Cancelar();
+        _debouncePlanCuentas.Dispose();
+        _debounceMatrizContable.Dispose();
         CancelarConsultasContables();
         _csv = null;
         _archivos = null;

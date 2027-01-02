@@ -128,18 +128,19 @@ public sealed class RemediacionOla3PantallasEscritorioPruebas
             Assert.Contains(SICAFIN.Contratos.Comun.CatalogoPermisos.DocumentosConsultar, vm.Permisos);
             Assert.Contains(SICAFIN.Contratos.Comun.CatalogoPermisos.DocumentosAdjuntar, vm.Permisos);
 
-            // Sin UUIDs válidos, consulta y registro emiten aviso claro sin lanzar excepción.
+            // Sin socio seleccionado o evidencia válida se informa el requisito específico.
             vm.EntidadIdConsulta = string.Empty;
             await vm.ListarExpedienteCommand.ExecuteAsync(null);
-            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("Seleccione un socio en el buscador para consultar su expediente.", vm.Mensaje);
 
+            vm.EntidadTipoRegistro = "SOCIO";
             vm.ArchivoIdRegistro = string.Empty;
             await vm.RegistrarDocumentoCommand.ExecuteAsync(null);
-            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("Seleccione un socio e ingrese una referencia válida de archivo digital para registrar el documento.", vm.Mensaje);
 
             vm.DocumentoOrigenId = string.Empty;
             await vm.RegistrarVersionFirmadaCommand.ExecuteAsync(null);
-            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("Seleccione el documento origen e ingrese una referencia válida del nuevo archivo firmado.", vm.Mensaje);
 
             // Selectores de autorización externa y documento origen propagan sus identificadores.
             var autId = Guid.CreateVersion7().ToString("D");

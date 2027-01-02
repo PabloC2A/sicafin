@@ -16,7 +16,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirApariencia()
     {
-        if (!EstaAutenticado)
+        if (!EstaAutenticado || SesionBloqueada)
         {
             return;
         }

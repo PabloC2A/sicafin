@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text.Json;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -24,8 +25,9 @@ internal interface IAlmacenPreferenciaApariencia
 }
 
 /// <summary>Preferencia local de apariencia del equipo; no modifica la sesión ni los datos financieros.</summary>
-public sealed class ServicioApariencia : IServicioApariencia
+public sealed partial class ServicioApariencia : IServicioApariencia
 {
+    private readonly Lock _cicloVida = new();
     private readonly IAlmacenPreferenciaApariencia? _almacen;
     private readonly IDetectorTemaSistema _detectorTemaSistema;
     private int _liberado;
@@ -70,15 +72,23 @@ public sealed class ServicioApariencia : IServicioApariencia
             return;
         }
 
-        if (_platformSettings is null && AdaptadorUiAvalonia.ObtenerPlatformSettings(out var contextoUi) is { } settings)
+        lock (_cicloVida)
         {
-            _contextoUi = contextoUi;
-            _platformSettings = settings;
-            settings.ColorValuesChanged += AlCambiarColoresSistema;
-        }
-        else if (_contextoUi is null)
-        {
-            _contextoUi = AdaptadorUiAvalonia.CapturarContextoUiSiActivo();
+            if (Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            if (_platformSettings is null && AdaptadorUiAvalonia.ObtenerPlatformSettings(out var contextoUi) is { } settings)
+            {
+                _contextoUi = contextoUi;
+                _platformSettings = settings;
+                settings.ColorValuesChanged += AlCambiarColoresSistema;
+            }
+            else if (_contextoUi is null)
+            {
+                _contextoUi = AdaptadorUiAvalonia.CapturarContextoUiSiActivo();
+            }
         }
 
         var tema = Modo switch
@@ -93,15 +103,25 @@ public sealed class ServicioApariencia : IServicioApariencia
             return;
         }
 
-        if (Modo == ModoApariencia.Sistema)
+        IDisposable? vigilanteAnterior;
+        lock (_cicloVida)
         {
-            _vigilanteSistema ??= _detectorTemaSistema.ObservarCambios(NotificarCambioSistemaEnUi);
-        }
-        else
-        {
-            _vigilanteSistema?.Dispose();
+            if (Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            if (Modo == ModoApariencia.Sistema)
+            {
+                _vigilanteSistema ??= _detectorTemaSistema.ObservarCambios(NotificarCambioSistemaEnUi);
+                return;
+            }
+
+            vigilanteAnterior = _vigilanteSistema;
             _vigilanteSistema = null;
         }
+
+        vigilanteAnterior?.Dispose();
     }
 
     /// <inheritdoc />
@@ -127,7 +147,7 @@ public sealed class ServicioApariencia : IServicioApariencia
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException)
         {
-            Trace.TraceWarning("No se pudo guardar la preferencia de apariencia: {0}", ex.Message);
+            Trace.TraceWarning("No se pudo guardar la preferencia de apariencia: {0}", ex.GetType().Name);
             return "El tema se aplicó, pero no pudo guardarse para el próximo inicio.";
         }
     }
@@ -140,13 +160,23 @@ public sealed class ServicioApariencia : IServicioApariencia
             return;
         }
 
-        _vigilanteSistema?.Dispose();
-        _vigilanteSistema = null;
-        if (_platformSettings is not null)
+        IDisposable? vigilante;
+        IPlatformSettings? settings;
+        lock (_cicloVida)
         {
-            _platformSettings.ColorValuesChanged -= AlCambiarColoresSistema;
+            vigilante = _vigilanteSistema;
+            settings = _platformSettings;
+            _vigilanteSistema = null;
             _platformSettings = null;
+            _contextoUi = null;
         }
+
+        if (settings is not null)
+        {
+            settings.ColorValuesChanged -= AlCambiarColoresSistema;
+        }
+
+        vigilante?.Dispose();
     }
 
     internal static ThemeVariant ResolverTemaSistema(bool? appsUsaTemaClaro, PlatformThemeVariant? temaPlataforma) =>
@@ -160,8 +190,21 @@ public sealed class ServicioApariencia : IServicioApariencia
             "SICAFIN",
             "apariencia.json");
 
-    private void NotificarCambioSistemaEnUi() =>
-        AdaptadorUiAvalonia.EjecutarEnContextoOActual(_contextoUi, ActualizarTemaSistema);
+    private void NotificarCambioSistemaEnUi()
+    {
+        SynchronizationContext? contexto;
+        lock (_cicloVida)
+        {
+            if (Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            contexto = _contextoUi;
+        }
+
+        AdaptadorUiAvalonia.EjecutarEnContextoOActual(contexto, ActualizarTemaSistema);
+    }
 
     private void AlCambiarColoresSistema(object? sender, PlatformColorValues e) =>
         NotificarCambioSistemaEnUi();
@@ -186,10 +229,16 @@ public sealed class ServicioApariencia : IServicioApariencia
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
-            Trace.TraceWarning("No se pudo consultar el tema del sistema Windows: {0}", ex.Message);
+            Trace.TraceWarning("No se pudo consultar el tema del sistema Windows: {0}", ex.GetType().Name);
         }
 
-        return ResolverTemaSistema(appsUsaTemaClaro, _platformSettings?.GetColorValues().ThemeVariant);
+        IPlatformSettings? settings;
+        lock (_cicloVida)
+        {
+            settings = _platformSettings;
+        }
+
+        return ResolverTemaSistema(appsUsaTemaClaro, settings?.GetColorValues().ThemeVariant);
     }
 
     private sealed record PreferenciaApariencia(string? Modo, string? Mode = null);
@@ -205,7 +254,7 @@ public sealed class ServicioApariencia : IServicioApariencia
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or NotSupportedException)
             {
-                Trace.TraceWarning("No se pudo leer la preferencia de apariencia; se usará modo claro: {0}", ex.Message);
+                Trace.TraceWarning("No se pudo leer la preferencia de apariencia; se usará modo claro: {0}", ex.GetType().Name);
                 return ModoApariencia.Claro;
             }
         }
@@ -229,13 +278,13 @@ public sealed class ServicioApariencia : IServicioApariencia
         public IDisposable? ObservarCambios(Action alCambiar) => null;
     }
 
-    private sealed class DetectorTemaWindows : IDetectorTemaSistema
+    private sealed partial class DetectorTemaWindows : IDetectorTemaSistema
     {
         private const string SubclavePersonalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
         private const uint RrfRtRegDword = 0x00000010;
         private const uint KeyNotify = 0x0010;
         private const uint RegNotifyChangeLastSet = 0x00000004;
-        private static readonly nint HkeyCurrentUser = unchecked((nint)0x80000001);
+        private static readonly nint HkeyCurrentUser = unchecked((nint)(int)0x80000001);
 
         public bool? LeerAppsUsaTemaClaro()
         {
@@ -273,9 +322,10 @@ public sealed class ServicioApariencia : IServicioApariencia
             return new VigilanteRegistroWindows(hkey, alCambiar);
         }
 
-        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [SupportedOSPlatform("windows")]
+        [LibraryImport("advapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        private static extern int RegGetValueW(
+        private static partial int RegGetValueW(
             nint hkey,
             string? lpSubKey,
             string? lpValue,
@@ -284,59 +334,64 @@ public sealed class ServicioApariencia : IServicioApariencia
             out uint pvData,
             ref uint pcbData);
 
-        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [SupportedOSPlatform("windows")]
+        [LibraryImport("advapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        private static extern int RegOpenKeyExW(
+        private static partial int RegOpenKeyExW(
             nint hkey,
             string lpSubKey,
             uint ulOptions,
             uint samDesired,
             out SafeRegistryHandle phkResult);
 
-        [DllImport("advapi32.dll", ExactSpelling = true)]
+        [SupportedOSPlatform("windows")]
+        [LibraryImport("advapi32.dll")]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        private static extern int RegNotifyChangeKeyValue(
+        private static partial int RegNotifyChangeKeyValue(
             SafeRegistryHandle hkey,
             [MarshalAs(UnmanagedType.Bool)] bool bWatchSubtree,
             uint dwNotifyFilter,
-            nint hEvent,
+            SafeWaitHandle hEvent,
             [MarshalAs(UnmanagedType.Bool)] bool fAsynchronous);
 
+        [SupportedOSPlatform("windows")]
         private sealed class VigilanteRegistroWindows : IDisposable
         {
             private readonly SafeRegistryHandle _hkey;
             private readonly Action _alCambiar;
-            private readonly CancellationTokenSource _cts = new();
+            private readonly Lock _cicloVida = new();
+            private readonly ManualResetEvent _detener = new(false);
             private readonly AutoResetEvent _eventoCambio = new(false);
-            private readonly Thread _hilo;
-            private int _liberado;
+            private bool _terminado;
 
             public VigilanteRegistroWindows(SafeRegistryHandle hkey, Action alCambiar)
             {
                 _hkey = hkey;
                 _alCambiar = alCambiar;
-                _hilo = new Thread(BucleObservacion)
+                var hilo = new Thread(BucleObservacion)
                 {
                     IsBackground = true,
                     Name = "SICAFIN.ObservadorTemaWindows",
                 };
-                _hilo.Start();
+                try
+                {
+                    hilo.Start();
+                }
+                catch
+                {
+                    LiberarRecursos();
+                    throw;
+                }
             }
 
             public void Dispose()
             {
-                if (Interlocked.Exchange(ref _liberado, 1) != 0)
+                lock (_cicloVida)
                 {
-                    return;
-                }
-
-                _cts.Cancel();
-                var termino = _hilo.Join(TimeSpan.FromSeconds(2));
-                if (termino)
-                {
-                    _hkey.Dispose();
-                    _eventoCambio.Dispose();
-                    _cts.Dispose();
+                    if (!_terminado)
+                    {
+                        _detener.Set();
+                    }
                 }
             }
 
@@ -344,33 +399,12 @@ public sealed class ServicioApariencia : IServicioApariencia
             {
                 try
                 {
-                    WaitHandle[] manejadores = [_eventoCambio, _cts.Token.WaitHandle];
-                    var safeEvento = _eventoCambio.SafeWaitHandle;
-
-                    while (!_cts.IsCancellationRequested)
+                    WaitHandle[] manejadores = [_detener, _eventoCambio];
+                    while (!_detener.WaitOne(0))
                     {
-                        var refAdquirida = false;
-                        int codigo;
-                        try
-                        {
-                            safeEvento.DangerousAddRef(ref refAdquirida);
-                            codigo = RegNotifyChangeKeyValue(_hkey, false, RegNotifyChangeLastSet, safeEvento.DangerousGetHandle(), true);
-                        }
-                        finally
-                        {
-                            if (refAdquirida)
-                            {
-                                safeEvento.DangerousRelease();
-                            }
-                        }
-
-                        if (codigo != 0)
-                        {
-                            break;
-                        }
-
-                        var senal = WaitHandle.WaitAny(manejadores);
-                        if (senal != 0 || _cts.IsCancellationRequested)
+                        var codigo = RegNotifyChangeKeyValue(
+                            _hkey, false, RegNotifyChangeLastSet, _eventoCambio.SafeWaitHandle, true);
+                        if (codigo != 0 || WaitHandle.WaitAny(manejadores) != 1 || _detener.WaitOne(0))
                         {
                             break;
                         }
@@ -378,18 +412,20 @@ public sealed class ServicioApariencia : IServicioApariencia
                         _alCambiar();
                     }
                 }
-                catch (ObjectDisposedException)
-                {
-                    // Liberación concurrente durante cierre de la aplicación.
-                }
                 finally
                 {
-                    if (Volatile.Read(ref _liberado) != 0)
-                    {
-                        _hkey.Dispose();
-                        _eventoCambio.Dispose();
-                        _cts.Dispose();
-                    }
+                    LiberarRecursos();
+                }
+            }
+
+            private void LiberarRecursos()
+            {
+                lock (_cicloVida)
+                {
+                    _terminado = true;
+                    _hkey.Dispose();
+                    _eventoCambio.Dispose();
+                    _detener.Dispose();
                 }
             }
         }

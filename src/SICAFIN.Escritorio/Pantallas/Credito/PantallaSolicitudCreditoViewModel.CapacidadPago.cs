@@ -88,11 +88,11 @@ public sealed partial class PantallaSolicitudCreditoViewModel
             {
                 var a = r.Analisis!;
                 Canal.Operativo.UltimaSolicitudCreditoId = a.SolicitudId;
-                ResumenAnalisis = $"Recomendación {a.Recomendacion} · Capacidad {FormatosOperativos.FormatearDolares(a.CapacidadPagoCentavos)} · "
+                ResumenAnalisis = $"Recomendación {EstadoListadoCredito.EtiquetaRecomendacion(a.Recomendacion)} · Capacidad {FormatosOperativos.FormatearDolares(a.CapacidadPagoCentavos)} · "
                     + $"Cuota propuesta {FormatosOperativos.FormatearDolares(a.CuotaPropuestaCentavos)} · "
                     + $"Ratio {FormatosOperativos.FormatearPorcentaje(a.RatioEndeudamientoMillonesimas)} · "
                     + $"Sobreendeudado: {(a.Sobreendeudado ? "Sí" : "No")} · Vinculado: {(a.SocioVinculado ? "Sí" : "No")}";
-                PublicarAviso(TipoNotificacion.Exito, $"Análisis completado: {a.Recomendacion} ({a.EstadoSolicitud}).");
+                PublicarAviso(TipoNotificacion.Exito, $"Análisis completado: {EstadoListadoCredito.EtiquetaRecomendacion(a.Recomendacion)} ({EstadoListadoCredito.DesdeCodigo(a.EstadoSolicitud).Etiqueta}).");
             },
             ct);
     }
@@ -130,7 +130,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel
                 return await llamada.ResponseAsync.ConfigureAwait(false);
             },
             static r => r.Exito && r.Solicitud is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo desistir la solicitud." },
-            r => PublicarAviso(TipoNotificacion.Exito, $"Solicitud desistida ({r.Solicitud!.EstadoSolicitud})."),
+            r => PublicarAviso(TipoNotificacion.Exito, $"Solicitud desistida ({EstadoListadoCredito.DesdeCodigo(r.Solicitud!.EstadoSolicitud).Etiqueta})."),
             ct);
     }
 

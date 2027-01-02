@@ -1,204 +1,189 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaPresupuesto"
              x:DataType="pan:PantallaPresupuestoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
-      <diseno:EncabezadoPagina
-                               Titulo="Presupuesto y ejecución"
+    <StackPanel Margin="24,12,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Presupuesto y ejecución"
                                RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Presupuesto y ejecución"
-                               Subtitulo="Consulta el avance de ejecución presupuestaria y registra o reforma partidas anuales.">
+                               Subtitulo="Consulte el avance presupuestario, registre el presupuesto anual y reforme partidas desde la tabla.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <Button Classes="boton-primario"
+                  Command="{Binding AbrirRegistrarPresupuestoCommand}"
+                  IsEnabled="{Binding PuedeEditar}"
+                  AutomationProperties.Name="Registrar presupuesto">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <material:MaterialIcon Kind="Plus" Width="16" Height="16" />
+              <TextBlock Text="Registrar presupuesto" />
+            </StackPanel>
+          </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-      <TabControl SelectedIndex="{Binding IndicePestana}">
-        <TabItem Header="Ejecución">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Consultar ejecución presupuestaria" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEjercicioEjecucion}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Mes (1-12, opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MesEjecucionTexto}"  AutomationProperties.Name="Mes (1-12, opcional)"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaEjecucionSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
-                              AutomationProperties.Name="Cuenta contable (opcional)" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Consultar ejecución"
-                        Command="{Binding ConsultarEjecucionPresupuestoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenEjecucion}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenEjecucion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding !PaginadorEjecucion.Vacio}">
-                  <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="90,*,56,124,112,112,84" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="CUENTA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="MES" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="PRESUPUESTADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <TextBlock Grid.Column="4" Text="EJECUTADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <TextBlock Grid.Column="5" Text="VARIACIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <TextBlock Grid.Column="6" Text="% EJEC." Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                    </Grid>
-                  </tablas:TablaEstandar.Encabezado>
-                  <tablas:TablaEstandar.Filas>
-                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorEjecucion.Elementos}">
-                      <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="pan:FilaEjecucionPresupuestoTabla">
-                          <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="90,*,56,124,112,112,84" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CodigoCuenta}" />
-                              <TextBlock Grid.Column="1" Text="{Binding NombreCuenta}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NombreCuenta}" />
-                              <TextBlock Grid.Column="2" Text="{Binding Mes}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Presupuestado}" TextAlignment="Right" />
-                              <TextBlock Grid.Column="4" Text="{Binding Ejecutado}" TextAlignment="Right" />
-                              <TextBlock Grid.Column="5" Text="{Binding Variacion}" TextAlignment="Right" />
-                              <TextBlock Grid.Column="6" Text="{Binding PorcentajeEjecucion}" TextAlignment="Right" />
-                            </Grid>
-                          </Border>
-                        </DataTemplate>
-                      </ListBox.ItemTemplate>
-                    </ListBox>
-                  </tablas:TablaEstandar.Filas>
-                  <tablas:TablaEstandar.Pie>
-                    <tablas:PaginacionControl DataContext="{Binding PaginadorEjecucion}" />
-                  </tablas:TablaEstandar.Pie>
-                </tablas:TablaEstandar>
-                <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
-                  <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin partidas ejecutadas"
-                                    Mensaje="{Binding MensajeSinFilasConsulta}"
-                                    MostrarAccion="False" IsVisible="{Binding PaginadorEjecucion.Vacio}" />
-                </Border>
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
 
-        <TabItem Header="Registro y reforma">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar presupuesto anual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEjercicioRegistro}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Resolución de aprobación *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionRegistroSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                              AutomationProperties.Name="Resolución de aprobación" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
-                  <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaPartidaSeleccionada}"
-                            HorizontalAlignment="Stretch"
-                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
-                            AutomationProperties.Name="Cuenta contable de la partida" />
-                  <TextBox Text="{Binding MesPartidaTexto}" PlaceholderText="Mes (1-12)"  AutomationProperties.Name="Mes (1-12)"/>
-                  <TextBox Text="{Binding ValorPartidaTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
-                </diseno:GrillaCamposAdaptativa>
-                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
-                  <Button Classes="boton-secundario" Content="Agregar partida" Command="{Binding AgregarPartidaPresupuestoCommand}" />
-                  <Button Classes="boton-secundario" Content="Quitar partida" Command="{Binding QuitarPartidaPresupuestoCommand}" />
-                </WrapPanel>
-                <TextBlock Text="Partidas preparadas" Classes="etiqueta-campo"
-                           IsVisible="{Binding PartidasEntrada.Count}" />
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PartidasEntrada}"
-                         SelectedItem="{Binding PartidaSeleccionada, Mode=TwoWay}"
-                         IsVisible="{Binding PartidasEntrada.Count}">
+      <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                         IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando operación contable"
+                         AutomationProperties.LiveSetting="Polite" />
+
+      <ui:FAInfoBar Severity="Error"
+                    IsClosable="False"
+                    IsVisible="{Binding $self.IsOpen}"
+                    AutomationProperties.LiveSetting="Polite">
+        <ui:FAInfoBar.IsOpen>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="MensajeErrorActual" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            <Binding Path="!PuedeMostrarEstadoVacioConsulta" />
+            <Binding Path="!Ocupado" />
+          </MultiBinding>
+        </ui:FAInfoBar.IsOpen>
+        <ui:FAInfoBar.Content>
+          <SelectableTextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" />
+        </ui:FAInfoBar.Content>
+        <ui:FAInfoBar.ActionButton>
+          <Button Content="Reintentar" Command="{Binding ReintentarConsultaCommand}" />
+        </ui:FAInfoBar.ActionButton>
+      </ui:FAInfoBar>
+
+      <StackPanel Spacing="16">
+        <Border Classes="superficie-tabla" Padding="16,12">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Consultar ejecución presupuestaria" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
+                <prim:TextoResumenLinea Text="{Binding ResumenEjercicioEjecucion}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Mes (1-12, opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding MesEjecucionTexto, Mode=TwoWay}"
+                         AutomationProperties.Name="Mes (1-12, opcional)" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
+                <form:SelectorBuscable Elementos="{Binding CuentasContablesDisponibles}"
+                                       ElementoSeleccionado="{Binding CuentaEjecucionSeleccionada, Mode=TwoWay}"
+                                       MarcadorPosicion="Todas las cuentas"
+                                       AutomationProperties.Name="Cuenta contable (opcional)" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Right"
+                    Classes="boton-primario"
+                    Content="Consultar ejecución"
+                    Command="{Binding ConsultarEjecucionPresupuestoCommand}" />
+            <prim:InsigniaEstado Texto="Preliminar" Tipo="pendiente" IsVisible="{Binding EjecucionPreliminar}" />
+            <prim:TextoResumenLinea Text="{Binding ResumenEjecucion}"
+                                 IsVisible="{Binding ResumenEjecucion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2"
+                                      AnchoMinimoColumna="220"
+                                      ColumnSpacing="16"
+                                      RowSpacing="12"
+                                      IsVisible="{Binding !PaginadorEjecucion.Vacio}">
+          <tarjetas:TarjetaKpi Icono="Indicador"
+                               Etiqueta="Total presupuestado"
+                               Valor="{Binding TotalPresupuestadoTexto}" />
+          <tarjetas:TarjetaKpi Icono="Contabilidad"
+                               Etiqueta="Total ejecutado"
+                               Valor="{Binding TotalEjecutadoTexto}" />
+        </diseno:GrillaCamposAdaptativa>
+
+        <Border Classes="superficie-tabla" Padding="16,12">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0" Text="{Binding TextoBusquedaPartidas, Mode=TwoWay}"
+                     PlaceholderText="Buscar por cuenta, nombre, mes o valor…"
+                     AutomationProperties.Name="Buscar partidas de ejecución">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding AplicarFiltroPartidasManualCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Classes="boton-secundario" Command="{Binding AplicarFiltroPartidasManualCommand}"
+                    ToolTip.Tip="Buscar partidas" AutomationProperties.Name="Buscar partidas de ejecución">
+              <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
+            </Button>
+            <Button Grid.Column="2" Classes="boton-secundario" Content="Limpiar"
+                    Command="{Binding LimpiarBusquedaPartidasCommand}"
+                    IsVisible="{Binding TextoBusquedaPartidas, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </Grid>
+        </Border>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Partidas de ejecución" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <tablas:TablaEstandar x:Name="TablaEjecucionPresupuesto"
+                                  AnchoMinimoContenido="880"
+                                  IsVisible="{Binding !PaginadorEjecucion.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="90,*,56,120,110,110,80,82" ColumnSpacing="8">
+                  <TextBlock Grid.Column="0" Text="CUENTA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="MES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="PRESUPUESTADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="4" Text="EJECUTADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="5" Text="VARIACIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="6" Text="% EJEC." Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="7" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorEjecucion.Elementos}">
                   <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="pan:FilaPartidaPresupuestoEntrada">
+                    <DataTemplate x:DataType="pan:FilaEjecucionPresupuestoTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="*,80,140" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Text="{Binding CuentaMostrar}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="1" Text="{Binding Mes}" />
-                          <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" TextAlignment="Right" />
+                        <Grid ColumnDefinitions="90,*,56,120,110,110,80,82" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CodigoCuenta}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding NombreCuenta}" />
+                          <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding Mes}" TextAlignment="Center" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Presupuestado}" TextAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Classes="entidad-mono" Text="{Binding Ejecutado}" TextAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Classes="entidad-mono" Text="{Binding Variacion}" TextAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="6" Classes="entidad-mono" Text="{Binding PorcentajeEjecucion}" TextAlignment="Right" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="7" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                            <Button Classes="boton-accion-fila"
+                                    Command="{Binding $parent[pan:PantallaPresupuesto].((pan:PantallaPresupuestoViewModel)DataContext).AbrirReformaPartidaCommand}"
+                                    CommandParameter="{Binding}"
+                                    IsEnabled="{Binding $parent[pan:PantallaPresupuesto].((pan:PantallaPresupuestoViewModel)DataContext).PuedeEditar}"
+                                    ToolTip.Tip="Reformar esta partida"
+                                    AutomationProperties.Name="Reformar partida presupuestaria">
+                              <material:MaterialIcon Kind="Pencil" Width="18" Height="18" />
+                            </Button>
+                          </StackPanel>
                         </Grid>
                       </Border>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar presupuesto"
-                        Command="{Binding RegistrarPresupuestoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenRegistro}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenRegistro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Reformar partida presupuestaria" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEjercicioReforma}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Resolución de reforma *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionReformaSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                              AutomationProperties.Name="Resolución de reforma" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaReformaSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
-                              AutomationProperties.Name="Cuenta contable" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Mes (1-12)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MesReformaTexto}"  AutomationProperties.Name="Mes (1-12)"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Nuevo valor (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NuevoValorReformaTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Nuevo valor (USD)"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaMotivoReforma" Text="Motivo de la reforma" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MotivoReforma}" AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoReforma}" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Reformar presupuesto"
-                        Command="{Binding ReformarPresupuestoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenReforma}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenReforma, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorEjecucion}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
+              <prim:EstadoVacio Icono="Contabilidad"
+                                Titulo="Sin partidas ejecutadas"
+                                Mensaje="{Binding MensajeSinFilasConsulta}"
+                                MostrarAccion="False"
+                                IsVisible="{Binding PaginadorEjecucion.Vacio}" />
             </Border>
           </StackPanel>
-        </TabItem>
-      </TabControl>
+        </Border>
+
+        <prim:TextoResumenLinea Text="{Binding ResumenRegistro}"
+                             AutomationProperties.LiveSetting="Polite"
+                             IsVisible="{Binding ResumenRegistro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <prim:TextoResumenLinea Text="{Binding ResumenReforma}"
+                             AutomationProperties.LiveSetting="Polite"
+                             IsVisible="{Binding ResumenReforma, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

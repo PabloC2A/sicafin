@@ -1,53 +1,43 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:exp="using:SICAFIN.Escritorio.Controles.Exportacion"
              x:Class="SICAFIN.Escritorio.Pantallas.VistaPreviaReporte"
              x:DataType="vm:VistaPreviaReporteViewModel">
+  <UserControl.Resources>
+    <ItemsPanelTemplate x:Key="PanelCeldas"><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+    <DataTemplate x:Key="CeldaEncabezado" x:DataType="vm:CeldaVisualReporte">
+      <TextBlock Text="{Binding EtiquetaEncabezado}" Classes="encabezado-lista-entidad" Width="{Binding Ancho}"
+                 Padding="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                 ToolTip.Tip="{Binding Texto}" TextAlignment="{Binding Alineacion}" />
+    </DataTemplate>
+    <DataTemplate x:Key="Celda" x:DataType="vm:CeldaVisualReporte">
+      <TextBlock Text="{Binding Texto}" Width="{Binding Ancho}" Padding="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Texto}" TextAlignment="{Binding Alineacion}" Classes.entidad-mono="{Binding EsNumerica}" />
+    </DataTemplate>
+  </UserControl.Resources>
   <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="8">
     <TextBlock Text="{Binding Titulo}" FontWeight="Bold" FontSize="20" AutomationProperties.HeadingLevel="1" />
     <TextBlock Grid.Row="1" Text="PRELIMINAR" IsVisible="{Binding EsPreliminar}" FontWeight="Bold" />
     <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-      <Grid RowDefinitions="Auto,*">
-        <ItemsControl Grid.Row="0" ItemsSource="{Binding Columnas}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="x:String">
-              <TextBlock Text="{Binding}" Width="160" FontWeight="Bold" TextWrapping="Wrap" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <ListBox Grid.Row="1"
-                 Classes="tabla-virtualizada"
-                 ItemsSource="{Binding Filas}"
+      <Grid RowDefinitions="Auto,*" MinWidth="{Binding AnchoTabla}">
+        <Border Classes="encabezado-tabla-estandar" Padding="0">
+          <ItemsControl ItemsSource="{Binding CabeceraVisual}" ItemsPanel="{StaticResource PanelCeldas}" ItemTemplate="{StaticResource CeldaEncabezado}" />
+        </Border>
+        <ListBox Grid.Row="1" Classes="tabla-virtualizada desplazable" ItemsSource="{Binding Filas}"
                  AutomationProperties.Name="Filas del reporte">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:FilaVistaReporte">
-              <ItemsControl ItemsSource="{Binding Celdas}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="x:String">
-                    <TextBlock Text="{Binding}" Width="160" TextWrapping="Wrap" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <ItemsControl ItemsSource="{Binding CeldasVisuales}" ItemsPanel="{StaticResource PanelCeldas}" ItemTemplate="{StaticResource Celda}" />
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
       </Grid>
     </ScrollViewer>
     <TextBlock Grid.Row="3" Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    <WrapPanel Grid.Row="4" ItemSpacing="8" LineSpacing="4">
+    <WrapPanel Grid.Row="4" ItemSpacing="8" LineSpacing="8">
       <Button Content="Consultar reporte" Command="{Binding ConsultarCommand}" />
-      <Button Content="Descargar PDF" Command="{Binding DescargarPdfCommand}" />
-      <Button Content="Descargar Excel" Command="{Binding DescargarExcelCommand}" />
+      <exp:BotonExportacion Content="Descargar PDF" Command="{Binding DescargarPdfCommand}" Clave="preview-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Descargar reporte PDF" />
+      <exp:BotonExportacion Content="Descargar Excel" Command="{Binding DescargarExcelCommand}" Clave="preview-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Descargar reporte Excel" />
       <Button Content="Abrir" Command="{Binding AbrirCommand}" />
       <Button Content="Imprimir" Command="{Binding ImprimirCommand}" />
     </WrapPanel>

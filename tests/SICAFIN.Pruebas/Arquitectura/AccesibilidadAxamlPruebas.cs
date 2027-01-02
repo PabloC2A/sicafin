@@ -61,7 +61,7 @@ public sealed partial class AccesibilidadAxamlPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0, "Campos interactivos sin accesibilidad:\n" + string.Join("\n", hallazgos));
+        Assert.Empty(hallazgos);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed partial class AccesibilidadAxamlPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0, "Encabezados de tarjeta sin HeadingLevel:\n" + string.Join("\n", hallazgos));
+        Assert.Empty(hallazgos);
     }
 
     [Fact]
@@ -125,7 +125,24 @@ public sealed partial class AccesibilidadAxamlPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0, "Textos visibles con tecnicismos o tuteo:\n" + string.Join("\n", hallazgos));
+        Assert.Empty(hallazgos);
+    }
+
+    [Fact]
+    public void Pantallas_UsanMargenCompactoYEncabezadoCompartidoEnIncidentes()
+    {
+        foreach (var archivo in ArchivosAxamlPantallas())
+        {
+            var vista = XDocument.Load(archivo);
+            Assert.DoesNotContain(vista.Descendants(), elemento => elemento.Name.LocalName == "StackPanel"
+                && (string?)elemento.Attribute("Margin") == "24,24,24,32");
+            if (Path.GetFileName(archivo) == "PantallaIncidentesSeguridad.axaml")
+            {
+                var encabezado = Assert.Single(vista.Descendants(), elemento => elemento.Name.LocalName == "EncabezadoPagina");
+                Assert.Equal("Incidentes de seguridad", (string?)encabezado.Attribute("Titulo"));
+                Assert.Equal("24,12,24,32", (string?)encabezado.Parent?.Attribute("Margin"));
+            }
+        }
     }
 
     private static IEnumerable<string> ArchivosAxamlPantallas() =>

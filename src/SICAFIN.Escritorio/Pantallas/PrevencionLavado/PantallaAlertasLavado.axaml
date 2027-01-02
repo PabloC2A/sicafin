@@ -1,77 +1,114 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
-             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAlertasLavado"
              x:DataType="pan:PantallaAlertasLavadoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Alertas de lavado"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Alertas de lavado"
-                               Subtitulo="Consulta, revisa y documenta la decisión del oficial de cumplimiento sobre alertas de lavado.">
+                               Subtitulo="Consulta, revisa y documenta la decisión del oficial de cumplimiento sobre alertas de lavado."
+                               ComandoRecargar="{Binding ConsultarAlertasCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}"
+                  AutomationProperties.Name="Precargar alerta desde sesión" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-    <Border Classes="resumen-operacion"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    </Border>
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando alertas" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Consultar alertas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Consultar alertas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaEstadoAlertaFiltro" Text="Estado" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding FiltroEstado}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Estado"/>
+                <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding EstadoFiltroSeleccionado, Mode=TwoWay}"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch"
+                          AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoAlertaFiltro}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaDecisionAlertaFiltro" Text="Decisión" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Decisiones}" SelectedItem="{Binding FiltroDecision}" HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Decisión"/>
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"
+                          AutomationProperties.LabeledBy="{Binding #EtiquetaDecisionAlertaFiltro}" />
               </StackPanel>
-              <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar alertas"
-                      Command="{Binding ConsultarAlertasCommand}" />
             </diseno:GrillaCamposAdaptativa>
           </StackPanel>
         </Border>
+
+        <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="12">
+          <tarjetas:TarjetaKpi Etiqueta="Alertas en la consulta" Valor="{Binding TotalAlertasConsulta}" Subtexto="Resultado del filtro actual" />
+          <tarjetas:TarjetaKpi Etiqueta="Abiertas" Valor="{Binding AlertasAbiertasConsulta}" Subtexto="Dentro del resultado actual" />
+          <tarjetas:TarjetaKpi Etiqueta="En revisión" Valor="{Binding AlertasEnRevisionConsulta}" Subtexto="Dentro del resultado actual" />
+        </diseno:GrillaCamposAdaptativa>
 
         <Border x:Name="ResultadoConsulta" Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Alertas registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-            <tablas:TablaTexto DataContext="{Binding TablaAlertas}" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Revisión y cierre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Alerta de lavado *" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenAlertaLavado}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock x:Name="EtiquetaDecisionAlertaCierre" Text="Decisión para cierre" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Decisiones}" SelectedItem="{Binding DecisionCierre}" HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Decisión para cierre"/>
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <form:CampoTexto Etiqueta="Análisis *" Texto="{Binding Analisis}" Multilinea="True" />
-            <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
-              <Button Classes="boton-secundario" Content="Registrar revisión" Command="{Binding RevisarAlertaCommand}" Margin="0,0,8,4" />
-              <Button Classes="boton-primario" Content="Cerrar alerta" Command="{Binding SolicitarCierreCommand}" Margin="0,0,0,4" />
-            </WrapPanel>
-            <SelectableTextBlock Text="{Binding ResumenAlerta}" TextWrapping="Wrap"
-                                 IsVisible="{Binding ResumenAlerta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Border Classes="resumen-operacion"
+                    IsVisible="{Binding ResumenAlerta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <prim:TextoResumenLinea Text="{Binding ResumenAlerta}" />
+            </Border>
+            <tablas:TablaEstandar x:Name="TablaAlertasControl" AnchoMinimoContenido="820"
+                                  IsVisible="{Binding !TablaAlertas.Paginador.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="*,116,132,128,136,88" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="MONTO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="DECISIÓN" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada"
+                         ItemsSource="{Binding TablaAlertas.Paginador.Elementos}"
+                         SelectedItem="{Binding TablaAlertas.Seleccionada, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="*,116,132,128,136,88" ColumnSpacing="12">
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding C1}" FontWeight="SemiBold"
+                                                  FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding C2}" Classes="entidad-mono" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding C3}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="3" Text="{Binding C4}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="4" Text="{Binding C5}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Button Classes="boton-accion-fila"
+                                    ToolTip.Tip="Revisar o cerrar alerta"
+                                    AutomationProperties.Name="Revisar o cerrar alerta"
+                                    IsEnabled="{Binding $parent[pan:PantallaAlertasLavado].((pan:PantallaAlertasLavadoViewModel)DataContext).PuedeEditar}"
+                                    CommandParameter="{Binding}"
+                                    Command="{Binding $parent[pan:PantallaAlertasLavado].((pan:PantallaAlertasLavadoViewModel)DataContext).AbrirGestionAlertaCommand}">
+                              <material:MaterialIcon Kind="ClipboardCheckOutline" Width="18" Height="18" />
+                            </Button>
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding TablaAlertas.Paginador}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="BandejaVacia"
+                              Titulo="Sin alertas consultadas"
+                              Mensaje="No hay alertas de lavado para el filtro actual."
+                              MostrarAccion="False"
+                              IsVisible="{Binding TablaAlertas.Paginador.Vacio}" />
           </StackPanel>
         </Border>
       </StackPanel>

@@ -1,7 +1,10 @@
 ﻿using System.Net.Http;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using Grpc.Core;
+using SICAFIN.Contratos.Socios;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -106,6 +109,192 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             }
         });
 
+    [Fact]
+    public async Task BuscadorPersonaNuevoUsuario_SeleccionaResuelveTextoLibreYSeLimpiaAlEditar()
+    {
+        using var transporte = new TransportePersonaUsuario();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte);
+        using var canal = sesion.ConstruirCanal();
+        using var pantalla = sesion.PrepararPantalla(new PantallaUsuariosViewModel(canal));
+        var socioId = Guid.CreateVersion7().ToString("D");
+        var opcion = new OpcionBusquedaSocio(
+            transporte.PersonaIdSocio, socioId, "S-001", "C", "0102030418", "Ana Pérez", "ACTIVO");
+
+        await pantalla.BuscadorPersonaNuevoUsuario.SeleccionarAsync(opcion);
+
+        Assert.Equal(transporte.PersonaIdSocio, pantalla.PersonaId);
+        Assert.Equal("0102030418 · Ana Pérez", pantalla.ResumenPersonaSeleccionada);
+        Assert.Equal("0102030418", pantalla.IdentificacionPersonaBusqueda);
+        Assert.Equal("0102030418", pantalla.BuscadorPersonaNuevoUsuario.Texto);
+
+        pantalla.BuscadorPersonaNuevoUsuario.Texto = "010203041";
+        Assert.Empty(pantalla.PersonaId);
+        Assert.Empty(pantalla.ResumenPersonaSeleccionada);
+        Assert.Equal("010203041", pantalla.IdentificacionPersonaBusqueda);
+
+        await pantalla.BuscadorPersonaNuevoUsuario.BuscarTextoAsync(TransportePersonaUsuario.IdentificacionNoSocio);
+
+        Assert.Equal(1, transporte.ConsultasPersona);
+        Assert.Equal(transporte.PersonaIdNoSocio, pantalla.PersonaId);
+        Assert.Equal("1710034065 · Luis Mora", pantalla.ResumenPersonaSeleccionada);
+        Assert.Equal("1710034065", pantalla.IdentificacionPersonaBusqueda);
+        Assert.Equal("1710034065", pantalla.BuscadorPersonaNuevoUsuario.Texto);
+
+        pantalla.BuscadorPersonaNuevoUsuario.Texto = "otra";
+        Assert.Empty(pantalla.PersonaId);
+        Assert.Empty(pantalla.ResumenPersonaSeleccionada);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task BuscadorPersonaNuevoUsuario_DescartaRespuestaDeTextoOSesionAnterior(bool cambiaSesion) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransportePersonaUsuario { EsperarRespuesta = true };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte);
+            using var canal = sesion.ConstruirCanal();
+            using var pantalla = sesion.PrepararPantalla(new PantallaUsuariosViewModel(canal));
+            var buscador = pantalla.BuscadorPersonaNuevoUsuario;
+            buscador.Texto = TransportePersonaUsuario.IdentificacionNoSocio;
+            var consulta = buscador.BuscarTextoAsync(buscador.Texto);
+            await transporte.SolicitudRecibida.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+            try
+            {
+                if (cambiaSesion)
+                {
+                    pantalla.CambiarUsuario(Guid.CreateVersion7());
+                    buscador.Texto = TransportePersonaUsuario.IdentificacionNoSocio;
+                }
+                else
+                {
+                    buscador.Texto = "0102030418";
+                }
+            }
+            finally
+            {
+                transporte.LiberarRespuesta.TrySetResult();
+            }
+            await consulta;
+
+            Assert.Equal(1, transporte.ConsultasPersona);
+            Assert.Equal(cambiaSesion ? TransportePersonaUsuario.IdentificacionNoSocio : "0102030418", buscador.Texto);
+            Assert.Empty(pantalla.PersonaId);
+            Assert.Empty(pantalla.ResumenPersonaSeleccionada);
+            Assert.Null(pantalla.Mensaje);
+        });
+
+    [Fact]
+    public Task BuscadorPersonaNuevoUsuario_AplicaResultadoEnElHiloDeInterfaz() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransportePersonaUsuario { EsperarRespuesta = true };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte);
+            using var canal = sesion.ConstruirCanal();
+            using var pantalla = sesion.PrepararPantalla(new PantallaUsuariosViewModel(canal));
+            var cambioEnInterfaz = false;
+            pantalla.PropertyChanged += (_, cambio) =>
+            {
+                if (cambio.PropertyName == nameof(pantalla.PersonaId))
+                {
+                    cambioEnInterfaz = Dispatcher.UIThread.CheckAccess();
+                }
+            };
+            var consulta = pantalla.BuscadorPersonaNuevoUsuario.BuscarTextoAsync(TransportePersonaUsuario.IdentificacionNoSocio);
+            await transporte.SolicitudRecibida.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+            try
+            {
+                Assert.True(transporte.SolicitudRecibida.Task.IsCompleted);
+            }
+            finally
+            {
+                transporte.LiberarRespuesta.TrySetResult();
+            }
+            await consulta;
+
+            Assert.Equal(transporte.PersonaIdNoSocio, pantalla.PersonaId);
+            Assert.True(cambioEnInterfaz);
+        });
+
+    [Fact]
+    public Task BuscadorPersonaNuevoUsuario_SeleccionCancelaBusquedaManualDelMismoTexto() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransportePersonaUsuario { EsperarRespuesta = true };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte);
+            using var canal = sesion.ConstruirCanal();
+            using var pantalla = sesion.PrepararPantalla(new PantallaUsuariosViewModel(canal));
+            var buscador = pantalla.BuscadorPersonaNuevoUsuario;
+            buscador.Texto = TransportePersonaUsuario.IdentificacionNoSocio;
+            var consulta = buscador.BuscarTextoAsync(buscador.Texto);
+            await transporte.SolicitudRecibida.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            var opcion = new OpcionBusquedaSocio(
+                transporte.PersonaIdSocio, string.Empty, string.Empty, "C", buscador.Texto, "Ana Pérez", string.Empty);
+
+            bool cancelada;
+            try
+            {
+                await buscador.SeleccionarAsync(opcion);
+                cancelada = pantalla.BuscarPersonaParaUsuarioCommand.IsCancellationRequested;
+            }
+            finally
+            {
+                transporte.LiberarRespuesta.TrySetResult();
+            }
+            await consulta;
+
+            Assert.True(cancelada);
+            Assert.Equal(transporte.PersonaIdSocio, pantalla.PersonaId);
+            Assert.Equal($"{opcion.Identificacion} · Ana Pérez", pantalla.ResumenPersonaSeleccionada);
+            Assert.Null(pantalla.Mensaje);
+        });
+
+    private sealed class TransportePersonaUsuario : HttpMessageHandler
+    {
+        public const string IdentificacionNoSocio = "1710034065";
+        public string PersonaIdSocio { get; } = Guid.CreateVersion7().ToString("D");
+        public string PersonaIdNoSocio { get; } = Guid.CreateVersion7().ToString("D");
+        public int ConsultasPersona { get; private set; }
+        public bool EsperarRespuesta { get; init; }
+        public TaskCompletionSource SolicitudRecibida { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource LiberarRespuesta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var ruta = request.RequestUri!.AbsolutePath;
+            if (!ruta.EndsWith("/BuscarPersona", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(new BuscarPersonaRespuesta());
+            }
+
+            ConsultasPersona++;
+            var cuerpo = await request.Content!.ReadAsByteArrayAsync(ct);
+            var solicitud = BuscarPersonaSolicitud.Parser.ParseFrom(cuerpo[5..]);
+            SolicitudRecibida.TrySetResult();
+            if (EsperarRespuesta)
+            {
+                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            }
+
+            var esNoSocio = solicitud.Identificacion == IdentificacionNoSocio;
+            return ContratosGrpcPrueba.Enmarcar(new BuscarPersonaRespuesta
+            {
+                Exito = true,
+                Encontrada = true,
+                Persona = new PersonaResumen
+                {
+                    PersonaId = esNoSocio ? PersonaIdNoSocio : PersonaIdSocio,
+                    Identificacion = solicitud.Identificacion,
+                    Nombres = esNoSocio ? "Luis" : "Ana",
+                    Apellidos = esNoSocio ? "Mora" : "Pérez",
+                    SocioId = esNoSocio ? string.Empty : Guid.CreateVersion7().ToString("D"),
+                },
+            });
+        }
+    }
+
     private sealed class TransporteUsuarios : HttpMessageHandler
     {
         public List<IMessage> Solicitudes { get; } = [];
@@ -143,7 +332,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             SolicitudRecibida.TrySetResult();
             if (EsperarRespuesta)
             {
-                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             }
 
             var respuesta = ContratosGrpcPrueba.Crear("ControlAcceso.ConsultarUsuariosRespuesta", ("exito", true));

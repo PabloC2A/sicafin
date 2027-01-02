@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.RiesgoCrediticio;

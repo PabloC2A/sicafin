@@ -54,7 +54,7 @@ public sealed class ResolucionEscritorioPruebas
             Assert.False(captura.ConfirmaActaFirmada);
 
             using var diferido = new LecturaDiferida();
-            var cargar = captura.CargarActaAsync("anterior.bin", diferido, CancellationToken.None);
+            var cargar = captura.CargarActaAsync("anterior.bin", diferido, TestContext.Current.CancellationToken);
             await diferido.Iniciada;
             captura.CambiarUsuario(Guid.CreateVersion7());
             captura.SesionId = Guid.CreateVersion7().ToString("D");
@@ -62,6 +62,48 @@ public sealed class ResolucionEscritorioPruebas
             await cargar;
             Assert.Null(captura.NombreActa);
             Assert.False(captura.ConfirmaActaFirmada);
+        });
+
+    [Fact]
+    public Task Acta_NoSeConservaSiElSelectorRespondeTrasDesmontarLaVista() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var canal = new CanalServicio(new HttpClientHandler());
+            canal.EstablecerSesion("sesion-gobierno");
+            using var vm = new PantallaAdoptarResolucionViewModel(canal);
+            vm.CambiarUsuario(Guid.CreateVersion7());
+            vm.SesionId = Guid.CreateVersion7().ToString("D");
+            var ventana = new Window { Content = new PantallaAdoptarResolucion { DataContext = vm }, Width = 950, Height = 720 };
+            var inicio = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var respuesta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var ct = TestContext.Current.CancellationToken;
+            Task elegir = Task.CompletedTask;
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                vm.ConectarSelector(async (cargar, _) =>
+                {
+                    inicio.TrySetResult();
+                    await respuesta.Task.WaitAsync(ct);
+                    using var contenido = new MemoryStream([1, 2, 3]);
+                    await cargar("acta-tardia.pdf", contenido, ct);
+                });
+                elegir = vm.ElegirActaCommand.ExecuteAsync(null);
+                await inicio.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+                ventana.Content = null;
+                Dispatcher.UIThread.RunJobs();
+                respuesta.TrySetResult();
+                await elegir.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            }
+            finally
+            {
+                respuesta.TrySetResult();
+                ventana.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+            Assert.Null(vm.NombreActa);
+            Assert.False(vm.ConfirmaActaFirmada);
         });
 
     [Fact]
@@ -76,11 +118,11 @@ public sealed class ResolucionEscritorioPruebas
             const int maximo = 20 * 1024 * 1024;
             var bytes = new byte[maximo + 1];
             using var justo = new MemoryStream(bytes, 0, maximo, writable: false);
-            await captura.CargarActaAsync("valida.bin", justo, CancellationToken.None);
+            await captura.CargarActaAsync("valida.bin", justo, TestContext.Current.CancellationToken);
             Assert.Equal("valida.bin", captura.NombreActa);
             captura.ConfirmaActaFirmada = true;
             using var excedido = new MemoryStream(bytes, writable: false);
-            await captura.CargarActaAsync("excedida.bin", excedido, CancellationToken.None);
+            await captura.CargarActaAsync("excedida.bin", excedido, TestContext.Current.CancellationToken);
             Assert.Contains("20 MiB", captura.Mensaje, StringComparison.Ordinal);
             Assert.Null(captura.NombreActa);
             Assert.False(captura.ConfirmaActaFirmada);
@@ -123,6 +165,8 @@ public sealed class ResolucionEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 T EnVista<T>(string nombre) where T : Control =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre);
+                EnVista<Button>("AbrirAdoptarResolucion").Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
                 Assert.IsType<PantallaAdoptarResolucionViewModel>(pantalla).SesionesDisponibles.Add(new OpcionSesionConsultada(transporte.SesionId, "Sesión de prueba"));
                 EnVista<ComboBox>("SelectorSesionesRegistradas").SelectedIndex = 0;
                 EnVista<TextBox>("NumeroResolucion").Text = "RES-01";
@@ -147,7 +191,8 @@ public sealed class ResolucionEscritorioPruebas
                 await CargarAsync(pantalla, "acta-prueba.bin", bytes);
                 await guardar.ExecuteAsync(null);
                 Assert.Empty(transporte.Altas);
-                EnVista<CheckBox>("ConfirmacionActa").IsChecked = true;
+                var confirmacion = EnVista<CheckBox>("ConfirmacionActa");
+                confirmacion.IsChecked = true;
                 await guardar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var captura = reintento ? transporte.Altas[0] : Assert.Single(transporte.Altas);
@@ -206,7 +251,8 @@ public sealed class ResolucionEscritorioPruebas
                 Assert.Contains(transporte.ResolucionId, pantalla.Mensaje, StringComparison.Ordinal);
                 Assert.Contains(transporte.ArchivoId, pantalla.Mensaje, StringComparison.Ordinal);
                 Assert.Contains(huella, pantalla.Mensaje, StringComparison.Ordinal);
-                Assert.NotEqual(true, EnVista<CheckBox>("ConfirmacionActa").IsChecked);
+                Assert.NotEqual(true, confirmacion.IsChecked);
+                Assert.False(pantalla.MostrarFormularioFlotante);
             }
             finally
             {
@@ -218,7 +264,7 @@ public sealed class ResolucionEscritorioPruebas
     {
         using var flujo = new MemoryStream(datos, writable: false);
         var metodo = pantalla.GetType().GetMethod("CargarActaAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        await (Task)metodo.Invoke(pantalla, [nombre, flujo, CancellationToken.None])!;
+        await (Task)metodo.Invoke(pantalla, [nombre, flujo, TestContext.Current.CancellationToken])!;
     }
 
     private sealed class LecturaDiferida() : MemoryStream([1, 2, 3], writable: false)
@@ -381,6 +427,16 @@ public sealed class ResolucionEscritorioPruebas
                     ("huella_acta_sha256", Escenario == "huella_distinta" ? new string('0', 64) : Campo<string>(acta, "huella_sha256_esperada")),
                     ("tamano_acta_bytes", Campo<long>(acta, "tamano_bytes_declarado")));
                 return Responder(Mensaje("Gobierno.AdoptarResolucionRespuesta", ("exito", true), ("resolucion", recibo)), Escenario == "perdida" ? "14" : "0");
+            }
+
+            if (metodo == "ListarCatalogosExternos")
+            {
+                return Responder(Mensaje("ControlAcceso.ListarCatalogosExternosRespuesta", ("exito", true)));
+            }
+
+            if (metodo == "ConsultarSesionesYResoluciones")
+            {
+                return Responder(Mensaje("Gobierno.ConsultarSesionesYResolucionesRespuesta", ("exito", true)));
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);

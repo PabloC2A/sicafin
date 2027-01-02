@@ -1,8 +1,10 @@
-﻿using System.Globalization;
+﻿using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Gobierno;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
@@ -17,10 +19,13 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 {
     private ArchivoDigitalCargado? _respaldo;
     private string _dignatarioConsultado = string.Empty;
+    private bool _asignandoSocio;
 
     /// <summary>Inicializa la pantalla conectando la selección de requisitos.</summary>
     public PantallaDignatariosYRequisitosViewModel(CanalServicio canal) : base(canal)
     {
+        BuscadorSocio = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioAsync, TextoSocioEditadoAsync);
+        BuscadorSocio.PropertyChanged += AlEditarBuscadorSocio;
         TablaRequisitos.FilaSeleccionada += fila =>
         {
             if (fila.Id is { Length: > 0 } id)
@@ -29,6 +34,51 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
                 VerifDignatarioId = _dignatarioConsultado;
             }
         };
+    }
+
+    /// <summary>Buscador predictivo de socio para posesionar.</summary>
+    public BuscadorSocioPredictivoViewModel BuscadorSocio { get; }
+
+    private Task SeleccionarSocioAsync(OpcionBusquedaSocio socio)
+    {
+        _asignandoSocio = true;
+        try
+        {
+            MostrarCapturaSocio = false;
+            SocioId = socio.SocioId;
+            NombreSocioEncontrado = socio.NombreCompleto;
+            IdentificacionSocioBusqueda = socio.Identificacion;
+            BuscadorSocio.Texto = socio.Etiqueta;
+        }
+        finally
+        {
+            _asignandoSocio = false;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task TextoSocioEditadoAsync(string texto)
+    {
+        if (!_asignandoSocio && (!string.IsNullOrWhiteSpace(NombreSocioEncontrado) || !string.IsNullOrWhiteSpace(SocioId)))
+        {
+            NombreSocioEncontrado = string.Empty;
+            SocioId = string.Empty;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void AlEditarBuscadorSocio(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!_asignandoSocio && e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            if (!string.IsNullOrWhiteSpace(NombreSocioEncontrado))
+            {
+                NombreSocioEncontrado = string.Empty;
+                SocioId = string.Empty;
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -167,12 +217,21 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     private void PrecargarDesdeSesion()
     {
         var operativo = Canal.Operativo;
-        DignatarioConsultaId = VerifDignatarioId = CeseDignatarioId = operativo.UltimoDignatarioId ?? string.Empty;
+        DignatarioConsultaId = operativo.UltimoDignatarioId ?? string.Empty;
+        VerifDignatarioId = CeseDignatarioId = DignatarioConsultaId;
         OrganoId = CeseOrganoId = operativo.UltimoOrganoId ?? string.Empty;
         BuscarSocioCommand.Cancel();
         IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
         MostrarCapturaSocio = false;
         SocioId = operativo.UltimoSocioId ?? string.Empty;
+    }
+
+    partial void OnDignatarioConsultaIdChanged(string value)
+    {
+        ConsultarRequisitosCommand.Cancel();
+        _dignatarioConsultado = string.Empty;
+        RequisitoId = VerifDignatarioId = string.Empty;
+        LimpiarConsulta();
     }
 
     [RelayCommand]
@@ -362,8 +421,10 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
                 var d = r.Dignatario;
                 Canal.Operativo.UltimoDignatarioId = d.DignatarioId;
                 Canal.Operativo.UltimoOrganoId = d.OrganoId;
-                DignatarioConsultaId = VerifDignatarioId = CeseDignatarioId = d.DignatarioId;
-                ResumenPosesion = $"Dignatario {d.DignatarioId} posesionado el {FechaVisible.Formatear(d.FechaPosesion)}. Límite de registro en la SEPS: {FechaVisible.Formatear(d.FechaLimiteRegistroSeps)}." +
+                DignatarioConsultaId = d.DignatarioId;
+                VerifDignatarioId = CeseDignatarioId = d.DignatarioId;
+                CeseOrganoId = d.OrganoId;
+                ResumenPosesion = $"Dignatario posesionado el {FechaVisible.Formatear(d.FechaPosesion)}. Límite de registro en la SEPS: {FechaVisible.Formatear(d.FechaLimiteRegistroSeps)}." +
                     (d.ActaPosesion is { } acta ? $" Acta {acta.NumeroActa}: {acta.TextoActa}" : string.Empty);
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Posesión registrada.");
@@ -492,6 +553,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 
     protected override void AlLiberar()
     {
+        BuscadorSocio.PropertyChanged -= AlEditarBuscadorSocio;
         CancelarConsultaActiva(ConsultarRequisitosCommand);
         ElegirRespaldoCommand.Cancel();
         base.AlLiberar();
@@ -503,6 +565,15 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
         IdentificacionPersonaBusqueda = NombrePersonaEncontrado = string.Empty;
         MostrarCapturaPersona = false;
         BuscarSocioCommand.Cancel();
+        _asignandoSocio = true;
+        try
+        {
+            BuscadorSocio.Texto = string.Empty;
+        }
+        finally
+        {
+            _asignandoSocio = false;
+        }
         IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
         MostrarCapturaSocio = false;
         ResolucionDesignacionSeleccionada = null;
@@ -632,7 +703,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 
     /// <summary>Persona vinculada al formulario.</summary>
     public string ResumenSocio => string.IsNullOrWhiteSpace(SocioId)
-        ? "Busque por cédula o RUC."
+        ? "Sin socio seleccionado."
         : string.IsNullOrWhiteSpace(NombreSocioEncontrado) ? "Socio para posesionar seleccionado." : NombreSocioEncontrado;
 
     partial void OnIdentificacionSocioBusquedaChanged(string value)
@@ -690,7 +761,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 
     /// <summary>Persona vinculada al formulario.</summary>
     public string ResumenPersona => string.IsNullOrWhiteSpace(PersonaId)
-        ? "Busque por cédula o RUC."
+        ? "Sin persona seleccionada."
         : string.IsNullOrWhiteSpace(NombrePersonaEncontrado) ? "Persona oficial de cumplimiento seleccionado." : NombrePersonaEncontrado;
 
     partial void OnIdentificacionPersonaBusquedaChanged(string value)

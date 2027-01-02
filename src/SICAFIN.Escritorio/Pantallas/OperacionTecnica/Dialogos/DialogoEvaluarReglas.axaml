@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoEvaluarReglas"
+             x:DataType="pan:FormularioEvaluarReglas">
+  <dialogos:DialogoFormulario Titulo="Evaluar reglas de cumplimiento"
+                              Subtitulo="Ejecute las reglas vigentes para la fecha y momento seleccionados."
+                              TextoAceptar="Evaluar reglas"
+                              ComandoAceptar="{Binding Pantalla.SolicitarEvaluacionReglasCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEvaluarReglas}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.ReglasFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Fecha de corte" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Momento *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.MomentosCumplimiento}"
+                      SelectedItem="{Binding Pantalla.MomentoCumplimientoSeleccionado, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Momento">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:PantallaOperacionTecnicaViewModel+OpcionOperacionTecnica">
+                  <TextBlock Text="{Binding Etiqueta}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Responsable de la alerta" Classes="etiqueta-campo" />
+          <form:SelectorBuscable Elementos="{Binding Pantalla.ResponsablesDisponibles}"
+                                 ElementoSeleccionado="{Binding Pantalla.ResponsableSeleccionado, Mode=TwoWay}"
+                                 MarcadorPosicion="Seleccione o busque un responsable"
+                                 AutomationProperties.Name="Responsable de la alerta" />
+        </StackPanel>
+        <form:CampoTexto Etiqueta="Valores medidos (opcional)" Texto="{Binding Pantalla.ValoresMedidosTexto}" Multilinea="True"
+                         Ayuda="Una línea por indicador: CODIGO_REGLA=12345" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

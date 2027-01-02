@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -6,4 +7,10 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaCuadreAuxiliares : UserControl
 {
     public PantallaCuadreAuxiliares() => InitializeComponent();
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        (DataContext as PantallaCuadreAuxiliaresViewModel)?.AlDesmontarVista();
+        base.OnDetachedFromVisualTree(e);
+    }
 }

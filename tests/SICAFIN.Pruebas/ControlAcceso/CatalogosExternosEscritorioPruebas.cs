@@ -29,6 +29,28 @@ public sealed class CatalogosExternosEscritorioPruebas
     private const string Permiso = "d13.mantener_catalogos_externos";
 
     [Theory]
+    [InlineData(620)]
+    [InlineData(1080)]
+    [InlineData(1560)]
+    public Task CatalogosPobladosMantienenElAnchoDelListado(int ancho) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("ADMINISTRADOR_SISTEMA", true);
+            using var composicion = new Composicion(transporte);
+            await EntrarAsync(composicion);
+            var pantalla = Assert.Single(composicion.ModeloPrincipal.Pantallas.OfType<PantallaCatalogosExternosViewModel>());
+            await pantalla.ConsultarCommand.ExecuteAsync(null);
+            var vista = new PantallaCatalogosExternos { DataContext = pantalla };
+            AsistentePresentacionAvalonia.EnVentana(vista, () =>
+            {
+                var tabla = Assert.Single(vista.GetVisualDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(), elemento => elemento.IsEffectivelyVisible);
+                Assert.InRange(tabla.Bounds.Width, 1, ancho);
+                Assert.NotEmpty(pantalla.PaginadorCatalogos.Elementos);
+            }, ancho, 900);
+        });
+
+    [Theory]
     [InlineData("ADMINISTRADOR_SISTEMA", false)]
     [InlineData("AUDITOR", true)]
     public Task Consulta_NoSeOfreceSinRolYPermiso(string rol, bool permiso) =>
@@ -68,6 +90,8 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Contains("Superintendencia de Economía Popular y Solidaria", Textos(ventana));
                 Assert.Contains("2026.11", Textos(ventana));
                 Assert.Contains("28/11/2026", Textos(ventana));
+                Assert.Contains(ventana.GetVisualDescendants().OfType<TextBlock>(), c => c.Text == "9");
+                Assert.Contains(ventana.GetVisualDescendants().OfType<TextBlock>(), c => c.Text == "1");
                 Assert.All(ventana.GetVisualDescendants().OfType<TextBlock>()
                     .Where(c => c.IsEffectivelyVisible && c.Text is "28/11/2026" or "VIGENTE DESDE"),
                     texto => Assert.Equal(Avalonia.Media.TextAlignment.Center, texto.TextAlignment));
@@ -98,6 +122,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains("No se pudo consultar. Compruebe la conexión e intente nuevamente.", Textos(ventana));
+                Assert.True(Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), c => c.Name is null && c.Content?.ToString() == "Reintentar consulta").IsEffectivelyVisible);
                 Assert.DoesNotContain("No encontramos catálogos para el ente indicado.", Textos(ventana));
 
                 transporte.Salida = "sesion";
@@ -136,10 +161,10 @@ public sealed class CatalogosExternosEscritorioPruebas
                     .ToDictionary(c => c.Name!);
                 var vista = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaCargarCatalogo>(), c => c.IsEffectivelyVisible);
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
-                    "Código del ente", "Nombre del ente", "Número de catálogo", "Nombre de catálogo",
-                    "Versión de fuente", "Valores", "Homologaciones", "Lista interna", "Valor interno");
-                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Vigente desde");
-                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho");
+                    "Código del ente *", "Nombre del ente *", "Número de catálogo *", "Nombre de catálogo *",
+                    "Versión de fuente *", "Valores *", "Homologaciones *", "Lista interna *", "Valor interno *");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Vigente desde *");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho *");
                 controles["EnteCodigo"].Text = "SEPS";
                 controles["EnteNombre"].Text = "Ente de prueba";
                 controles["Numero"].Text = "018";
@@ -177,7 +202,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 if (escenario == "rechazo")
                 {
-                    Assert.Contains("La traducción no pudo verificarse.", Textos(ventana));
+                    Assert.Contains("La traducción no pudo verificarse. (E-CMP-HOM-NO-ENCONTRADA)", Textos(ventana));
                     Assert.Equal("2026.12", controles["VersionFuente"].Text);
                 }
                 else
@@ -213,8 +238,8 @@ public sealed class CatalogosExternosEscritorioPruebas
                     .ToDictionary(c => c.Name!);
                 var vista = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaConsultarTraduccion>(), c => c.IsEffectivelyVisible);
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
-                    "Lista interna", "Código interno", "Código del ente (opcional)", "Número de catálogo (opcional)");
-                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho");
+                    "Lista interna *", "Código interno *", "Código del ente (opcional)", "Número de catálogo (opcional)");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho *");
                 var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarTraduccion");
                 Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
@@ -289,8 +314,8 @@ public sealed class CatalogosExternosEscritorioPruebas
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
-    [InlineData(true, true)]
     [InlineData(true, false)]
+    [InlineData(true, true)]
     [Trait("Criterio", "SCRUM-36/CA-2")]
     public Task Referencia_RegistraUnaSolaRamaYVerificaElIdentificadorOriginal(bool politica, bool recuperar) =>
         SesionAvalonia.EjecutarAsync(async () =>
@@ -320,11 +345,16 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Equal("Tipo de tabla de referencia",
                     Avalonia.Automation.AutomationProperties.GetName(Visible<ComboBox>("TipoReferencia")));
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(modal, politica
-                    ? ["Tipo de registro *", "Evento de inicio *", "Plazo en años *", "Identificador del artículo normativo *"]
+                    ? ["Tipo de registro *", "Evento de inicio *", "Plazo en años *"]
                     : ["Nivel *", "Nombre *", "Ejemplo *"]);
+                if (politica)
+                {
+                    AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<SelectorBuscable>(modal, "Norma vigente *");
+                    AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<SelectorBuscable>(modal, "Artículo normativo *");
+                }
                 var grilla = Visible<GrillaCamposAdaptativa>(politica ? "CamposPoliticaReferencia" : "CamposJerarquiaReferencia");
                 Assert.Equal(2, grilla.ColumnDefinitions.Count);
-                string articulo = Guid.CreateVersion7().ToString("D");
+                string articulo = transporte.ArticuloId;
                 if (politica)
                 {
                     Visible<TextBox>("TipoRegistroReferencia").Text = "Acta de prueba";
@@ -334,7 +364,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                     soporte.SelectedIndex = 1;
                     Visible<TextBox>("EventoReferencia").Text = "Cierre del expediente";
                     Visible<TextBox>("AniosReferencia").Text = "0";
-                    Visible<TextBox>("ArticuloReferencia").Text = "incorrecto";
+
                 }
                 else
                 {
@@ -347,7 +377,12 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Null(transporte.Referencia);
                 if (politica)
                 {
-                    Visible<TextBox>("ArticuloReferencia").Text = articulo;
+                    await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarNormasReferencia").Command).ExecuteAsync(null);
+                    Dispatcher.UIThread.RunJobs();
+                    Visible<SelectorBuscable>("NormaReferencia").ElementoSeleccionado = Assert.Single(pantalla.NormasReferencia);
+                    await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarArticulosReferencia").Command).ExecuteAsync(null);
+                    Dispatcher.UIThread.RunJobs();
+                    Visible<SelectorBuscable>("ArticuloReferencia").ElementoSeleccionado = Assert.Single(pantalla.ArticulosReferencia);
                 }
                 else
                 {
@@ -379,7 +414,8 @@ public sealed class CatalogosExternosEscritorioPruebas
                     Assert.Equal(0, Campo(retencion, "anios"));
                     Assert.Equal(articulo, Campo(retencion, "articulo_id"));
                     Assert.Equal(string.Empty, Campo(retencion, "politica_retencion_id"));
-                    Assert.Contains(transporte.PoliticaId, pantalla.Mensaje, StringComparison.Ordinal);
+                    Assert.Contains("Política de retención registrada", pantalla.Mensaje, StringComparison.Ordinal);
+                    Assert.DoesNotContain(transporte.PoliticaId, pantalla.Mensaje, StringComparison.Ordinal);
                 }
                 else
                 {
@@ -410,6 +446,8 @@ public sealed class CatalogosExternosEscritorioPruebas
         public int EscriturasReferencia { get; private set; }
         public bool IdReferenciaIncorrecto { get; set; }
         public IMessage? Referencia { get; private set; }
+        public string NormaId { get; } = Guid.CreateVersion7().ToString("D");
+        public string ArticuloId { get; } = Guid.CreateVersion7().ToString("D");
         public string PoliticaId { get; } = Guid.CreateVersion7().ToString("D");
 
 
@@ -441,6 +479,23 @@ public sealed class CatalogosExternosEscritorioPruebas
                 return await ProbarCargaAsync(request, metodo, cancellationToken);
             }
 
+
+            if (metodo == "ConsultarNormasYObligaciones")
+            {
+                var articulos = Mensaje("Regulacion.ConsultarNormasYObligacionesRespuesta", ("exito", true));
+                var cuerpo = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+                var consulta = ContratosGrpcPrueba.LeerSolicitud("Regulacion.ConsultarNormasYObligacionesSolicitud", cuerpo);
+                var filtro = ContratosGrpcPrueba.Campo<string>(consulta, "norma_id");
+                ContratosGrpcPrueba.Agregar(articulos, "normas", Mensaje("Regulacion.NormaDatos",
+                    ("norma_id", NormaId), ("numero", "001"), ("titulo", "Norma de archivo")));
+                if (!string.IsNullOrEmpty(filtro))
+                {
+                    Assert.Equal(NormaId, filtro);
+                    ContratosGrpcPrueba.Agregar(articulos, "articulos", Mensaje("Regulacion.ArticuloNormaDatos",
+                        ("articulo_id", ArticuloId), ("norma_id", NormaId), ("numero", "12")));
+                }
+                return Grpc(articulos);
+            }
 
             if (metodo == "TraducirCodigoExterno")
             {
@@ -492,7 +547,8 @@ public sealed class CatalogosExternosEscritorioPruebas
                 EscriturasReferencia++;
                 Referencia = Mensaje("ControlAcceso.RegistrarTablaReferenciaSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
                 var id = (string)Campo((IMessage)Campo(Referencia, "comando_id"), "valor");
-                Assert.True(Guid.TryParseExact(id, "D", out var comando) && comando.Version == 7);
+                Assert.True(Guid.TryParseExact(id, "D", out var comando));
+                Assert.Equal(7, comando.Version);
                 if (RecuperarReferencia)
                 {
                     return Grpc(Mensaje("ControlAcceso.RegistrarTablaReferenciaRespuesta"), "2");
@@ -551,7 +607,8 @@ public sealed class CatalogosExternosEscritorioPruebas
             var tipo = metodo == "CargarCatalogoExterno" ? "ControlAcceso.CargarCatalogoExternoSolicitud" : "Comun.ConsultaEstadoComandoSolicitud";
             var solicitud = Mensaje(tipo).Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
             var id = (string)Campo((IMessage)Campo(solicitud, "comando_id"), "valor");
-            Assert.True(Guid.TryParseExact(id, "D", out var comando) && comando.Version == 7);
+            Assert.True(Guid.TryParseExact(id, "D", out var comando));
+            Assert.Equal(7, comando.Version);
             if (metodo == "ConsultarEstadoComando")
             {
                 Assert.Equal(_comandoCarga, id);

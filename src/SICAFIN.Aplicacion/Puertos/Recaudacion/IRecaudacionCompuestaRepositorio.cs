@@ -1,4 +1,4 @@
-using SICAFIN.Dominio.Recaudacion;
+﻿using SICAFIN.Dominio.Recaudacion;
 
 namespace SICAFIN.Aplicacion.Puertos.Recaudacion;
 

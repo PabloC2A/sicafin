@@ -14,12 +14,15 @@ namespace SICAFIN.Servicio.Modulos.Cobranza;
 /// traduce mensajes de transporte hacia los servicios de aplicación de cobranza y garantías sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class CobranzaYGarantiasGrpc(
+public sealed partial class CobranzaYGarantiasGrpc(
     ServicioRegistrarGarantia servicio,
     ServicioGestionarCobranza servicioCobranza,
-    ServicioPrecancelarCredito servicioPrecancelacion)
+    ServicioPrecancelarCredito servicioPrecancelacion,
+    ServicioListarCreditosEnMora servicioListado)
     : ServicioCobranzaYGarantias.ServicioCobranzaYGarantiasBase
 {
+    private readonly ServicioListarCreditosEnMora _servicioListado =
+        servicioListado ?? throw new ArgumentNullException(nameof(servicioListado));
     private readonly ServicioRegistrarGarantia _servicio =
         servicio ?? throw new ArgumentNullException(nameof(servicio));
     private readonly ServicioGestionarCobranza _servicioCobranza =

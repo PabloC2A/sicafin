@@ -6,16 +6,40 @@ internal static partial class GuiasEscritorio
 {
     private static Dictionary<Type, GuiaEscritorio> CrearInstitucion() => new()
     {
-        [typeof(PantallaSociosViewModel)] = new("Consultar fichas y gestionar contactos", "socios ficha identificación persona cédula RUC contacto",
+        [typeof(PantallaSociosViewModel)] = new("Consultar el padrón de socios", "socios padrón lista registro persona",
         [
-            new("Abra Ficha y contactos",
-                "Use Ficha y contactos para consultar a una persona por su identificación. Si la pestaña no está disponible, use solo las opciones habilitadas para su sesión."),
-            new("Busque a la persona",
-                "Seleccione el tipo de identificación, ingrese el número y pulse Buscar. Verifique que la ficha corresponda a la persona que necesita."),
-            new("Revise los contactos",
-                "Seleccione un contacto registrado para corregirlo o pulse Nuevo contacto para agregar otro. Revise los datos antes de pulsar Guardar contacto."),
-            new("Distinga el registro de la admisión",
-                "Registrar persona crea una ficha; no admite a la persona como socia. Para admitirla, use Admisión de socio cuando esté habilitada.")
+            new("Busque en el padrón", "Escriba un nombre, documento o número de socio. Presione Enter para filtrar o seleccione una sugerencia para abrir la ficha."),
+            new("Ajuste los filtros", "Use el estado del socio y los controles de paginación. Pulse Limpiar para quitar los filtros."),
+            new("Registre una persona", "Registrar persona crea una ficha; para admitirla, use Admisión de socio cuando esté habilitada.")
+        ]),
+
+        [typeof(PantallaFichaSocioViewModel)] = new("Consultar fichas y gestionar contactos", "socios ficha identificación persona cédula RUC contacto",
+        [
+            new("Busque a la persona", "Ingrese el documento o seleccione el socio sugerido. Verifique que sea la ficha que necesita."),
+            new("Revise los datos personales", "Compruebe la identidad y consulte las direcciones y los vínculos registrados en sus pestañas."),
+            new("Revise los contactos", "Seleccione un contacto para editarlo o agregue uno nuevo. Revise los datos antes de guardar."),
+            new("Abra una operación", "En el menú de la ficha aparecen las acciones autorizadas para la persona seleccionada.")
+        ]),
+
+        [typeof(PantallaAdmisionSocioViewModel)] = new("Registrar la admisión de un socio", "admisión socio vínculo evidencia",
+        [
+            new("Seleccione a la persona", "Busque por nombre o número de documento; para una persona sin afiliación, ingrese el documento completo."),
+            new("Adjunte el respaldo", "Seleccione el vínculo común y adjunte la solicitud firmada y la evidencia antes de registrar la admisión."),
+            new("Verifique el resultado", "Revise el número y el estado del socio en la tarjeta de resultado.")
+        ]),
+
+        [typeof(PantallaBajaSocioViewModel)] = new("Registrar la baja de un socio", "baja retiro exclusión fallecimiento",
+        [
+            new("Seleccione al socio activo", "Busque al socio o use Dar de baja desde su fila en el padrón; verifique sus datos antes de registrar la salida."),
+            new("Documente la salida", "Indique la causa, fecha y motivo. Adjunte el respaldo cuando corresponda."),
+            new("Revise el resultado", "Confirme el nuevo estado y si la liquidación quedó pendiente.")
+        ]),
+
+        [typeof(PantallaLiquidacionHaberesViewModel)] = new("Liquidar haberes y registrar el pago", "haberes compensación liquidación pago",
+        [
+            new("Seleccione al socio", "Busque al socio dado de baja y compruebe su identidad."),
+            new("Calcule la liquidación", "Revise los haberes y las compensaciones; si se solicita una firma, espere su aprobación y vuelva a calcular."),
+            new("Registre el pago", "Seleccione el medio de pago y revise el comprobante o el estado de la aprobación.")
         ]),
 
         [typeof(PantallaConsentimientoViewModel)] = new("Consultar y registrar consentimiento de datos", "consentimiento finalidad historial datos personales cédula RUC respaldo",
@@ -31,7 +55,7 @@ internal static partial class GuiasEscritorio
         [typeof(PantallaEmpleadosProveedoresViewModel)] = new("Gestionar roles de empleados y proveedores", "personal empleado proveedor identificación cédula RUC sueldo IESS bienes servicios",
         [
             new("Busque a la persona",
-                "En Buscar persona por identificación, seleccione el tipo de documento e ingrese su número. Compruebe la ficha que devuelve la consulta."),
+                "En Buscar persona, escriba el nombre o documento. Seleccione una sugerencia o presione Enter para consultar un documento completo. Verifique a la persona antes de registrar el rol."),
             new("Complete los datos del rol",
                 "Seleccione el Tipo de rol. Revise el cargo y las condiciones del empleado, o el bien o servicio del proveedor, antes de pulsar Registrar rol."),
             new("Revise un cambio de estado",
@@ -114,10 +138,16 @@ internal static partial class GuiasEscritorio
                 "En Reversos y anulación, puede usar Precargar desde sesión si la transacción o el crédito ya está vinculado. Compruebe el registro y el motivo antes de confirmar la acción autorizada.")
         ]),
 
+        [typeof(PantallaListadoCreditoViewModel)] = new("Consultar créditos y solicitudes", "crédito cartera solicitudes expediente comité desembolso",
+        [
+            new("Filtre el listado", "Seleccione Créditos o Solicitudes, el estado y la búsqueda. Pulse Buscar para consultar."),
+            new("Abra el registro", "Use las acciones de la fila para abrir el expediente, comité o desembolso disponible."),
+            new("Vuelva al listado", "Cambie los filtros o la página para consultar otros registros sin modificar el crédito.")
+        ]),
         [typeof(PantallaSolicitudCreditoViewModel)] = new("Presentar y completar una solicitud de crédito", "crédito solicitud expediente 5C socio cédula RUC línea desistimiento",
         [
             new("Busque al socio solicitante",
-                "En Recibir solicitud, ingrese la cédula, el RUC o el pasaporte y pulse Buscar socio. Revise el resultado antes de continuar."),
+                "En Recibir solicitud, busque por nombre o identificación y confirme el socio. Revise el resultado antes de continuar."),
             new("Cargue y seleccione la línea de crédito",
                 "Pulse Cargar productos vigentes, seleccione una línea y revise monto, plazo, capacidad de pago y destino antes de pulsar Presentar solicitud."),
             new("Revise los requisitos documentales",

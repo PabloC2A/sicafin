@@ -23,6 +23,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
     private readonly List<FilaResolucionTabla> _resolucionesEnTabla = [];
     private string _filtroResolucionesAplicado = string.Empty;
     private bool _resolucionesConsultadas;
+    private bool _recargandoSesiones;
 
     /// <summary>Sesiones consultadas disponibles para seleccionar sin digitar UUID.</summary>
     public ObservableCollection<OpcionSesionConsultada> SesionesDisponibles { get; } = [];
@@ -44,9 +45,9 @@ public sealed partial class PantallaAdoptarResolucionViewModel
 
     partial void OnSesionSeleccionadaChanged(OpcionSesionConsultada? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.SesionId) || string.IsNullOrWhiteSpace(SesionId)))
+        if (!_recargandoSesiones)
         {
-            SesionId = value.SesionId;
+            SesionId = value?.SesionId;
         }
     }
 
@@ -86,13 +87,34 @@ public sealed partial class PantallaAdoptarResolucionViewModel
             {
                 _resolucionesConsultadas = true;
                 _filtroResolucionesAplicado = filtro;
-                SesionesDisponibles.Clear();
-                foreach (var sesion in respuesta.Sesiones)
+                var sesionId = SesionId;
+                var seleccionAnterior = SesionSeleccionada;
+                _recargandoSesiones = true;
+                try
                 {
-                    var quorum = sesion.Quorum ? "Con quórum" : "Sin quórum";
-                    var etiqueta = $"{EtiquetasGobierno.TextoTipoOrgano(sesion.TipoOrgano)} · {sesion.InicioUtc} · {quorum}";
-                    SesionesDisponibles.Add(new OpcionSesionConsultada(sesion.SesionId, etiqueta));
+                    SesionSeleccionada = null;
+                    SesionesDisponibles.Clear();
+                    foreach (var sesion in respuesta.Sesiones)
+                    {
+                        var quorum = sesion.Quorum ? "Con quórum" : "Sin quórum";
+                        var etiqueta = $"{EtiquetasGobierno.TextoTipoOrgano(sesion.TipoOrgano)} · {sesion.InicioUtc} · {quorum}";
+                        SesionesDisponibles.Add(new OpcionSesionConsultada(sesion.SesionId, etiqueta));
+                    }
+                    var coincidencia = SesionesDisponibles.FirstOrDefault(s => s.SesionId == sesionId);
+                    if (coincidencia is null && filtro.Length > 0 && seleccionAnterior?.SesionId == sesionId && seleccionAnterior is not null)
+                    {
+                        // El filtro oculta resultados, pero no cambia la sesión que se está editando.
+                        SesionesDisponibles.Insert(0, seleccionAnterior);
+                        coincidencia = seleccionAnterior;
+                    }
+
+                    SesionSeleccionada = coincidencia;
                 }
+                finally
+                {
+                    _recargandoSesiones = false;
+                }
+                SesionId = SesionSeleccionada?.SesionId ?? (filtro.Length > 0 ? sesionId : null);
 
                 ResolucionSeleccionada = null;
                 _resolucionesEnTabla.Clear();

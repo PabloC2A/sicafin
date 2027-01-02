@@ -3,11 +3,14 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaGestionDocumental"
              x:DataType="pan:PantallaGestionDocumentalViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Gestión documental financiera"
                                RutaNavegacion="Inicio › Administración › Organización › Gestión documental financiera"
@@ -21,12 +24,17 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="10"
+                  IsVisible="{Binding Ocupado}"
+                  AutomationProperties.LiveSetting="Polite">
+        <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                           IsIndeterminate="True"
+                           Width="18" Height="18"
+                           VerticalAlignment="Center" />
+        <TextBlock Text="Procesando gestión documental…"
+                   Classes="texto-secundario"
+                   VerticalAlignment="Center" />
+      </StackPanel>
 
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Expedientes y documentos financieros">
@@ -34,32 +42,28 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar expediente documental" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="10">
+                <TextBlock Text="El expediente se consulta por la entidad seleccionada hasta disponer de un listado general."
+                           Classes="texto-secundario" TextWrapping="Wrap" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Buscar socio por documento" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposIdentificacionBusqueda}"
-                              SelectedItem="{Binding TipoIdentificacionSocioBusqueda, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch"
-                              AutomationProperties.Name="Tipo de identificación de socio" />
+                    <TextBlock Text="Tipo de entidad *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding EntidadesOpciones}" SelectedValue="{Binding EntidadTipoConsulta, Mode=TwoWay}"
+                              SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionDocumentalCatalogo}"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionDocumentalCatalogo}"
+                              HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de entidad consulta" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="Cédula, RUC o pasaporte" Texto="{Binding IdentificacionSocioBusqueda}" />
-                  <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="boton-secundario"
-                          Content="Buscar socio" Command="{Binding BuscarSocioExpedienteCommand}" />
+                  <StackPanel Spacing="4" IsVisible="{Binding ConsultaEsSocio}">
+                    <TextBlock Text="Buscar socio *" Classes="etiqueta-campo" />
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocio}" AutomationProperties.Name="Buscar socio del expediente" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Referencia técnica de entidad *" Texto="{Binding EntidadIdConsulta}" IsVisible="{Binding !ConsultaEsSocio}" />
                 </diseno:GrillaCamposAdaptativa>
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenSocioExpediente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <TextBlock Text="{Binding ResumenSocioExpediente}" TextWrapping="Wrap" />
                 </Border>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de entidad *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposEntidad}" SelectedItem="{Binding EntidadTipoConsulta}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de entidad consulta" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Referencia de entidad *" Texto="{Binding EntidadIdConsulta}" />
-                  <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="boton-secundario"
-                          Content="Consultar expediente" Command="{Binding ListarExpedienteCommand}" />
-                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Right" Classes="boton-secundario"
+                        Content="Consultar expediente" Command="{Binding ListarExpedienteCommand}" />
                 <tablas:TablaTexto DataContext="{Binding TablaDocumentos}" />
               </StackPanel>
             </Border>
@@ -71,17 +75,35 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar política institucional o nueva versión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="Indique la vigencia en el calendario y asocie la política existente cuando registre una nueva versión."
+                           Classes="texto-secundario" TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Código de política *" Texto="{Binding CodigoPolitica}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Ámbito" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding AmbitosPolitica}" SelectedItem="{Binding AmbitoPolitica}"
+                    <ComboBox ItemsSource="{Binding AmbitosOpciones}" SelectedValue="{Binding AmbitoPolitica, Mode=TwoWay}"
+                              SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionDocumentalCatalogo}"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionDocumentalCatalogo}"
                               HorizontalAlignment="Stretch" AutomationProperties.Name="Ámbito política" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Nombre de política *" Texto="{Binding NombrePolitica}" />
-                  <form:CampoTexto Etiqueta="Vigente desde (yyyy-MM-dd) *" Texto="{Binding VigenteDesdePolitica}" />
-                  <form:CampoTexto Etiqueta="Vigente hasta (opcional)" Texto="{Binding VigenteHastaPolitica}" />
-                  <form:CampoTexto Etiqueta="ID política existente (para nueva versión)" Texto="{Binding PoliticaIdVersion}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaVigenteDesdePolitica" Text="Vigente desde *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding VigenteDesdePolitica, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                     AutomationProperties.LabeledBy="{Binding #EtiquetaVigenteDesdePolitica}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaVigenteHastaPolitica" Text="Vigente hasta (opcional)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding VigenteHastaPolitica, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                     AutomationProperties.LabeledBy="{Binding #EtiquetaVigenteHastaPolitica}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Política registrada en esta sesión" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding PoliticasSesion}" SelectedItem="{Binding PoliticaSesionSeleccionada, Mode=TwoWay}"
+                              PlaceholderText="Seleccione una política" HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Política institucional" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Referencia técnica de política (si no está en la sesión)" Texto="{Binding PoliticaIdVersion}" IsVisible="{Binding PoliticaSinSeleccionSesion}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Autorización externa (opcional)" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding AutorizacionesExternasDisponibles}"
@@ -90,7 +112,7 @@
                               PlaceholderText="Sin autorización externa"
                               AutomationProperties.Name="Autorización externa de política" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="ID archivo digital (opcional)" Texto="{Binding ArchivoPoliticaId}" />
+                  <form:CampoTexto Etiqueta="Archivo digital (opcional)" Texto="{Binding ArchivoPoliticaId}" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Resumen de cambios" Texto="{Binding ResumenCambiosPolitica}" />
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">

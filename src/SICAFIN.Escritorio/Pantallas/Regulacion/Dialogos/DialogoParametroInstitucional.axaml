@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
@@ -21,8 +22,16 @@
           <form:CampoTexto Etiqueta="Valor entero *" Texto="{Binding Pantalla.InstValorParametroTexto}" />
           <form:CampoTexto Etiqueta="Unidad *" Texto="{Binding Pantalla.InstUnidadParametro}"
                            Ayuda="Ej.: DIAS_CALENDARIO, CENTAVOS, MILLONESIMAS" />
-          <form:CampoTexto Etiqueta="Vigente desde (yyyy-MM-dd) *" Texto="{Binding Pantalla.InstVigenteDesde}" />
-          <form:CampoTexto Etiqueta="Vigente hasta (opcional)" Texto="{Binding Pantalla.InstVigenteHasta}" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.InstVigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Vigente desde" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Vigente hasta (opcional)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.InstVigenteHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Vigente hasta" />
+          </StackPanel>
           <form:CampoTexto Etiqueta="Referencia de origen (opcional)" Texto="{Binding Pantalla.InstReferenciaOrigen}"
                            Ayuda="Ej.: Estatuto Art. 14 / Acta 015-2026" />
         </diseno:GrillaCamposAdaptativa>

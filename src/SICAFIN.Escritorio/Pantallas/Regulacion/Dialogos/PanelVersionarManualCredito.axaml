@@ -1,11 +1,11 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelVersionarManualCredito"
              x:DataType="pan:FormularioVersionarManualCredito">
@@ -23,11 +23,10 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
-                      SelectedItem="{Binding Pantalla.ResolucionAprobacionSeleccionada}"
-                      HorizontalAlignment="Stretch"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                      AutomationProperties.Name="Resolución aprobatoria" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ResolucionAprobacionSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione o busque una resolución"
+                                   AutomationProperties.Name="Resolución aprobatoria" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaDesdeManual" Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -45,25 +44,30 @@
                              AutomationProperties.Name="Fecha envío SEPS" AutomationProperties.LabeledBy="{Binding #EtiquetaEnvioManual}" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
+
         <TextBlock Text="Archivo del manual" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Archivo existente (si no adjunta)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenArchivo}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenArchivo}" />
             </Border>
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ArchivosDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ArchivoSeleccionado, Mode=TwoWay}"
+                                   MarcadorPosicion="Seleccione un archivo del historial"
+                                   AutomationProperties.Name="Archivo existente del historial" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ClasificacionesArchivo}" SelectedItem="{Binding Pantalla.ClasificacionArchivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Clasificación del archivo adjunto"/>
+            <ComboBox ItemsSource="{Binding Pantalla.ClasificacionesArchivo}" SelectedItem="{Binding Pantalla.ClasificacionArchivo}" HorizontalAlignment="Stretch" AutomationProperties.Name="Clasificación del archivo adjunto" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
           <StackPanel Spacing="4" VerticalAlignment="Center">
             <TextBlock Text="Adjunto del manual" Classes="etiqueta-campo" />
-            <SelectableTextBlock Text="{Binding Pantalla.NombreArchivoCargado}" TextWrapping="Wrap"
-                                 AutomationProperties.LiveSetting="Polite"
-                                 IsVisible="{Binding Pantalla.NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.NombreArchivoCargado}"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    IsVisible="{Binding Pantalla.NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Button Classes="boton-accion-fila" Command="{Binding Pantalla.ElegirArchivoManualCommand}"
@@ -77,11 +81,93 @@
             </Button>
           </StackPanel>
         </Grid>
-        <TextBlock Text="Aprobación y requisitos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-        <form:CampoTexto Etiqueta="Niveles de aprobación (opcional)" Texto="{Binding Pantalla.NivelesTexto}" Multilinea="True"
-                         Ayuda="monto_desde_usd|monto_hasta_usd|BAJO/MEDIO/ALTO|organo_uuid|firmas" />
-        <form:CampoTexto Etiqueta="Requisitos documentales (opcional)" Texto="{Binding Pantalla.RequisitosTexto}" Multilinea="True"
-                         Ayuda="producto_uuid|documento|SI/NO|aplica_garante_SI_NO" />
+
+        <TextBlock Text="Niveles de aprobación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <Border Classes="resumen-operacion" Padding="12">
+          <StackPanel Spacing="10">
+            <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="10">
+              <form:CampoTexto Etiqueta="Monto desde (USD) *" Texto="{Binding Pantalla.NivelMontoDesdeTexto}" />
+              <form:CampoTexto Etiqueta="Monto hasta (USD, opcional)" Texto="{Binding Pantalla.NivelMontoHastaTexto}" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Riesgo máximo *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Pantalla.RiesgosDisponibles}" SelectedItem="{Binding Pantalla.NivelRiesgoMax}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Riesgo máximo" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="Firmas requeridas *" Texto="{Binding Pantalla.NivelFirmasTexto}" />
+            </diseno:GrillaCamposAdaptativa>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Órgano de aprobación *" Classes="etiqueta-campo" />
+              <form:SelectorBuscable Elementos="{Binding Pantalla.OrganosDisponibles}"
+                                     ElementoSeleccionado="{Binding Pantalla.NivelOrganoSeleccionado, Mode=TwoWay}"
+                                     MarcadorPosicion="Seleccione o busque un órgano"
+                                     AutomationProperties.Name="Órgano de aprobación" />
+            </StackPanel>
+            <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Agregar nivel"
+                    Command="{Binding Pantalla.AgregarNivelEntradaCommand}" />
+            <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="200"
+                     ItemsSource="{Binding Pantalla.NivelesEntrada}"
+                     IsVisible="{Binding Pantalla.NivelesEntrada.Count}"
+                     AutomationProperties.Name="Niveles de aprobación agregados">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:FilaNivelManualEntrada">
+                  <Border Classes="fila-datos">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Resumen}" />
+                      <Button Grid.Column="1" Classes="boton-accion-fila"
+                              AutomationProperties.Name="Quitar nivel" ToolTip.Tip="Quitar nivel"
+                              Command="{Binding $parent[pan:PanelVersionarManualCredito].((pan:FormularioVersionarManualCredito)DataContext).Pantalla.QuitarNivelEntradaCommand}"
+                              CommandParameter="{Binding}">
+                        <material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ColorTextoError}" />
+                      </Button>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Requisitos documentales" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <Border Classes="resumen-operacion" Padding="12">
+          <StackPanel Spacing="10">
+            <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="10">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Producto *" Classes="etiqueta-campo" />
+                <form:SelectorBuscable Elementos="{Binding Pantalla.ProductosDisponibles}"
+                                       ElementoSeleccionado="{Binding Pantalla.ReqProductoSeleccionado, Mode=TwoWay}"
+                                       MarcadorPosicion="Seleccione o busque un producto"
+                                       AutomationProperties.Name="Producto del requisito" />
+              </StackPanel>
+              <form:CampoTexto Etiqueta="Documento *" Texto="{Binding Pantalla.ReqDocumentoNombre}" />
+            </diseno:GrillaCamposAdaptativa>
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="16">
+              <CheckBox Grid.Column="0" Content="Obligatorio" IsChecked="{Binding Pantalla.ReqObligatorio}" VerticalAlignment="Center" />
+              <CheckBox Grid.Column="1" Content="Aplica garante" IsChecked="{Binding Pantalla.ReqAplicaGarante}" VerticalAlignment="Center" />
+              <Button Grid.Column="2" HorizontalAlignment="Right" Classes="boton-secundario" Content="Agregar requisito"
+                      Command="{Binding Pantalla.AgregarRequisitoEntradaCommand}" />
+            </Grid>
+            <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="200"
+                     ItemsSource="{Binding Pantalla.RequisitosEntrada}"
+                     IsVisible="{Binding Pantalla.RequisitosEntrada.Count}"
+                     AutomationProperties.Name="Requisitos documentales agregados">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:FilaRequisitoManualEntrada">
+                  <Border Classes="fila-datos">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Resumen}" />
+                      <Button Grid.Column="1" Classes="boton-accion-fila"
+                              AutomationProperties.Name="Quitar requisito" ToolTip.Tip="Quitar requisito"
+                              Command="{Binding $parent[pan:PanelVersionarManualCredito].((pan:FormularioVersionarManualCredito)DataContext).Pantalla.QuitarRequisitoEntradaCommand}"
+                              CommandParameter="{Binding}">
+                        <material:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ColorTextoError}" />
+                      </Button>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

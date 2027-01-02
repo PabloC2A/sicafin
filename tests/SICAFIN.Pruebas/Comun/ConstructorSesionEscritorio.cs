@@ -72,7 +72,7 @@ public sealed class ConstructorSesionEscritorio
         var canal = new CanalServicio(
             _manejador ?? new ServidorGrpcSimulado(),
             opciones: null,
-            reloj: _reloj ?? new FakeTimeProvider(DateTimeOffset.UtcNow),
+            reloj: _reloj ?? new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero)),
             despachadorUi: DespachadorInmediato.Instancia);
         canal.EstablecerSesion(_tokenSesion);
         return canal;

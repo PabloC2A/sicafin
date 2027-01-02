@@ -152,7 +152,7 @@ public sealed class AlmacenArchivoDigitalLocal : IAlmacenArchivoDigital
         var rutaFinal = ObtenerRutaArchivo(archivoId);
         Directory.CreateDirectory(_directorioRaiz);
 
-        var rutaTemporal = Path.Combine(_directorioRaiz, $"{archivoId:D}.{Guid.NewGuid():N}.tmp");
+        var rutaTemporal = Path.Combine(_directorioRaiz, $"{archivoId:D}.{Guid.CreateVersion7():N}.tmp");
         try
         {
             await using (var flujo = new FileStream(

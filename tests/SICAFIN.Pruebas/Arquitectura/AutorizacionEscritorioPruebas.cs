@@ -86,8 +86,7 @@ public sealed partial class AutorizacionEscritorioPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0,
-            $"Se encontraron acoplamientos de rol en SICAFIN.Escritorio:{Environment.NewLine}{string.Join(Environment.NewLine, hallazgos)}");
+        Assert.Empty(hallazgos);
     }
 
     [Fact]
@@ -118,8 +117,7 @@ public sealed partial class AutorizacionEscritorioPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0,
-            $"Use CatalogoPermisos en lugar de cadenas sueltas en SICAFIN.Escritorio:{Environment.NewLine}{string.Join(Environment.NewLine, hallazgos)}");
+        Assert.Empty(hallazgos);
     }
 
     [GeneratedRegex(@"""d\d+\.[a-z0-9_.:]+""")]

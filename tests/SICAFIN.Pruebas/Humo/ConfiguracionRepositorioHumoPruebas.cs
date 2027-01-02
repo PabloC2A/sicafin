@@ -175,7 +175,8 @@ public sealed class ConfiguracionRepositorioHumoPruebas
             Assert.True(File.Exists(rutaSkill), $"Falta SKILL.md en {nombre}.");
 
             var lineas = File.ReadAllLines(rutaSkill);
-            Assert.True(lineas.Length >= 5 && lineas[0].Trim() == "---", $"{nombre} debe iniciar con frontmatter YAML.");
+            Assert.True(lineas.Length >= 5, $"{nombre} debe incluir un frontmatter YAML.");
+            Assert.Equal("---", lineas[0].Trim());
 
             var cierre = Array.FindIndex(lineas, 1, static l => l.Trim() == "---");
             Assert.True(cierre > 1, $"{nombre} no cierra su frontmatter YAML.");

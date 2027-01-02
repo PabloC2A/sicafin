@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCuentasGrupoYCumplimiento"
+             x:DataType="pan:PantallaCuentasGrupoYCumplimientoViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Cuentas, grupo y cumplimiento"
+                               RutaNavegacion="Inicio › Administración › Sistema › Operación técnica › Cuentas, grupo y cumplimiento"
+                               Subtitulo="Evalúe cuentas inactivas, reclasifique el grupo normativo y ejecute reglas de cumplimiento." />
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando la operación actual"
+                         AutomationProperties.LiveSetting="Polite" />
+      <Border Classes="banner-informativo">
+        <TextBlock Text="Área técnica exclusiva para administración. Cada proceso modifica estados o genera alertas y solicita confirmación previa."
+                   TextWrapping="Wrap" />
+      </Border>
+
+      <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeMarcarInactivas}">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <material:MaterialIcon Kind="AccountClockOutline" Width="22" Height="22" Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+              <TextBlock Text="Cuentas inactivas" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Classes="texto-secundario" TextWrapping="Wrap"
+                       Text="Evalúa las cuentas de ahorro sin movimiento hasta una fecha de corte y aplica el estado correspondiente." />
+            <Button Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Marcar inactivas"
+                    Command="{Binding AbrirCuentasInactivasCommand}" />
+          </Grid>
+        </Border>
+
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeReclasificarGrupo}">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <material:MaterialIcon Kind="OfficeBuildingCogOutline" Width="22" Height="22" Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+              <TextBlock Text="Grupo normativo" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Classes="texto-secundario" TextWrapping="Wrap"
+                       Text="Evalúa el nivel de activos totales frente al tope vigente y reclasifica el grupo institucional de la caja." />
+            <Button Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Reclasificar grupo"
+                    Command="{Binding AbrirReclasificarGrupoCommand}" />
+          </Grid>
+        </Border>
+
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEvaluarReglas}">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <material:MaterialIcon Kind="ShieldCheckOutline" Width="22" Height="22" Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+              <TextBlock Text="Reglas de cumplimiento" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Classes="texto-secundario" TextWrapping="Wrap"
+                       Text="Ejecuta las reglas automáticas vigentes para el momento seleccionado y genera alertas ante incumplimientos." />
+            <Button Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Evaluar reglas"
+                    Command="{Binding AbrirEvaluarReglasCommand}" />
+          </Grid>
+        </Border>
+      </diseno:GrillaCamposAdaptativa>
+
+      <Border Classes="tarjeta" IsVisible="{Binding TablaEvaluaciones.Paginador.HayResultados}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Última evaluación de reglas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <tablas:TablaTexto DataContext="{Binding TablaEvaluaciones}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Ejecuciones registradas en esta sesión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <prim:TextoResumenLinea Text="{Binding ResumenCumplimiento}"
+                                  IsVisible="{Binding ResumenCumplimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <tablas:TablaTexto DataContext="{Binding TablaEjecucionesCumplimiento}"
+                             IsVisible="{Binding Paginador.HayResultados}" />
+          <prim:EstadoVacio Titulo="Sin ejecuciones en esta sesión"
+                          Mensaje="Ejecute una evaluación de cuentas, grupo o reglas para ver el resultado aquí."
+                          IsVisible="{Binding TablaEjecucionesCumplimiento.Paginador.Vacio}"
+                          MostrarAccion="False" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

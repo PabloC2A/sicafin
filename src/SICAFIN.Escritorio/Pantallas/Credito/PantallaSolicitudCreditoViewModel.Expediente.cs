@@ -60,7 +60,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel
                 _expedienteConsultado = true;
                 _solicitudExpedienteConsultada = r.SolicitudId;
                 Canal.Operativo.UltimaSolicitudCreditoId = r.SolicitudId;
-                ResumenExpediente = $"Expediente {r.ExpedienteCreditoId} ({r.Estado}) · Faltantes: {r.DocumentosFaltantes.Count}"
+                ResumenExpediente = $"Expediente {FormatosOperativos.ReferenciaCortaUuid(r.ExpedienteCreditoId)} ({EstadoListadoCredito.EtiquetaExpediente(r.Estado)}) · Faltantes: {r.DocumentosFaltantes.Count}"
                     + (string.IsNullOrWhiteSpace(r.FechaCierre) ? string.Empty : $" · Cierre {FechaVisible.Formatear(r.FechaCierre)}");
 
                 _adjuntos.Clear();
@@ -155,7 +155,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel
                 return await llamada.ResponseAsync.ConfigureAwait(false);
             },
             static r => r.Exito && r.Documento is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo adjuntar el documento al expediente." },
-            r => PublicarAviso(TipoNotificacion.Exito, $"Documento adjuntado · Expediente {r.Documento!.EstadoExpediente}."),
+            r => PublicarAviso(TipoNotificacion.Exito, $"Documento adjuntado · Expediente {EstadoListadoCredito.EtiquetaExpediente(r.Documento!.EstadoExpediente)}."),
             ct);
 
         if (_expedienteConsultado && TipoMensaje == TipoNotificacion.Exito

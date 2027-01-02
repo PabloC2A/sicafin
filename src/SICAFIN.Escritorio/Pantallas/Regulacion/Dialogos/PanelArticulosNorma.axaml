@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelArticulosNorma"
+             x:DataType="pan:FormularioArticulosNorma">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="{Binding TituloNorma}"
+                              Subtitulo="Artículos y obligaciones de reporte asociados a la norma seleccionada."
+                              MostrarBotonAceptar="False"
+                              TextoCancelar="Cerrar"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12">
+        <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                           IsActive="{Binding Pantalla.CargandoArticulos}" IsVisible="{Binding Pantalla.CargandoArticulos}"
+                           AutomationProperties.Name="Cargando artículos y obligaciones" AutomationProperties.LiveSetting="Polite" />
+        <StackPanel Spacing="8">
+          <TextBlock Text="Artículos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <tablas:TablaEstandar x:Name="TablaArticulosNorma" AnchoMinimoContenido="760"
+                                IsVisible="{Binding !Pantalla.TablaArticulos.Paginador.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="105,*,115,130,125,92" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="ARTÍCULO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="RESUMEN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ÁMBITO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="DEROGADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding Pantalla.TablaArticulos.Paginador.Elementos}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaTexto">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="105,*,115,130,125,92" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="{Binding C1}" VerticalAlignment="Center" Classes="entidad-mono" />
+                        <TextBlock Grid.Column="1" Text="{Binding C2}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding C3}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding C4}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding C5}" VerticalAlignment="Center" Classes="entidad-mono" />
+                        <Button Grid.Column="5"
+                                Classes="boton-accion-fila"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="Derogar artículo"
+                                ToolTip.Tip="Derogar artículo"
+                                IsVisible="{Binding $parent[pan:PanelArticulosNorma].((pan:FormularioArticulosNorma)DataContext).Pantalla.PuedeEditar}"
+                                CommandParameter="{Binding}"
+                                Command="{Binding $parent[pan:PanelArticulosNorma].((pan:FormularioArticulosNorma)DataContext).Pantalla.AbrirDerogarArticuloCommand}">
+                          <material:MaterialIcon Kind="FileCancelOutline" Width="18" Height="18" Foreground="{DynamicResource ColorError}" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding Pantalla.TablaArticulos.Paginador}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="BandejaVacia"
+                            Titulo="Sin artículos"
+                            Mensaje="La norma seleccionada no tiene artículos para mostrar."
+                            MostrarAccion="False"
+                            IsVisible="{Binding Pantalla.TablaArticulos.Paginador.Vacio}" />
+        </StackPanel>
+        <StackPanel Spacing="8">
+          <TextBlock Text="Obligaciones de reporte" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <tablas:TablaEstandar x:Name="TablaObligacionesNorma" AnchoMinimoContenido="760"
+                                IsVisible="{Binding !Pantalla.TablaObligaciones.Paginador.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="130,*,110,115,140" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="PERIODICIDAD" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="DÍA / PLAZO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="FORMATO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="NORMA" Classes="encabezado-lista-entidad" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding Pantalla.TablaObligaciones.Paginador.Elementos}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaTexto">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="130,*,110,115,140" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="{Binding C1}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Text="{Binding C2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" />
+                        <TextBlock Grid.Column="2" Text="{Binding C3}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding C4}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding C5}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C5}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding Pantalla.TablaObligaciones.Paginador}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="BandejaVacia"
+                            Titulo="Sin obligaciones"
+                            Mensaje="La norma seleccionada no tiene obligaciones de reporte para mostrar."
+                            MostrarAccion="False"
+                            IsVisible="{Binding Pantalla.TablaObligaciones.Paginador.Vacio}" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

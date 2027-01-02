@@ -1,4 +1,4 @@
-using SICAFIN.Dominio.Comun;
+﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Dominio.Recaudacion;

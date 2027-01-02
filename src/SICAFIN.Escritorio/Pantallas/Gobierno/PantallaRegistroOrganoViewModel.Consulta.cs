@@ -6,7 +6,10 @@ using SICAFIN.Escritorio.Presentacion.Paginacion;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Fila de órgano institucional consultado en el servidor.</summary>
-public sealed record FilaOrganoTabla(string OrganoId, string Tipo, string Modalidad, string Integracion);
+public sealed record FilaOrganoTabla(string OrganoId, string Tipo, string Modalidad, string Integracion)
+{
+    public string Referencia => OrganoId.Length > 8 ? OrganoId[..8] : OrganoId;
+}
 
 public sealed partial class PantallaRegistroOrganoViewModel
 {

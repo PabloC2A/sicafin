@@ -14,11 +14,12 @@ namespace SICAFIN.Servicio.Modulos.RiesgoCrediticio;
 /// traduce los mensajes de transporte y delega sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
-public sealed class RiesgoYProvisionesGrpc(
+public sealed partial class RiesgoYProvisionesGrpc(
     ServicioCalificarYProvisionarCartera servicioCartera,
     ServicioCalificarOtrosActivosDeRiesgo servicioOtrosActivos,
     ServicioElaborarInformeDeCalificacion servicioInforme,
-    ServicioCastigarCredito servicioCastigo)
+    ServicioCastigarCredito servicioCastigo,
+    ServicioListarInformesCalificacion? listadoInformes = null)
     : ServicioRiesgoYProvisiones.ServicioRiesgoYProvisionesBase
 {
     /// <summary>Califica y provisiona la cartera vigente al corte.</summary>

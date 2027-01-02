@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.PrevencionLavado;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
@@ -22,7 +23,7 @@ public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) 
     public string Modulo => "Prevención de lavado";
     protected override EntidadComando EntidadComprobante => EntidadComando.SenalAlerta;
     protected override string Entidad => "el registro de la señal";
-    protected override string MensajeConfirmado(Guid id) => $"Señal registrada. Identificador: {id:D}.";
+    protected override string MensajeConfirmado(Guid id) => "Señal de alerta registrada correctamente.";
 
     /// <summary>Paginador de señales de alerta consultadas (8 filas por hoja).</summary>
     public PaginadorLista<FilaSenalAlertaTabla> PaginadorSenales { get; } = new(8);
@@ -30,6 +31,24 @@ public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) 
     [ObservableProperty] public partial string? Codigo { get; set; }
     [ObservableProperty] public partial string? Descripcion { get; set; }
     [ObservableProperty] public partial string? Tipologia { get; set; }
+
+    [RelayCommand]
+    private void VerDetalleSenal(FilaSenalAlertaTabla? fila)
+    {
+        if (fila is null)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new DetalleRegistroModal(
+            "Detalle de la señal de alerta",
+            [
+                new CampoDetalleRegistro("Código", fila.Codigo),
+                new CampoDetalleRegistro("Descripción", fila.Descripcion),
+                new CampoDetalleRegistro("Tipología", fila.Tipologia),
+            ],
+            CerrarFormularioFlotante));
+    }
 
     [RelayCommand]
     private void AbrirModalRegistro()

@@ -67,7 +67,7 @@ public sealed class ComposicionPruebas : IDisposable
 
         using var canal = new CanalServicio(new SocketsHttpHandler());
         canal.EstablecerSesion("token-de-prueba");
-        var cliente = canal.Cliente<ClientePruebaCanal>();
+        var cliente = canal.ClienteConFabrica(static invocador => new ClientePruebaCanal(invocador));
 
         Assert.NotNull(cliente);
     }
@@ -78,25 +78,33 @@ public sealed class ComposicionPruebas : IDisposable
     {
         using var composicion = new Composicion(
             new SocketsHttpHandler(),
-            ensambladosAdicionales: typeof(ComposicionPruebas).Assembly);
+            fabricasAdicionales: [static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal)]);
 
         Assert.NotNull(composicion.Canal);
         Assert.NotNull(composicion.Catalogo);
         Assert.NotNull(composicion.ModeloPrincipal);
         Assert.Contains(composicion.Catalogo.Pantallas, p => p.Titulo == "Pantalla de prueba");
 
-        var (titulo, cantidadMenu) = await SesionAvalonia.Ejecutar(() =>
+        await SesionAvalonia.Ejecutar(() =>
         {
             var ventana = composicion.CrearVentanaPrincipal();
-            ventana.Show();
-            var lista = ventana.GetLogicalDescendants().OfType<ListBox>().Single();
-            var resultado = (ventana.Title, lista.ItemCount);
-            ventana.Close();
-            return resultado;
-        });
+            try
+            {
+                ventana.Show();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.Equal("SICAFIN", ventana.Title);
+                Assert.Same(composicion.ModeloPrincipal, ventana.DataContext);
+                Assert.False(composicion.ModeloPrincipal.EstaAutenticado);
+                var contenido = Assert.IsType<ContentControl>(ventana.FindControl<ContentControl>("ContenidoPantalla"));
+                Assert.Same(composicion.ModeloPrincipal.PantallaActiva, contenido.Content);
+            }
+            finally
+            {
+                ventana.Close();
+            }
 
-        Assert.Equal("SICAFIN", titulo);
-        Assert.True(cantidadMenu >= 1);
+            return true;
+        });
     }
 
     [Fact]
@@ -123,7 +131,7 @@ public sealed class ComposicionPruebas : IDisposable
             }
             """);
 
-        using var composicion = Composicion.CrearDesdeConfiguracion(rutaConfig, typeof(ComposicionPruebas).Assembly);
+        using var composicion = Composicion.CrearDesdeConfiguracion(rutaConfig, static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal));
         Assert.NotNull(composicion.Canal);
 
         // Archivo faltante y archivos inválidos lanzan InvalidOperationException con mensaje claro.

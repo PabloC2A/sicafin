@@ -1,22 +1,38 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.PrevencionLavado;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Formulario modal para registrar al oficial de cumplimiento.</summary>
+public sealed record FormularioOficialCumplimiento(PantallaOficialYPlanPrevencionViewModel Pantalla);
+
+/// <summary>Formulario modal para planificar el año de prevención de lavado.</summary>
+public sealed record FormularioPlanAnualPrevencion(PantallaOficialYPlanPrevencionViewModel Pantalla);
+
+/// <summary>Formulario modal para registrar una capacitación en prevención de lavado.</summary>
+public sealed record FormularioCapacitacionPrevencion(PantallaOficialYPlanPrevencionViewModel Pantalla);
 
 /// <summary>Registro de oficial de cumplimiento, planificación anual y capacitaciones de prevención de lavado.</summary>
 public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOperativaViewModel, IPantalla
 {
+    private CancellationTokenSource? _busquedaOficialCts;
+    private string? _textoOficialConfirmado;
+
     /// <inheritdoc />
     public PantallaOficialYPlanPrevencionViewModel(CanalServicio canal) : base(canal)
     {
         AnioPlanTexto = Canal.Reloj.GetLocalNow().Year.ToString(CultureInfo.InvariantCulture);
+        BuscadorOficial = new BuscadorSocioPredictivoViewModel(canal, SeleccionarOficialAsync, BuscarTextoOficialAsync);
+        BuscadorOficial.PropertyChanged += AlCambiarTextoOficial;
         TablaPlanes.FilaSeleccionada += fila =>
         {
             if (fila.Id is { Length: > 0 } id)
@@ -26,6 +42,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             }
         };
     }
+
+    public BuscadorSocioPredictivoViewModel BuscadorOficial { get; }
 
     /// <inheritdoc />
     public string Titulo => "Oficial y plan de prevención";
@@ -40,8 +58,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
 
-    public IReadOnlyList<string> Modalidades { get; } = ["INTERNO", "TERCERIZADO"];
-    public IReadOnlyList<string> Calidades { get; } = ["TITULAR", "TEMPORAL"];
+    public IReadOnlyList<OpcionPrevencion> Modalidades { get; } = [new("INTERNO", "Interno"), new("TERCERIZADO", "Tercerizado")];
+    public IReadOnlyList<OpcionPrevencion> Calidades { get; } = [new("TITULAR", "Titular"), new("TEMPORAL", "Temporal")];
 
     public TablaTextoViewModel TablaPlanes { get; } = new("PLAN", "AÑO", "OFICIAL", "RESOLUCIÓN", "CAPACITACIONES");
     public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
@@ -100,29 +118,137 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
 
     public string ResumenContraparte => FormatearResumenOpcional(
         ContraparteId,
-        "Opcional: usa Precargar desde sesión o busca por persona abajo.",
+        "Sin contraparte vinculada.",
         "Contraparte vinculada");
 
     public string ResumenPersona => string.IsNullOrWhiteSpace(PersonaId)
-        ? "Opcional: busca por cédula o RUC a la persona designada."
+        ? "Sin persona vinculada."
         : string.IsNullOrWhiteSpace(NombrePersonaEncontrada)
-            ? $"Persona vinculada ({PersonaId.Trim()})."
-            : $"{NombrePersonaEncontrada} ({PersonaId.Trim()}).";
+            ? "Persona vinculada."
+            : $"{NombrePersonaEncontrada}.";
 
     public string ResumenArchivoInformeAnual => FormatearResumenOpcional(
         ArchivoInformeAnualId,
-        "Sin archivo de informe anual adjunto (opcional).",
+        "Sin archivo de informe anual adjunto.",
         "Archivo informe anual");
 
     public string ResumenCapPlan => FormatearResumenOpcional(
         CapPlanId,
-        "Sin plan seleccionado. Elige un plan de la tabla o usa Precargar desde sesión.",
+        "Sin plan seleccionado.",
         "Plan PLA seleccionado");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta}.";
+
+    partial void OnIdentificacionPersonaBusquedaChanged(string value)
+    {
+        BuscarPersonaCommand.Cancel();
+        PersonaId = NombrePersonaEncontrada = string.Empty;
+    }
 
     partial void OnNombrePersonaEncontradaChanged(string value) => OnPropertyChanged(nameof(ResumenPersona));
+
+    private void AlCambiarTextoOficial(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        _busquedaOficialCts?.Cancel();
+        if (!string.Equals(BuscadorOficial.Texto, _textoOficialConfirmado, StringComparison.Ordinal))
+        {
+            _textoOficialConfirmado = null;
+            PersonaId = NombrePersonaEncontrada = string.Empty;
+        }
+    }
+
+    private Task SeleccionarOficialAsync(OpcionBusquedaSocio opcion)
+    {
+        if (UsuarioActualId is null || !PuedeEditar || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _busquedaOficialCts?.Cancel();
+        _textoOficialConfirmado = opcion.Identificacion;
+        BuscadorOficial.Texto = opcion.Identificacion;
+        IdentificacionPersonaBusqueda = opcion.Identificacion;
+        PersonaId = opcion.PersonaId;
+        NombrePersonaEncontrada = opcion.NombreCompleto;
+        if (!string.IsNullOrWhiteSpace(opcion.SocioId))
+        {
+            Canal.Operativo.UltimoSocioId = opcion.SocioId;
+        }
+
+        AvisarExito($"Persona seleccionada: {opcion.NombreCompleto}.");
+        return Task.CompletedTask;
+    }
+
+    private async Task BuscarTextoOficialAsync(string texto)
+    {
+        if (UsuarioActualId is null || !PuedeEditar)
+        {
+            return;
+        }
+
+        IdentificacionPersonaBusqueda = texto;
+        _busquedaOficialCts?.Cancel();
+        _busquedaOficialCts?.Dispose();
+        _busquedaOficialCts = new CancellationTokenSource();
+        var token = _busquedaOficialCts.Token;
+
+        try
+        {
+            await BuscarPersonaPorTextoAsync(texto, () => BuscadorOficial.Texto, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Se inició otra búsqueda o se editó el criterio.
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirOficial()
+    {
+        if (PuedeEditar)
+        {
+            AbrirModalFlotante(new FormularioOficialCumplimiento(this), 720);
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirPlanAnual()
+    {
+        if (PuedeEditar)
+        {
+            AbrirModalFlotante(new FormularioPlanAnualPrevencion(this), 640);
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirCapacitacion(FilaTexto? fila)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (fila?.Id is { Length: > 0 } id)
+        {
+            TablaPlanes.Seleccionada = fila;
+            CapPlanId = id;
+            Canal.Operativo.UltimoPlanPrevencionId = id;
+        }
+
+        if (string.IsNullOrWhiteSpace(CapPlanId))
+        {
+            AvisarError("Seleccione un plan de prevención de la tabla para registrar la capacitación.");
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioCapacitacionPrevencion(this), 640);
+    }
 
     partial void OnResolucionDesignacionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
     {
@@ -148,10 +274,10 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
         }
 
         var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
-        var consultaTask = ConsultarPlanesCommand.CanExecute(null) ? ConsultarPlanesCommand.ExecuteAsync(null) : Task.CompletedTask;
+        var consultaTask = ConsultarPlanesCommand.CanExecute(null) ? ConsultarPlanesAsync(ct) : Task.CompletedTask;
         await Task.WhenAll(organosTask, consultaTask);
 
-        var (_, resoluciones, aviso) = await organosTask.ConfigureAwait(false);
+        var (_, resoluciones, aviso) = await organosTask;
         ResolucionesDisponibles.Clear();
         foreach (var resolucion in resoluciones)
         {
@@ -173,9 +299,12 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     }
 
     [RelayCommand]
-    private async Task BuscarPersonaAsync(CancellationToken ct)
+    private Task BuscarPersonaAsync(CancellationToken ct) =>
+        BuscarPersonaPorTextoAsync(IdentificacionPersonaBusqueda, () => IdentificacionPersonaBusqueda, ct);
+
+    private async Task BuscarPersonaPorTextoAsync(string texto, Func<string> textoActual, CancellationToken ct)
     {
-        var documento = IdentificacionPersonaBusqueda.Trim();
+        var documento = texto.Trim();
         if (documento.Length < 5)
         {
             AvisarError("Ingrese un número de cédula o RUC válido para buscar.");
@@ -189,14 +318,25 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             documento,
             Plazo(),
             ct);
+        ct.ThrowIfCancellationRequested();
+        if (ct.IsCancellationRequested || !string.Equals(documento, textoActual().Trim(), StringComparison.Ordinal))
+        {
+            return;
+        }
         if (socio is null)
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró ninguna persona registrada con esa identificación.");
             return;
         }
 
+        _textoOficialConfirmado = textoActual();
         PersonaId = socio.PersonaId;
         NombrePersonaEncontrada = socio.NombreCompleto;
+        if (socio.EsSocio && !string.IsNullOrWhiteSpace(socio.SocioId))
+        {
+            Canal.Operativo.UltimoSocioId = socio.SocioId;
+        }
+
         AvisarExito($"Persona seleccionada: {socio.NombreCompleto}.");
     }
 
@@ -235,10 +375,10 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             r =>
             {
                 TablaPlanes.Cargar(r.Planes.Select(p => new FilaTexto(
-                    p.PlanPlaId,
+                    $"Plan anual {p.Anio}",
                     p.Anio.ToString(CultureInfo.InvariantCulture),
-                    p.OficialId,
-                    p.ResolucionAprobacionId,
+                    string.IsNullOrWhiteSpace(p.OficialId) ? "Sin oficial vinculado" : "Oficial vinculado",
+                    string.IsNullOrWhiteSpace(p.ResolucionAprobacionId) ? "Sin resolución vinculada" : "Resolución vinculada",
                     $"{p.Capacitaciones.Count} sesión(es)",
                     p.PlanPlaId)));
                 if (r.Planes.FirstOrDefault() is { } primero && string.IsNullOrWhiteSpace(CapPlanId))
@@ -307,7 +447,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             r =>
             {
                 Canal.Operativo.UltimaContraparteId = r.ContraparteId;
-                ResumenOficial = $"Oficial {r.OficialId} ({r.Modalidad} · {r.Calidad}) · Vigencia hasta {r.VigenciaHasta} ({r.MesesVigenciaAplicados} meses).";
+                ResumenOficial = $"Oficial registrado · Vigencia hasta {r.VigenciaHasta} ({r.MesesVigenciaAplicados} meses).";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Oficial de cumplimiento registrado.");
             },
             ct);
@@ -357,7 +498,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             {
                 Canal.Operativo.UltimoPlanPrevencionId = r.PlanPlaId;
                 CapPlanId = r.PlanPlaId;
-                ResumenPlan = $"Plan {r.PlanPlaId} ({r.Anio}) · Próxima revisión manual: {FechaVisible.Formatear(r.FechaProximaRevisionManual)}. {r.RecordatorioNormativo}".Trim();
+                ResumenPlan = $"Plan anual {r.Anio} · Próxima revisión manual: {FechaVisible.Formatear(r.FechaProximaRevisionManual)}. {r.RecordatorioNormativo}".Trim();
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Plan anual de prevención registrado.");
             },
             ct);
@@ -401,7 +543,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             r =>
             {
                 Canal.Operativo.UltimoPlanPrevencionId = r.PlanPlaId;
-                ResumenCapacitacion = $"Capacitación {r.CapacitacionId} · {r.Tema} ({FechaVisible.Formatear(r.Fecha)}, {r.Horas} h) · {r.Asistentes.Count} asistente(s).";
+                ResumenCapacitacion = $"Capacitación · {r.Tema} ({FechaVisible.Formatear(r.Fecha)}, {r.Horas} h) · {r.Asistentes.Count} asistente(s).";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Capacitación de prevención registrada.");
             },
             ct);
@@ -438,17 +581,24 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
-        CancelarConsultaActiva(ConsultarPlanesCommand);
+        _busquedaOficialCts?.Cancel();
+        CancelarConsultaActiva(ConsultarPlanesCommand, BuscarPersonaCommand);
     }
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarPlanesCommand);
+        BuscadorOficial.PropertyChanged -= AlCambiarTextoOficial;
+        _busquedaOficialCts?.Cancel();
+        _busquedaOficialCts?.Dispose();
+        _busquedaOficialCts = null;
+        CancelarConsultaActiva(ConsultarPlanesCommand, BuscarPersonaCommand);
         base.AlLiberar();
     }
 
     protected override void LimpiarFormulario()
     {
+        _textoOficialConfirmado = null;
+        BuscadorOficial.Texto = string.Empty;
         FiltroAnioTexto = ContraparteId = PersonaId = IdentificacionPersonaBusqueda =
             NombrePersonaEncontrada = ResolucionDesignacionId = NumeroCalificacionSeps =
             FechaCalificacion = CodigoUafe = FechaImpedimentos = FechaSeparacionAnterior = ResumenOficial =

@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoCuentasInactivas"
+             x:DataType="pan:FormularioCuentasInactivas">
+  <dialogos:DialogoFormulario Titulo="Marcar cuentas de ahorro inactivas"
+                              Subtitulo="Evalúe cuentas sin movimiento hasta la fecha de corte indicada."
+                              TextoAceptar="Marcar cuentas inactivas"
+                              ComandoAceptar="{Binding Pantalla.SolicitarCuentasInactivasCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeMarcarInactivas}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+          <form:CampoFecha SelectedDate="{Binding Pantalla.InactivasFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                           AutomationProperties.Name="Fecha de corte" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

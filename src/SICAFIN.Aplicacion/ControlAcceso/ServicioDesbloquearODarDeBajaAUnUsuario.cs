@@ -44,6 +44,9 @@ public interface IUsuarioAccesoRepositorio
         DateOnly fechaOperativa,
         CancellationToken ct = default);
 
+    /// <summary>Verifica en solo lectura si el usuario humano existe, está activo y sin baja.</summary>
+    Task<bool> EsUsuarioActivoAsync(Guid usuarioId, CancellationToken ct = default) => Task.FromResult(false);
+
     /// <summary>Carga el agregado <see cref="Usuario"/> completo con sus asignaciones de rol.</summary>
     Task<Usuario?> ObtenerPorId(ITransaccionUnidadDeTrabajo transaccion, Guid usuarioId, CancellationToken ct = default);
 

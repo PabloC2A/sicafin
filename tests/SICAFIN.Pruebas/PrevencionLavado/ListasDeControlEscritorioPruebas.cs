@@ -75,7 +75,7 @@ public sealed class ListasDeControlEscritorioPruebas
                     Assert.Equal(0, transporte.Consultas);
                     Assert.Null(fuente.Text);
                     Assert.Null(fecha.SelectedDate);
-                    Assert.Contains(transporte.ListaId, Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla).Mensaje, StringComparison.Ordinal);
+                    Assert.DoesNotContain(transporte.ListaId, Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla).Mensaje, StringComparison.Ordinal);
                     return;
                 }
 
@@ -95,7 +95,7 @@ public sealed class ListasDeControlEscritorioPruebas
                 Assert.False(modelo.PuedeVerificarCaptura);
                 Assert.Equal(1, transporte.Altas);
                 var vista = Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla);
-                Assert.Contains(transporte.ListaId, vista.Mensaje, StringComparison.Ordinal);
+                Assert.DoesNotContain(transporte.ListaId, vista.Mensaje, StringComparison.Ordinal);
             }
             finally
             {
@@ -157,7 +157,7 @@ public sealed class ListasDeControlEscritorioPruebas
                 Assert.Equal(1, transporte.Altas);
                 Assert.Equal(perderRespuesta ? 3 : 0, transporte.Consultas);
                 Assert.False(modelo.PuedeVerificarCaptura);
-                Assert.Contains(transporte.ListaId, Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla).Mensaje, StringComparison.Ordinal);
+                Assert.DoesNotContain(transporte.ListaId, Assert.IsAssignableFrom<PantallaEscrituraViewModel>(pantalla).Mensaje, StringComparison.Ordinal);
                 Assert.Null(descripcion.Text);
                 Assert.Null(peso.Text);
                 Assert.Null(version.Text);
@@ -243,7 +243,7 @@ public sealed class ListasDeControlEscritorioPruebas
                 }
                 else
                 {
-                    Assert.Contains(transporte.ListaId, vista.Mensaje, StringComparison.Ordinal);
+                    Assert.DoesNotContain(transporte.ListaId, vista.Mensaje, StringComparison.Ordinal);
                     Assert.Null(codigo.Text);
                     Assert.Null(descripcion.Text);
                     Assert.Null(tipologia.Text);

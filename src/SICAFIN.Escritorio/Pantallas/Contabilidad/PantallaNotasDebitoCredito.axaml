@@ -1,49 +1,75 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaNotasDebitoCredito"
              x:DataType="pan:PantallaNotasDebitoCreditoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
-      <diseno:EncabezadoPagina
-                               Titulo="Notas de débito y crédito"
+    <StackPanel Margin="24,12,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Notas de débito y crédito"
                                RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Notas de débito y crédito"
                                Subtitulo="Emite notas de débito o crédito contables sobre cuentas de ahorro con control de doble firma y alertas.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <WrapPanel ItemSpacing="10" LineSpacing="8">
-            <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-            <Button Classes="boton-primario" Content="Registrar nota"
-                    Command="{Binding AbrirFormularioNotaCommand}" IsEnabled="{Binding PuedeEditar}" />
-          </WrapPanel>
+          <Button x:Name="BotonRegistrarNota"
+                  Classes="boton-primario"
+                  Content="Registrar nota"
+                  Command="{Binding AbrirFormularioNotaCommand}"
+                  IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-    <Border Classes="banner-informativo"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    </Border>
-      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+
+      <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                         IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando operación contable"
+                         AutomationProperties.LiveSetting="Polite" />
+
+      <StackPanel Spacing="16">
+        <Border Classes="superficie-tabla" Padding="16,12">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Notas registradas en esta sesión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <prim:InsigniaEstado Texto="Pendiente de doble firma" Tipo="pendiente" IsVisible="{Binding PendienteDobleFirma}" />
+            <prim:TextoResumenLinea Text="{Binding ResumenNota}"
+                                 AutomationProperties.LiveSetting="Polite"
+                                 IsVisible="{Binding ResumenNota, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <TextBox Grid.Column="0"
+                       Text="{Binding TextoBusqueda, Mode=TwoWay}"
+                       PlaceholderText="Buscar por comprobante, asiento, cuenta o tipo…"
+                       AutomationProperties.Name="Buscar notas registradas en la sesión">
+                <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarNotasCommand}" /></TextBox.KeyBindings>
+              </TextBox>
+              <Button Grid.Column="1" Classes="boton-accion-fila" Command="{Binding BuscarNotasCommand}"
+                      ToolTip.Tip="Buscar notas (Enter)" AutomationProperties.Name="Buscar notas">
+                <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
+              </Button>
+              <Button Grid.Column="2"
+                      Classes="boton-secundario"
+                      Content="Limpiar"
+                      Command="{Binding LimpiarBusquedaNotasCommand}"
+                      IsVisible="{Binding TextoBusqueda, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </Grid>
+
+        </StackPanel>
+        </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Notas registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <SelectableTextBlock Text="{Binding ResumenNota}" TextWrapping="Wrap"
-                                 IsVisible="{Binding ResumenNota, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorNotas.Vacio}">
+            <tablas:TablaEstandar AnchoMinimoContenido="900" IsVisible="{Binding !PaginadorNotas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="130,120,120,80,100,110,*" ColumnSpacing="8">
+                <Grid ColumnDefinitions="140,120,140,100,140,160,*" ColumnSpacing="8">
                   <TextBlock Grid.Column="0" Text="COMPROBANTE" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="ASIENTO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="CUENTA" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="3" Text="TIPO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="MONTO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="5" Text="SALDO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="6" Text="FECHA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="MONTO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="5" Text="SALDO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="6" Text="FECHA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -51,14 +77,14 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaNotaContableTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="130,120,120,80,100,110,*" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Comprobante}" />
-                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding NumeroAsiento}" />
-                          <TextBlock Grid.Column="2" Text="{Binding NumeroCuenta}" />
-                          <TextBlock Grid.Column="3" Text="{Binding TipoNota}" />
-                          <TextBlock Grid.Column="4" Text="{Binding Monto}" />
-                          <TextBlock Grid.Column="5" Text="{Binding SaldoResultante}" />
-                          <TextBlock Grid.Column="6" Text="{Binding FechaContable, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
+                        <Grid ColumnDefinitions="140,120,140,100,140,160,*" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Comprobante}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding NumeroAsiento}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding NumeroCuenta}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding TipoNota}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Classes="entidad-mono" Text="{Binding Monto}" TextAlignment="Right" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Classes="entidad-mono" Text="{Binding SaldoResultante}" TextAlignment="Right" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="6" Classes="entidad-mono" TextAlignment="Right" Text="{Binding FechaContable, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>
@@ -69,9 +95,11 @@
                 <tablas:PaginacionControl DataContext="{Binding PaginadorNotas}" />
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
-            <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin notas en esta sesión"
+            <prim:EstadoVacio Icono="Contabilidad"
+                              Titulo="Sin notas en esta sesión"
                               Mensaje="Registre una nota de débito o crédito para ver el comprobante emitido."
-                              MostrarAccion="False" IsVisible="{Binding PaginadorNotas.Vacio}" />
+                              MostrarAccion="False"
+                              IsVisible="{Binding PaginadorNotas.Vacio}" />
           </StackPanel>
         </Border>
       </StackPanel>

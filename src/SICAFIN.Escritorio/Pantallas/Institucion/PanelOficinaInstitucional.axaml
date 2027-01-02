@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelOficinaInstitucional"
+             x:DataType="pan:FormularioOficinaInstitucional">
+  <dialogos:DialogoFormulario
+                              Titulo="Editar oficina"
+                              Subtitulo="Actualice la ubicación y los datos operativos de la oficina única."
+                              TextoAceptar="Guardar cambios"
+                              ComandoAceptar="{Binding Pantalla.ActualizarOficinaCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditarOficina}">
+        <TextBlock Text="Parroquia" Classes="etiqueta-campo" />
+        <ComboBox ItemsSource="{Binding Pantalla.ParroquiasDisponibles}"
+                  SelectedItem="{Binding Pantalla.ParroquiaOficina, Mode=TwoWay}"
+                  HorizontalAlignment="Stretch" AutomationProperties.Name="Parroquia">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="serv:OpcionParroquiaCatalogo">
+              <TextBlock Text="{Binding Etiqueta}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Text="Dirección" Classes="etiqueta-campo" />
+        <TextBox Text="{Binding Pantalla.DireccionOficina, Mode=TwoWay}" MaxLength="2000" AutomationProperties.Name="Dirección" />
+        <TextBlock Text="Referencia (opcional)" Classes="etiqueta-campo" />
+        <TextBox Text="{Binding Pantalla.ReferenciaOficina, Mode=TwoWay}" MaxLength="200" AutomationProperties.Name="Referencia" />
+        <CheckBox Content="Exhibe la autorización en la oficina" IsChecked="{Binding Pantalla.AutorizacionOficina, Mode=TwoWay}" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

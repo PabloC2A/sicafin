@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoReemplazarEstadoFinanciero"
+             x:DataType="pan:FormularioReemplazarEstadoFinanciero">
+  <dialogos:DialogoFormulario Titulo="Reemplazar estado financiero"
+                              Subtitulo="Revise la emisión seleccionada antes de generar su siguiente versión."
+                              TextoAceptar="Continuar a confirmación"
+                              ComandoAceptar="{Binding Pantalla.ReemplazarEstadoFinancieroCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <Border Classes="resumen-operacion">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Emisión seleccionada" Classes="etiqueta-campo" />
+            <TextBlock Text="{Binding Estado.ReferenciaVisible}" />
+            <TextBlock Text="{Binding Estado.TipoVisible}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Estado.FechaCorte, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
+            <TextBlock Text="{Binding Estado.EstadoVisible}" />
+            <TextBlock Text="{Binding Estado.Version, StringFormat='Versión {0}'}" />
+          </StackPanel>
+        </Border>
+        <prim:TextoResumenLinea Text="El archivo adjunto es opcional. La nueva versión conservará el historial de la emisión anterior." />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

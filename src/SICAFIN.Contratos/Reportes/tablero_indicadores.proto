@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package sicafin.reportes.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.Reportes";
+
+import "Comun/comun.proto";
+
+service ServicioTableroIndicadores {
+  rpc ObtenerResumenTableroPorRol (ResumenTableroSolicitud) returns (ResumenTableroRespuesta);
+}
+
+message ResumenTableroSolicitud {
+  string fecha_desde = 1;
+  string fecha_hasta = 2;
+  string preset = 3;
+  repeated string bloques_solicitados = 4;
+}
+
+message ResumenTableroRespuesta {
+  bool exito = 1;
+  sicafin.comun.v1.Error error = 2;
+  string fecha_desde = 3;
+  string fecha_hasta = 4;
+  string agrupacion = 5;
+  string rol_principal = 6;
+  string resumen_alertas = 7;
+  bool hay_alertas = 8;
+  repeated BloqueTableroDatos bloques = 9;
+  repeated ErrorBloqueTablero errores_bloques = 10;
+}
+
+message ErrorBloqueTablero {
+  string clave = 1;
+  string mensaje = 2;
+}
+
+message BloqueTableroDatos {
+  string clave = 1;
+  string titulo = 2;
+  reserved 3, 8;
+  reserved "subtitulo", "nota_pie";
+  repeated KpiTableroDatos kpis = 4;
+  repeated SerieTableroDatos series = 5;
+  repeated FilaRankingTablero ranking = 6;
+  repeated FilaMoraTramo tramos_mora = 7;
+  bool mostrar_ir_a_ventanilla = 9;
+}
+
+message KpiTableroDatos {
+  string clave = 1;
+  string etiqueta = 2;
+  int64 valor_numerico = 3;
+  string unidad = 4;
+  string texto_valor = 5;
+  string subtexto = 6;
+  reserved 7, 8;
+  reserved "tendencia_texto", "tendencia_tipo";
+  string acento = 9;
+}
+
+message SerieTableroDatos {
+  string clave = 1;
+  string titulo = 2;
+  string subtitulo = 3;
+  string tipo = 4;
+  string unidad = 5;
+  reserved 6;
+  reserved "valor_destacado";
+  string texto_centro = 7;
+  string sub_centro = 8;
+  repeated PuntoTableroDatos puntos = 9;
+}
+
+message PuntoTableroDatos {
+  string etiqueta = 1;
+  int64 valor = 2;
+  int64 valor_secundario = 3;
+  int64 valor_terciario = 4;
+  int64 cantidad = 5;
+  string categoria = 6;
+}
+
+message FilaRankingTablero {
+  int32 posicion = 1;
+  string nombre = 2;
+  int64 monto_centavos = 3;
+}
+
+message FilaMoraTramo {
+  string rango = 1;
+  int64 creditos = 2;
+  int64 monto_centavos = 3;
+  int32 porcentaje_bps = 4;
+  string severidad = 5;
+}

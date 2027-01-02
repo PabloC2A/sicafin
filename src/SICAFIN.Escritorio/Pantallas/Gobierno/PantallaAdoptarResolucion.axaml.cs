@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -6,16 +7,41 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Vista de adopción documental de una resolución.</summary>
 public sealed partial class PantallaAdoptarResolucion : UserControl
 {
-    public PantallaAdoptarResolucion()
+    private PantallaAdoptarResolucionViewModel? _modelo;
+
+    public PantallaAdoptarResolucion() => InitializeComponent();
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        InitializeComponent();
-        DataContextChanged += (_, _) =>
+        base.OnAttachedToVisualTree(e);
+        DataContextChanged += CambiarContexto;
+        Conectar();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        DataContextChanged -= CambiarContexto;
+        Desconectar();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void CambiarContexto(object? sender, EventArgs e) => Conectar();
+
+    private void Conectar()
+    {
+        var modelo = DataContext as PantallaAdoptarResolucionViewModel;
+        if (!ReferenceEquals(_modelo, modelo))
         {
-            if (DataContext is PantallaAdoptarResolucionViewModel modelo)
-            {
-                modelo.ConectarSelector(SeleccionarActaAsync);
-            }
-        };
+            Desconectar();
+            _modelo = modelo;
+            _modelo?.ConectarSelector(SeleccionarActaAsync);
+        }
+    }
+
+    private void Desconectar()
+    {
+        _modelo?.DesconectarSelector();
+        _modelo = null;
     }
 
     private async Task SeleccionarActaAsync(Func<string, Stream, CancellationToken, Task> cargar, CancellationToken ct)

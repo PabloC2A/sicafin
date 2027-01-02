@@ -1,6 +1,7 @@
 ﻿using System.Net.Http;
 using System.Text;
 using Google.Protobuf;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -11,6 +12,22 @@ namespace SICAFIN.Pruebas.CajaOperativa;
 [Trait("Categoria", "Escritorio")]
 public sealed class VentanillaYSupervisionEscritorioPruebas
 {
+    [Fact]
+    public Task CambiarUsuarioLimpiaElBuscadorDeSociosParaCargos() => SesionAvalonia.EjecutarAsync(() =>
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaCobrosVentanillaViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        modelo.BuscadorSocioCargos.Texto = "Socio de la sesión anterior";
+        Assert.NotEmpty(modelo.BusquedaSocioCargos);
+
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+
+        Assert.Empty(modelo.BuscadorSocioCargos.Texto);
+        Assert.Empty(modelo.BusquedaSocioCargos);
+        return Task.CompletedTask;
+    });
+
     [Fact]
     public Task SeparacionRoles_CajeroSupervisorRepresentanteYAuditorRespetanPermisos() =>
         SesionAvalonia.EjecutarAsync(async () =>
@@ -25,6 +42,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
                 var pantallas = compCajero.ModeloPrincipal.Pantallas;
                 Assert.Contains(pantallas, p => p is PantallaTurnosCajaViewModel);
                 Assert.Contains(pantallas, p => p is PantallaOperacionesAhorroViewModel);
+                Assert.False(Assert.Single(pantallas.OfType<PantallaAperturaAhorroViewModel>()).PuedeEditar);
                 Assert.Contains(pantallas, p => p is PantallaCobrosVentanillaViewModel);
                 Assert.Contains(pantallas, p => p is PantallaMovimientosBovedaViewModel);
                 var socios = Assert.Single(pantallas.OfType<PantallaSociosViewModel>());
@@ -84,26 +102,29 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             var actorId = Guid.CreateVersion7();
 
             // 1. Secretario admite socio y abre cuenta de ahorro
-            using var socios = new PantallaSociosViewModel(canal);
+            using var socios = new PantallaAdmisionSocioViewModel(canal);
             socios.CambiarUsuario(actorId);
             socios.AdmisionPersonaId = Guid.CreateVersion7().ToString("D");
             socios.AdmisionVinculoId = Guid.CreateVersion7().ToString("D");
             socios.AdmisionPoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var s = new MemoryStream(Encoding.UTF8.GetBytes("solicitud-pdf")))
             {
-                await socios.CargarSolicitudAdmisionAsync("solicitud.pdf", s, CancellationToken.None);
+                await socios.CargarSolicitudAdmisionAsync("solicitud.pdf", s, TestContext.Current.CancellationToken);
             }
 
             await using (var ev = new MemoryStream(Encoding.UTF8.GetBytes("evidencia-pdf")))
             {
-                await socios.CargarEvidenciaAdmisionAsync("evidencia.pdf", ev, CancellationToken.None);
+                await socios.CargarEvidenciaAdmisionAsync("evidencia.pdf", ev, TestContext.Current.CancellationToken);
             }
 
             await socios.AdmitirSocioCommand.ExecuteAsync(null);
             Assert.Equal(transporte.SocioId, canal.Operativo.UltimoSocioId);
 
             using var apertura = new PantallaAperturaAhorroViewModel(canal);
-            apertura.CambiarUsuario(actorId);
+            new ConstructorSesionEscritorio()
+                .ConUsuario(actorId, "Secretaría")
+                .ConCapacidades(CatalogoPermisos.AbrirCuentaDeAhorro)
+                .PrepararPantalla(apertura);
             await apertura.AbrirFormularioAperturaCommand.ExecuteAsync(null);
             await apertura.AbrirCuentaCommand.ExecuteAsync(null);
             Assert.Equal(transporte.CuentaAhorroId, canal.Operativo.UltimaCuentaAhorroId);
@@ -137,10 +158,23 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             using var sup = new PantallaSupervisionCajaViewModel(canal);
             sup.CambiarUsuario(Guid.CreateVersion7());
             sup.PrecargarDesdeSesionCommand.Execute(null);
+            var solicitudOriginal = sup.SolicitudId;
+            sup.SolicitudId = solicitudOriginal.ToUpperInvariant();
             await sup.ConsultarSolicitudCommand.ExecuteAsync(null);
-            Assert.Contains("PENDIENTE", sup.ResumenSolicitud);
+            Assert.Contains("Pendiente", sup.ResumenSolicitud);
+
+            sup.SolicitudId = Guid.CreateVersion7().ToString("D");
+            sup.ConfirmarAprobacionCommand.Execute(null);
+            Assert.Empty(sup.ResumenSolicitud);
+            Assert.False(sup.MostrarFormularioFlotante);
+
+            sup.SolicitudId = solicitudOriginal;
+            await sup.ConsultarSolicitudCommand.ExecuteAsync(null);
+            sup.ConfirmarAprobacionCommand.Execute(null);
+            Assert.IsType<FormularioResolverDobleFirma>(sup.ModeloFormularioFlotante);
             await sup.AprobarSolicitudCommand.ExecuteAsync(null);
-            Assert.Contains("APROBADA", sup.ResumenResolucion);
+            Assert.False(sup.MostrarFormularioFlotante);
+            Assert.Contains("Aprobada", sup.ResumenResolucion);
 
             // 4. Cajero ejecuta retiro aprobado, transferencia, cobros y movimiento con bóveda
             await ops.RetirarCommand.ExecuteAsync(null);
@@ -169,6 +203,28 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             cobros.BusquedaSocioCargos = "SOC-001";
             await cobros.BuscarCargosSocioCommand.ExecuteAsync(null);
             cobros.CargoSeleccionado = Assert.Single(cobros.PaginadorCargos.Elementos);
+            transporte.DemorarSiguienteConsultaCargo();
+            cobros.BusquedaSocioCargos = "SOC-002";
+            var consultaAtrasada = cobros.BuscarCargosSocioCommand.ExecuteAsync(null);
+            await transporte.ConsultaCargoIniciada.Task;
+            Assert.True(cobros.PuedeBuscarSocioCargos);
+            cobros.BuscadorSocioCargos.Texto = "SOC-003";
+            transporte.LiberarConsultaCargo();
+            await consultaAtrasada;
+            Assert.Empty(cobros.PaginadorCargos.Elementos);
+            Assert.Empty(cobros.ResumenSocioCargos);
+            cobros.BusquedaSocioCargos = "SOC-001";
+            await cobros.BuscarCargosSocioCommand.ExecuteAsync(null);
+            cobros.CargoSeleccionado = Assert.Single(cobros.PaginadorCargos.Elementos);
+            Assert.NotEmpty(cobros.CargoSocioId);
+            cobros.BuscadorSocioCargos.Texto = "SOC-002";
+            Assert.Null(cobros.CargoSeleccionado);
+            Assert.Empty(cobros.CargoSocioId);
+            Assert.Empty(cobros.PaginadorCargos.Elementos);
+            Assert.Empty(cobros.ResumenSocioCargos);
+            cobros.BusquedaSocioCargos = "SOC-001";
+            await cobros.BuscarCargosSocioCommand.ExecuteAsync(null);
+            cobros.CargoSeleccionado = Assert.Single(cobros.PaginadorCargos.Elementos);
             await cobros.CobrarCargoCommand.ExecuteAsync(null);
             Assert.Contains("Cargo cobrado", cobros.Mensaje);
 
@@ -178,7 +234,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             boveda.Sentido = boveda.Sentidos[0];
             boveda.MontoTexto = "200.00";
             await boveda.RegistrarMovimientoCommand.ExecuteAsync(null);
-            Assert.Contains("DOTACION", boveda.ResumenMovimiento);
+            Assert.Contains("Dotación de efectivo", boveda.ResumenMovimiento);
 
             // 5. Supervisor realiza arqueo sorpresivo, reverso y anulación de desembolso
             sup.Denominaciones[0].CantidadTexto = "3";
@@ -187,18 +243,22 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             sup.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var s = new MemoryStream(Encoding.UTF8.GetBytes("acta-sorpresiva")))
             {
-                await sup.CargarActaSorpresivaAsync("acta-sorpresiva.pdf", s, CancellationToken.None);
+                await sup.CargarActaSorpresivaAsync("acta-sorpresiva.pdf", s, TestContext.Current.CancellationToken);
             }
 
             await sup.CerrarArqueoSorpresivoCommand.ExecuteAsync(null);
-            Assert.Contains("ABIERTO", sup.ResumenArqueoSorpresivo);
+            Assert.Contains("Turno abierto", sup.ResumenArqueoSorpresivo);
 
             sup.TransaccionOriginalId = transporte.TransaccionId;
             sup.MotivoReverso = "Error operativo verificado";
             await sup.RevertirTransaccionCommand.ExecuteAsync(null);
             Assert.Contains("revertida", sup.Mensaje);
 
-            sup.CreditoAnularId = Guid.CreateVersion7().ToString("D");
+            var creditoParaAnular = new SICAFIN.Escritorio.Controles.OpcionBusquedaCredito(
+                Guid.CreateVersion7().ToString("D"), "OP-CAJA", "Titular", "****1234", "Vigente", "$ 0,00", "OP-CAJA · Titular · $ 0,00");
+            await sup.BuscadorCreditoAnulacion.SeleccionarAsync(creditoParaAnular);
+            Assert.Equal(creditoParaAnular.CreditoId, sup.CreditoAnularId);
+            Assert.Equal(creditoParaAnular.Etiqueta, sup.ResumenCreditoAnular);
             sup.MotivoAnulacion = "Solicitud desistida antes de cobro";
             await sup.AnularDesembolsoCommand.ExecuteAsync(null);
             Assert.Contains("anulado", sup.Mensaje);
@@ -209,7 +269,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             turnos.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var s = new MemoryStream(Encoding.UTF8.GetBytes("acta-cierre")))
             {
-                await turnos.CargarActaAsync("acta-cierre.pdf", s, CancellationToken.None);
+                await turnos.CargarActaAsync("acta-cierre.pdf", s, TestContext.Current.CancellationToken);
             }
 
             await turnos.CerrarTurnoConArqueoCommand.ExecuteAsync(null);
@@ -234,7 +294,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             turnos.TurnoCierreId = transporte.TurnoId;
             turnos.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using var acta = new MemoryStream(Encoding.UTF8.GetBytes("acta-prueba"));
-            await turnos.CargarActaAsync("acta.pdf", acta, CancellationToken.None);
+            await turnos.CargarActaAsync("acta.pdf", acta, TestContext.Current.CancellationToken);
             turnos.Denominaciones[0].CantidadTexto = cantidad;
 
             using var supervision = new PantallaSupervisionCajaViewModel(canal);
@@ -243,7 +303,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             supervision.TestigoSorpresivoId = Guid.CreateVersion7().ToString("D");
             supervision.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using var actaSorpresiva = new MemoryStream(Encoding.UTF8.GetBytes("acta-prueba"));
-            await supervision.CargarActaSorpresivaAsync("acta.pdf", actaSorpresiva, CancellationToken.None);
+            await supervision.CargarActaSorpresivaAsync("acta.pdf", actaSorpresiva, TestContext.Current.CancellationToken);
             supervision.Denominaciones[0].CantidadTexto = cantidad;
 
             await turnos.CalcularArqueoCommand.ExecuteAsync(null);
@@ -326,6 +386,17 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
 
     private sealed class TransporteFlujoCompleto : HttpMessageHandler
     {
+        private TaskCompletionSource? _consultaCargoIniciada;
+        private TaskCompletionSource? _liberarConsultaCargo;
+        public TaskCompletionSource ConsultaCargoIniciada => _consultaCargoIniciada?.Task.IsCompleted == true
+            ? _consultaCargoIniciada
+            : _consultaCargoIniciada ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public void DemorarSiguienteConsultaCargo()
+        {
+            _consultaCargoIniciada = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _liberarConsultaCargo = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+        public void LiberarConsultaCargo() => _liberarConsultaCargo?.TrySetResult();
         private bool _retiroAutorizado;
         public List<string> Metodos { get; } = [];
         public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
@@ -340,6 +411,12 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
         {
             var metodo = request.RequestUri!.Segments[^1];
             Metodos.Add(metodo);
+            if (metodo == "ConsultarCargosSocio" && _liberarConsultaCargo is { } liberacion)
+            {
+                _consultaCargoIniciada!.TrySetResult();
+                await liberacion.Task;
+                _liberarConsultaCargo = null;
+            }
             var esDestino = false;
             if (metodo == "ConsultarCuentaTransferencia")
             {

@@ -27,6 +27,7 @@ public sealed partial class PantallaUsuariosViewModel
 
     protected override void AlLiberar()
     {
+        BuscadorPersonaNuevoUsuario.PropertyChanged -= AlCambiarBuscadorPersona;
         ContraseniaInicial = string.Empty;
         CancelarConsultaUsuarios();
         base.AlLiberar();

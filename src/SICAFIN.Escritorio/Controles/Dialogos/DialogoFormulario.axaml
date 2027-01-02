@@ -1,26 +1,21 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Controles.Dialogos.DialogoFormulario"
+             x:DataType="dialogos:DialogoFormulario"
              x:Name="Raiz"
              MinWidth="0"
              MaxWidth="720">
-  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="20" Margin="28">
+  <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="20" Margin="28">
     <dialogos:EncabezadoDialogo x:Name="EncabezadoPrincipal"
                                 Titulo="{Binding #Raiz.Titulo}"
                                 Subtitulo="{Binding #Raiz.Subtitulo}"
                                 ComandoCerrar="{Binding #Raiz.ComandoCancelar}"
                                 MostrarCerrar="{Binding #Raiz.MostrarBotonCerrar}" />
 
-    <Border Grid.Row="1"
-            x:Name="AlertaError"
-            Classes="alerta-error-formulario">
-      <SelectableTextBlock Text="{Binding #Raiz.MensajeError}" TextWrapping="Wrap"
-                 Classes="alerta-error-formulario-texto" />
-    </Border>
-
     <ScrollViewer x:Name="DesplazamientoFormulario"
-                  Grid.Row="2"
+                  Grid.Row="1"
                   MaxHeight="520"
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
@@ -30,18 +25,19 @@
                       Padding="0,0,16,0" />
     </ScrollViewer>
 
-    <StackPanel Grid.Row="3"
+    <StackPanel Grid.Row="2"
                 x:Name="FilaOcupado"
                 AutomationProperties.Name="Proceso en curso"
                 AutomationProperties.LiveSetting="Polite"
                 Orientation="Horizontal"
                 Spacing="12"
                 VerticalAlignment="Center">
-      <ProgressBar IsIndeterminate="True"
-                   Width="140"
-                   Height="6"
-                   Foreground="{DynamicResource ColorSecundario}"
-                   VerticalAlignment="Center" />
+      <ui:FAProgressRing IsActive="{Binding #FilaOcupado.IsVisible}" IsVisible="{Binding #FilaOcupado.IsVisible}"
+                         AutomationProperties.Name="Procesando operación" AutomationProperties.LiveSetting="Polite"
+                         IsIndeterminate="True"
+                         Width="18"
+                         Height="18"
+                         VerticalAlignment="Center" />
       <TextBlock Text="{Binding #Raiz.MensajeOcupado}"
                  FontSize="{DynamicResource TamanoTextoDenso}"
                  FontWeight="SemiBold"
@@ -50,7 +46,7 @@
                  TextWrapping="Wrap" />
     </StackPanel>
 
-    <WrapPanel Grid.Row="4" HorizontalAlignment="Right" Orientation="Horizontal">
+    <WrapPanel Grid.Row="3" HorizontalAlignment="Right" Orientation="Horizontal">
       <Button x:Name="BotonCancelar"
               Margin="0,4,12,0"
               Classes="boton-secundario"

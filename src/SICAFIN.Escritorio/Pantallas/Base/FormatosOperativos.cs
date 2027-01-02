@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Security.Cryptography;
 using Google.Protobuf;
@@ -26,6 +27,104 @@ internal static class FormatosOperativos
         }
 
         return permitirCero ? centavos >= 0 : centavos > 0;
+    }
+
+    internal enum EstiloReferencia
+    {
+        PrefijoOriginal,
+        PrefijoCompacto,
+        UuidMayusculas,
+        UuidMinusculas,
+        CompactaConElipsis,
+        UuidMayusculasSinPrefijo,
+        UuidUltimosDoceMayusculas,
+        IdentificadorCorto,
+    }
+
+    internal static string ReferenciaCortaUuid(string? id) =>
+        FormatearReferencia(id, EstiloReferencia.UuidUltimosDoceMayusculas);
+
+    internal static string FormatearReferencia(string? identificador, EstiloReferencia estilo = EstiloReferencia.PrefijoOriginal)
+    {
+        if (estilo == EstiloReferencia.UuidUltimosDoceMayusculas)
+        {
+            return Guid.TryParse(identificador, out var uuidCorto)
+                ? uuidCorto.ToString("N")[^12..].ToUpperInvariant()
+                : "—";
+        }
+
+        if (estilo == EstiloReferencia.IdentificadorCorto)
+        {
+            var limpio = identificador?.Trim();
+            return string.IsNullOrEmpty(limpio) ? string.Empty : limpio[..Math.Min(8, limpio.Length)];
+        }
+
+        if (estilo is EstiloReferencia.UuidMayusculas or EstiloReferencia.UuidMinusculas or EstiloReferencia.UuidMayusculasSinPrefijo)
+        {
+            if (!Guid.TryParse(identificador, out var uuid))
+            {
+                return estilo switch
+                {
+                    EstiloReferencia.UuidMinusculas => "Referencia no disponible",
+                    EstiloReferencia.UuidMayusculasSinPrefijo => "no disponible",
+                    _ => "Sin referencia",
+                };
+            }
+
+            var inicio = uuid.ToString("N")[..8];
+            return estilo switch
+            {
+                EstiloReferencia.UuidMinusculas => $"Ref. {inicio}",
+                EstiloReferencia.UuidMayusculasSinPrefijo => inicio.ToUpperInvariant(),
+                _ => $"Ref. {inicio.ToUpperInvariant()}",
+            };
+        }
+
+        if (string.IsNullOrWhiteSpace(identificador))
+        {
+            return estilo == EstiloReferencia.CompactaConElipsis ? string.Empty : "Sin referencia";
+        }
+
+        var valor = estilo == EstiloReferencia.PrefijoOriginal
+            ? identificador
+            : identificador.Replace("-", string.Empty, StringComparison.Ordinal).Trim();
+        var referencia = valor[..Math.Min(8, valor.Length)];
+        return estilo switch
+        {
+            EstiloReferencia.CompactaConElipsis => valor.Length > 8 ? $"{referencia.ToUpperInvariant()}…" : referencia,
+            EstiloReferencia.PrefijoCompacto => $"Ref. {referencia.ToUpperInvariant()}",
+            _ => $"Ref. {referencia}",
+        };
+    }
+
+    private static readonly FrozenDictionary<string, string> SiglasOperativas =
+        new[] { "SEPS", "UAFE", "JPRF", "ROII", "ROS", "RESU", "LOPDP", "SFPS", "PEP", "PDF", "XML", "CSV" }
+            .ToFrozenDictionary(sigla => sigla, StringComparer.OrdinalIgnoreCase);
+
+    internal static string HumanizarCodigo(string? codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return string.Empty;
+        }
+
+        var palabras = codigo.Split(['_', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        for (var indice = 0; indice < palabras.Length; indice++)
+        {
+            var palabra = palabras[indice];
+            if (SiglasOperativas.TryGetValue(palabra, out var sigla))
+            {
+                palabras[indice] = sigla;
+                continue;
+            }
+
+            var minuscula = palabra.ToLowerInvariant();
+            palabras[indice] = indice == 0
+                ? char.ToUpperInvariant(minuscula[0]) + minuscula[1..]
+                : minuscula;
+        }
+
+        return string.Join(' ', palabras);
     }
 
     public static string FormatearDolares(long centavos) =>

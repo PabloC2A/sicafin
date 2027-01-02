@@ -1,29 +1,19 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Vista de búsqueda de personas, contactos y ciclo de vida del socio.</summary>
+/// <summary>Vista del padrón de socios.</summary>
 public sealed partial class PantallaSocios : UserControl
 {
-    public PantallaSocios()
-    {
-        InitializeComponent();
-        DataContextChanged += (_, _) =>
-        {
-            if (DataContext is PantallaSociosViewModel modelo)
-            {
-                modelo.ConectarSelectoresCicloSocio(
-                    SelectorArchivosAvalonia.CrearPara(this, "Seleccione la solicitud firmada de admisión"),
-                    SelectorArchivosAvalonia.CrearPara(this, "Seleccione la evidencia de vínculo común"),
-                    SelectorArchivosAvalonia.CrearPara(this, "Seleccione el respaldo de baja del socio"));
-            }
-        };
-    }
+    public PantallaSocios() => InitializeComponent();
 
     private void AbrirFichaDesdeFila(object? sender, TappedEventArgs e)
     {
         if (DataContext is PantallaSociosViewModel modelo && sender is Control { DataContext: FilaPadronSocio fila }
+            && e.Source is Visual origen && origen is not Button && origen.FindAncestorOfType<Button>() is null
             && modelo.AbrirFichaPadronCommand.CanExecute(fila))
         {
             e.Handled = true;

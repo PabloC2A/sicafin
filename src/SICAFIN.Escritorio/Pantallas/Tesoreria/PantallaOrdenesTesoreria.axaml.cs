@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -6,4 +7,10 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaOrdenesTesoreria : UserControl
 {
     public PantallaOrdenesTesoreria() => InitializeComponent();
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        (DataContext as PantallaOrdenesTesoreriaViewModel)?.AlDesmontarVista();
+        base.OnDetachedFromVisualTree(e);
+    }
 }

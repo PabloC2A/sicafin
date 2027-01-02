@@ -1,10 +1,12 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Contabilidad;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
-using SICAFIN.Escritorio.Presentacion.Paginacion;
+
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -20,7 +22,7 @@ public sealed record FilaLineaAsientoEntrada(
     string Referencia,
     string EtiquetaCuenta = "")
 {
-    public string CuentaMostrar => string.IsNullOrWhiteSpace(EtiquetaCuenta) ? CuentaContableId : EtiquetaCuenta;
+    public string CuentaMostrar => string.IsNullOrWhiteSpace(EtiquetaCuenta) ? "Cuenta seleccionada" : EtiquetaCuenta;
 }
 
 /// <summary>Asiento registrado o corregido durante la sesión operativa.</summary>
@@ -31,13 +33,79 @@ public sealed record FilaAsientoSesionTabla(
     string Tipo,
     string Estado,
     string TotalDebe,
-    string TotalHaber);
+    string TotalHaber,
+    string Periodo = "",
+    string Glosa = "",
+    string Origen = "",
+    bool PuedeAprobar = true,
+    bool PuedeRechazar = true,
+    bool PuedeRevertir = true,
+    bool PuedeAprobarReverso = false)
+{
+    public string TipoVisible => Tipo switch
+    {
+        "DIARIO" => "Diario",
+        "AJUSTE" => "Ajuste",
+        "PROVISION" => "Provisión",
+        "DEPRECIACION" => "Depreciación",
+        "CIERRE" => "Cierre",
+        "REVERSO" => "Reverso",
+        _ => "Otro",
+    };
+
+    public string EstadoVisible => TraducirEstadoAsiento(Estado);
+
+    public string TipoEstadoVisible => Estado switch
+    {
+        "APROBADO" or "CONTABILIZADO" => "aprobada",
+        "RECHAZADO" => "rechazada",
+        "ANULADO" or "REVERSADO" => "anulada",
+        _ => "pendiente",
+    };
+
+    internal static string TraducirEstadoAsiento(string estado) => estado switch
+    {
+        "BORRADOR" => "Borrador",
+        "PENDIENTE" or "PENDIENTE_APROBACION" => "Pendiente de aprobación",
+        "APROBADO" or "CONTABILIZADO" => "Contabilizado",
+        "RECHAZADO" => "Rechazado",
+        "ANULADO" => "Anulado",
+        "REVERSADO" => "Reversado",
+        _ => "En revisión",
+    };
+}
+
+public sealed record OpcionTipoAsiento(string Codigo, string Etiqueta);
+
+/// <summary>Contenedor del cajón lateral para registrar un asiento manual.</summary>
+public sealed record FormularioAsientoManual(PantallaAsientosContablesViewModel Pantalla);
+
+/// <summary>Contenedor del modal para aprobar o rechazar un asiento manual.</summary>
+public sealed record FormularioRevisarAsiento(PantallaAsientosContablesViewModel Pantalla, bool Aprobacion = true)
+{
+    public string Titulo => Aprobacion ? "Aprobar asiento manual" : "Rechazar asiento manual";
+    public bool Rechazo => !Aprobacion;
+}
+
+/// <summary>Contenedor del modal para corregir, revertir o aprobar el reverso de un asiento.</summary>
+public sealed record FormularioReversoAsiento(PantallaAsientosContablesViewModel Pantalla, bool Aprobacion = false)
+{
+    public string Titulo => Aprobacion ? "Aprobar reverso" : "Corregir o revertir asiento";
+    public bool Emision => !Aprobacion;
+}
 
 /// <summary>Registro contable manual, aprobación/rechazo y reverso de asientos.</summary>
-public sealed partial class PantallaAsientosContablesViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaAsientosContablesViewModel
+    : PantallaEscrituraViewModel, IPantalla
 {
-    private readonly List<FilaAsientoSesionTabla> _asientosSesion = [];
+    public PantallaAsientosContablesViewModel(CanalServicio canal) : base(canal)
+    {
+        _debounceAsientos = new DebouncerConsulta(canal.Reloj);
+        EstadoSeleccionado = EstadosAsientos[0];
+        BuscadorSocioLinea = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioLineaAsync, ConfirmarTextoSocioLineaAsync);
+        BuscadorSocioLinea.PropertyChanged += AlEditarBusquedaSocio;
+    }
+
 
     /// <inheritdoc />
     public string Titulo => "Registro contable y revisión de asientos";
@@ -53,18 +121,28 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     ];
 
 
-    public IReadOnlyList<string> TiposAsiento { get; } = ["DIARIO", "AJUSTE", "PROVISION", "DEPRECIACION", "CIERRE"];
+    public IReadOnlyList<OpcionTipoAsiento> TiposAsiento { get; } =
+    [
+        new("DIARIO", "Diario"),
+        new("AJUSTE", "Ajuste"),
+        new("PROVISION", "Provisión"),
+        new("DEPRECIACION", "Depreciación"),
+        new("CIERRE", "Cierre"),
+    ];
 
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
         [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];
 
     public ObservableCollection<FilaLineaAsientoEntrada> LineasEntrada { get; } = [];
-    public PaginadorLista<FilaAsientoSesionTabla> PaginadorAsientos { get; } = new(8);
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
+    [ObservableProperty] public partial string TextoBusqueda { get; set; } = string.Empty;
     [ObservableProperty] public partial bool PuedeAsientoManual { get; private set; } = true;
     [ObservableProperty] public partial bool PuedeCorregirAsiento { get; private set; } = true;
     [ObservableProperty] public partial FilaAsientoSesionTabla? AsientoSeleccionado { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAsientoRevision), nameof(ResumenAsientoReverso))]
+    private partial FilaAsientoSesionTabla? AsientoEnAccion { get; set; }
     [ObservableProperty] public partial FilaLineaAsientoEntrada? LineaSeleccionada { get; set; }
 
     // --- Tab 0: Registrar asiento manual ---
@@ -78,10 +156,9 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string CuentaLineaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DebeLineaTexto { get; set; } = "0.00";
     [ObservableProperty] public partial string HaberLineaTexto { get; set; } = "0.00";
-    [ObservableProperty] public partial string IdentificacionSocioLinea { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenSocioLinea))]
-    public partial SocioRapidoEncontrado? SocioEncontradoLinea { get; private set; }
+    public partial OpcionBusquedaSocio? SocioEncontradoLinea { get; private set; }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenSocioLinea))]
     public partial string SocioLineaId { get; set; } = string.Empty;
@@ -117,31 +194,31 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
 
     public string ResumenPeriodoAsiento => !string.IsNullOrWhiteSpace(PeriodoAsientoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
         ? "Período contable vinculado desde la sesión."
-        : "Presione Precargar desde sesión o indique la fecha contable.";
+        : "Sin período vinculado todavía; indique la fecha contable.";
 
-    public string ResumenSocioLinea => SocioEncontradoLinea is { EsSocio: true } s
-        ? $"{s.NombreCompleto} · ID {s.Identificacion}"
+    public string ResumenSocioLinea => SocioEncontradoLinea is { } s
+        ? s.Etiqueta
         : !string.IsNullOrWhiteSpace(SocioLineaId)
             ? "Socio vinculado desde la sesión (opcional)."
-            : "Opcional: busque por cédula/RUC si desea vincular un socio.";
+            : "Opcional: seleccione un socio si desea vincularlo a la línea.";
 
-    public string ResumenAsientoRevision => AsientoSeleccionado is { } a
-        ? $"Asiento {a.Numero} ({a.Estado}) · Debe {a.TotalDebe}"
+    public string ResumenAsientoRevision => AsientoEnAccion is { } a
+        ? $"Asiento {a.Numero} ({a.EstadoVisible}) · Debe {a.TotalDebe}"
         : !string.IsNullOrWhiteSpace(AsientoRevisionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoAsientoId)
             ? "Asiento contable vinculado desde la sesión."
-            : "Seleccione un asiento en la tabla de la primera pestaña o presione Precargar.";
+            : "Seleccione un asiento de la tabla para revisar.";
 
     public string ResumenArqueoRevision => string.IsNullOrWhiteSpace(ArqueoRevisionId)
         ? "Sin arqueo de cierre vinculado (opcional)."
         : "Arqueo de caja vinculado desde la sesión.";
 
-    public string ResumenAsientoReverso => AsientoSeleccionado is { } a
-        ? $"Asiento {a.Numero} ({a.Estado}) · Debe {a.TotalDebe}"
+    public string ResumenAsientoReverso => AsientoEnAccion is { } a
+        ? $"Asiento {a.Numero} ({a.EstadoVisible}) · Debe {a.TotalDebe}"
         : !string.IsNullOrWhiteSpace(AsientoReversoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoAsientoId)
             ? "Asiento contable listo para reverso/corrección."
-            : "Seleccione un asiento en la tabla o presione Precargar desde sesión.";
+            : "Seleccione un asiento de la tabla para revertir o corregir.";
 
-    public string ResumenPeriodoReverso => !string.IsNullOrWhiteSpace(PeriodoReversoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
+    public string ResumenPeriodoReverso => !string.IsNullOrWhiteSpace(PeriodoReversoId)
         ? "Período del reverso vinculado desde la sesión."
         : "Opcional: se usará el período de la fecha de reverso.";
 
@@ -155,7 +232,25 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(PeriodoAsientoId) && Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
+        {
+            PeriodoAsientoId = periodoId;
+            PeriodoReversoId = periodoId;
+        }
+
+        var version = VersionSesion;
+        await IniciarConsultaAsientosAsync(1, ct);
+        if (!PuedeAsientoManual || !EsSesionVigente(version))
+        {
+            return;
+        }
+
         var (cuentas, _) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
+
         CuentasContablesDisponibles.Clear();
         CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable"));
         foreach (var cuenta in cuentas)
@@ -170,26 +265,110 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     }
 
     [RelayCommand]
-    private async Task BuscarSocioLineaAsync(CancellationToken ct)
+    private void AbrirFormularioAsiento()
     {
-        var entrada = IdentificacionSocioLinea.Trim();
-        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit) ? "RUC" : "Cédula";
-        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
-        SocioEncontradoLinea = socio;
-        if (socio is null)
+        if (!PuedeEditar || !PuedeAsientoManual || Ocupado)
         {
-            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró el socio.");
             return;
         }
 
-        if (!socio.EsSocio)
+        if (string.IsNullOrWhiteSpace(PeriodoAsientoId) && Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
         {
+            PeriodoAsientoId = periodoId;
+        }
+
+        AbrirDrawerFlotante(new FormularioAsientoManual(this));
+    }
+
+    [RelayCommand]
+    private void AbrirRevisionAsiento(FilaAsientoSesionTabla? fila) => AbrirRevisionDeFila(fila, true);
+
+    [RelayCommand]
+    private void AbrirRechazoAsiento(FilaAsientoSesionTabla? fila) => AbrirRevisionDeFila(fila, false);
+
+    private void AbrirRevisionDeFila(FilaAsientoSesionTabla? fila, bool aprobacion)
+    {
+        if (!PuedeEditar || !PuedeAsientoManual || fila is null || !(aprobacion ? fila.PuedeAprobar : fila.PuedeRechazar))
+        {
+            return;
+        }
+
+        AsientoSeleccionado = fila;
+        AsientoEnAccion = fila;
+        AsientoRevisionId = fila.AsientoId;
+        ArqueoRevisionId = string.Empty;
+        JustificacionExcepcion = string.Empty;
+        MotivoRechazo = string.Empty;
+        ResumenRevision = string.Empty;
+        AbrirModalFlotante(new FormularioRevisarAsiento(this, aprobacion), 600);
+    }
+
+    [RelayCommand]
+    private void AbrirReversoAsiento(FilaAsientoSesionTabla? fila) => AbrirCorreccionDeFila(fila, false);
+
+    [RelayCommand]
+    private void AbrirAprobacionReverso(FilaAsientoSesionTabla? fila) => AbrirCorreccionDeFila(fila, true);
+
+    private void AbrirCorreccionDeFila(FilaAsientoSesionTabla? fila, bool aprobacion)
+    {
+        if (!PuedeEditar || !PuedeCorregirAsiento || fila is null || !(aprobacion ? fila.PuedeAprobarReverso : fila.PuedeRevertir))
+        {
+            return;
+        }
+
+        AsientoSeleccionado = fila;
+        AsientoEnAccion = fila;
+        AsientoReversoId = fila.AsientoId;
+        MotivoReverso = string.Empty;
+        FechaReverso = string.Empty;
+        GlosaReverso = string.Empty;
+        JustificacionExcepcionReverso = string.Empty;
+        ResumenCorreccion = string.Empty;
+        PeriodoReversoId = string.Empty;
+        AbrirModalFlotante(new FormularioReversoAsiento(this, aprobacion), 620);
+    }
+
+    public BuscadorSocioPredictivoViewModel BuscadorSocioLinea { get; }
+
+    private Task SeleccionarSocioLineaAsync(OpcionBusquedaSocio socio)
+    {
+        if (PuedeEditar
+            && string.Equals(BuscadorSocioLinea.Texto, socio.Etiqueta, StringComparison.Ordinal)
+            && FormatosOperativos.TryParseUuid(socio.SocioId, out var socioId))
+        {
+            SocioEncontradoLinea = socio;
+            SocioLineaId = socioId.ToString("D");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task ConfirmarTextoSocioLineaAsync(string texto)
+    {
+        if (texto.Length > 0 && SocioEncontradoLinea is null)
+        {
+            PublicarAviso(TipoNotificacion.Informacion, "Seleccione un socio de las sugerencias.");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void AlEditarBusquedaSocio(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            SocioEncontradoLinea = null;
             SocioLineaId = string.Empty;
-            PublicarAviso(TipoNotificacion.Advertencia, "La persona encontrada no cuenta con registro de socio.");
-            return;
         }
+    }
 
-        SocioLineaId = socio.SocioId!;
+    protected override void AlLiberar()
+    {
+        _debounceAsientos.Dispose();
+        CancelarConsultaAsientos();
+        BuscadorSocioLinea.PropertyChanged -= AlEditarBusquedaSocio;
+
+        base.AlLiberar();
     }
 
     /// <inheritdoc />
@@ -206,17 +385,6 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         PuedeAsientoManual = puedeAsientoManual;
         PuedeCorregirAsiento = puedeCorregirAsiento;
         IndicePestana = puedeAsientoManual ? 0 : 2;
-    }
-
-    partial void OnAsientoSeleccionadoChanged(FilaAsientoSesionTabla? value)
-    {
-        if (value is null)
-        {
-            return;
-        }
-
-        AsientoRevisionId = value.AsientoId;
-        AsientoReversoId = value.AsientoId;
     }
 
     [RelayCommand]
@@ -268,7 +436,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             ReferenciaLinea.Trim(),
             CuentaLineaSeleccionada?.Etiqueta ?? string.Empty));
         CuentaLineaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
-        IdentificacionSocioLinea = string.Empty;
+        BuscadorSocioLinea.Texto = string.Empty;
         SocioEncontradoLinea = null;
         CuentaLineaId = SocioLineaId = ReferenciaLinea = string.Empty;
         DebeLineaTexto = "0.00";
@@ -356,8 +524,9 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
                 Canal.Operativo.UltimoAsientoId = r.AsientoId;
                 AsientoRevisionId = r.AsientoId;
                 AsientoReversoId = r.AsientoId;
-                AgregarOActualizarAsiento(r.AsientoId, r.Numero, r.Fecha, r.Tipo, r.Estado, r.TotalDebe?.Centavos ?? 0, r.TotalHaber?.Centavos ?? 0);
-                ResumenAsiento = $"Asiento {r.Numero} ({r.Estado}) · Cuadra: {(r.Cuadra ? "Sí" : "No")} · Debe {FormatosOperativos.FormatearDolares(r.TotalDebe?.Centavos ?? 0)} · Haber {FormatosOperativos.FormatearDolares(r.TotalHaber?.Centavos ?? 0)}";
+                _ = IniciarConsultaAsientosAsync(PaginaActual);
+                ResumenAsiento = $"Asiento {r.Numero} ({FilaAsientoSesionTabla.TraducirEstadoAsiento(r.Estado)}) · Cuadra: {(r.Cuadra ? "Sí" : "No")} · Debe {FormatosOperativos.FormatearDolares(r.TotalDebe?.Centavos ?? 0)} · Haber {FormatosOperativos.FormatearDolares(r.TotalHaber?.Centavos ?? 0)}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Asiento manual registrado ({r.Numero}).");
             },
             ct);
@@ -375,7 +544,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         if (!FormatosOperativos.TryParseUuid(asTexto, out var asientoId)
             || !FormatosOperativos.TryParseUuidOpcional(ArqueoRevisionId, out var arqueoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del asiento manual (y de arqueo si aplica).");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un asiento manual y verifique el arqueo vinculado, si aplica.");
             return;
         }
 
@@ -399,8 +568,9 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             r =>
             {
                 Canal.Operativo.UltimoAsientoId = r.AsientoId;
-                AgregarOActualizarAsiento(r.AsientoId, r.Numero, r.Fecha, r.Tipo, r.Estado, r.TotalDebe?.Centavos ?? 0, r.TotalHaber?.Centavos ?? 0);
-                ResumenRevision = $"Asiento {r.Numero} · Estado {r.Estado} · Excepción segunda persona: {(r.ExcepcionSinSegundaPersona ? "Sí" : "No")}";
+                _ = IniciarConsultaAsientosAsync(PaginaActual);
+                ResumenRevision = $"Asiento {r.Numero} · Estado {FilaAsientoSesionTabla.TraducirEstadoAsiento(r.Estado)} · Excepción segunda persona: {(r.ExcepcionSinSegundaPersona ? "Sí" : "No")}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Asiento aprobado ({r.Numero}).");
             },
             ct);
@@ -417,7 +587,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         var asTexto = string.IsNullOrWhiteSpace(AsientoRevisionId) ? Canal.Operativo.UltimoAsientoId : AsientoRevisionId;
         if (!FormatosOperativos.TryParseUuid(asTexto, out var asientoId) || string.IsNullOrWhiteSpace(MotivoRechazo))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador del asiento y el motivo de rechazo.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un asiento e indique el motivo de rechazo.");
             return;
         }
 
@@ -439,8 +609,9 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             static r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo rechazar el asiento manual." },
             r =>
             {
-                AgregarOActualizarAsiento(r.AsientoId, r.Numero, r.Fecha, r.Tipo, r.Estado, r.TotalDebe?.Centavos ?? 0, r.TotalHaber?.Centavos ?? 0);
-                ResumenRevision = $"Asiento {r.Numero} rechazado · Estado {r.Estado}";
+                _ = IniciarConsultaAsientosAsync(PaginaActual);
+                ResumenRevision = $"Asiento {r.Numero} rechazado · Estado {FilaAsientoSesionTabla.TraducirEstadoAsiento(r.Estado)}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Advertencia, $"Asiento {r.Numero} rechazado.");
             },
             ct);
@@ -460,7 +631,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaReverso, out var fechaReverso)
             || !FormatosOperativos.TryParseUuidOpcional(PeriodoReversoId, out var periodoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador válido del asiento, motivo del reverso y fecha/período opcionales válidos.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un asiento e indique el motivo y una fecha de reverso válida, si aplica.");
             return;
         }
 
@@ -487,8 +658,9 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             {
                 Canal.Operativo.UltimoAsientoId = r.AsientoResultanteId;
                 AsientoReversoId = r.AsientoResultanteId;
-                AgregarOActualizarAsiento(r.AsientoResultanteId, r.Numero, r.Fecha, r.Tipo, r.Estado, r.TotalDebe?.Centavos ?? 0, r.TotalHaber?.Centavos ?? 0);
-                ResumenCorreccion = $"Acción {r.Accion} · Asiento resultante {r.Numero} ({r.Estado}) · Revierte {r.RevierteAsientoId}";
+                _ = IniciarConsultaAsientosAsync(PaginaActual);
+                ResumenCorreccion = $"Asiento resultante {r.Numero} ({FilaAsientoSesionTabla.TraducirEstadoAsiento(r.Estado)})";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Corrección contable registrada ({r.Numero}).");
             },
             ct);
@@ -505,7 +677,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         var asTexto = string.IsNullOrWhiteSpace(AsientoReversoId) ? Canal.Operativo.UltimoAsientoId : AsientoReversoId;
         if (!FormatosOperativos.TryParseUuid(asTexto, out var asientoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del asiento de reverso.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un reverso pendiente de aprobación.");
             return;
         }
 
@@ -527,8 +699,9 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             static r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo aprobar el reverso del asiento." },
             r =>
             {
-                AgregarOActualizarAsiento(r.AsientoResultanteId, r.Numero, r.Fecha, r.Tipo, r.Estado, r.TotalDebe?.Centavos ?? 0, r.TotalHaber?.Centavos ?? 0);
-                ResumenCorreccion = $"Reverso {r.Numero} aprobado ({r.Estado}) · Cuadra: {(r.Cuadra ? "Sí" : "No")}";
+                _ = IniciarConsultaAsientosAsync(PaginaActual);
+                ResumenCorreccion = $"Reverso {r.Numero} aprobado ({FilaAsientoSesionTabla.TraducirEstadoAsiento(r.Estado)}) · Cuadra: {(r.Cuadra ? "Sí" : "No")}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Reverso aprobado ({r.Numero}).");
             },
             ct);
@@ -547,26 +720,26 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
                 : $"Descuadrado (dif. {FormatosOperativos.FormatearDolares(Math.Abs(debe - haber))})";
     }
 
-    private void AgregarOActualizarAsiento(string id, string numero, string fecha, string tipo, string estado, long debe, long haber)
+    protected override void AlCambiarUsuario()
     {
-        _asientosSesion.RemoveAll(a => string.Equals(a.AsientoId, id, StringComparison.OrdinalIgnoreCase));
-        _asientosSesion.Insert(0, new FilaAsientoSesionTabla(
-            id,
-            numero,
-            fecha,
-            tipo,
-            estado,
-            FormatosOperativos.FormatearDolares(debe),
-            FormatosOperativos.FormatearDolares(haber)));
-        PaginadorAsientos.RefrescarFuente(_asientosSesion);
+        _debounceAsientos.Cancelar();
+        CancelarConsultaAsientos();
+        CuentasContablesDisponibles.Clear();
+        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable"));
+        base.AlCambiarUsuario();
     }
+
+    protected override Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct) =>
+        IniciarConsultaAsientosAsync(PaginaActual, ct);
 
     protected override void LimpiarFormulario()
     {
-        PeriodoAsientoId = FechaAsiento = GlosaAsiento = CuentaLineaId = IdentificacionSocioLinea = SocioLineaId = ReferenciaLinea = ResumenAsiento =
+        ReiniciarFiltrosAsientos();
+        PeriodoAsientoId = FechaAsiento = GlosaAsiento = CuentaLineaId = SocioLineaId = ReferenciaLinea = ResumenAsiento =
             AsientoRevisionId = ArqueoRevisionId = JustificacionExcepcion = MotivoRechazo = ResumenRevision =
             AsientoReversoId = MotivoReverso = FechaReverso = PeriodoReversoId = GlosaReverso =
             JustificacionExcepcionReverso = ResumenCorreccion = string.Empty;
+        BuscadorSocioLinea.Texto = string.Empty;
         SocioEncontradoLinea = null;
         CuentaLineaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
         TipoAsiento = "DIARIO";
@@ -575,8 +748,10 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         LineasEntrada.Clear();
         LineaSeleccionada = null;
         AsientoSeleccionado = null;
-        _asientosSesion.Clear();
-        PaginadorAsientos.RefrescarFuente(_asientosSesion);
+        AsientoEnAccion = null;
+        ErrorAsientos = string.Empty;
+        MostrarAsientosVacios = false;
+        EstablecerPaginaAsientos(1, 0, []);
         RecalcularTotales();
     }
 }

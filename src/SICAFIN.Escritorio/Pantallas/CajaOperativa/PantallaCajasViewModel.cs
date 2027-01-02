@@ -12,8 +12,24 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Consulta y registra cajas de la oficina institucional.</summary>
-public sealed partial class PantallaCajasViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaCajasViewModel : PantallaEscrituraViewModel, IPantalla
 {
+    public PantallaCajasViewModel(CanalServicio canal) : base(canal)
+    {
+        PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(PuedeEditar))
+            {
+                GuardarCajaCommand.NotifyCanExecuteChanged();
+            }
+
+            if (args.PropertyName == nameof(MostrarFormularioFlotante) && !MostrarFormularioFlotante && MostrarFormulario)
+            {
+                LimpiarCaptura();
+                Mensaje = null;
+            }
+        };
+    }
     private const string OperacionRegistrarCaja = "D13.ConfigurarCajasYTiposTransaccion";
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-EC");
     private readonly List<FilaCaja> _cajas = [];
@@ -83,6 +99,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
         {
             Mensaje = null;
             MostrarFormulario = true;
+            AbrirModalFlotante(new FormularioCaja(this), 680);
         }
     }
 
@@ -100,6 +117,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
         CajaEnEdicion = fila;
         Mensaje = null;
         MostrarFormulario = true;
+        AbrirModalFlotante(new FormularioCaja(this), 680);
     }
 
     [RelayCommand]
@@ -107,12 +125,11 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
     {
         if (PuedeEditar)
         {
-            LimpiarCaptura();
-            Mensaje = null;
+            CerrarFormularioFlotanteCommand.Execute(null);
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeEditar))]
     private Task GuardarCajaAsync(CancellationToken ct)
     {
         if (!PuedeEditar || !MostrarFormulario || Oficina is not { } oficina)
@@ -164,7 +181,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
             ct);
     }
 
-    protected override async Task AlConfirmarVerificacionAsync(CancellationToken ct)
+    protected override async Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct)
     {
         var generacion = _generacion;
         var confirmacion = Mensaje;
@@ -257,6 +274,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
     private void LimpiarCaptura()
     {
         MostrarFormulario = false;
+        CerrarFormularioFlotanteAlExito();
         CajaEnEdicion = null;
         TipoCaja = null;
         LimiteEfectivo = null;
@@ -278,10 +296,17 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
     }
 
     private FilaCaja Mapear(CajaDatosContrato caja, OficinaDatosContrato oficina) =>
-        new(caja.CajaId, TiposCaja.FirstOrDefault(tipo => tipo.Codigo == caja.Tipo)?.Etiqueta ?? "No informado",
-            caja.OficinaId == oficina.OficinaId && !string.IsNullOrWhiteSpace(oficina.CodigoSeps) ? oficina.CodigoSeps : caja.OficinaId,
-            caja.LimiteEfectivo is { } limite ? $"USD {(limite.Centavos / 100m).ToString("N2", Cultura)}" : "No informado",
+        new(caja.CajaId, CrearReferenciaCorta(caja.CajaId), TiposCaja.FirstOrDefault(tipo => tipo.Codigo == caja.Tipo)?.Etiqueta ?? "No informado",
+            caja.OficinaId == oficina.OficinaId && !string.IsNullOrWhiteSpace(oficina.CodigoSeps)
+                ? $"Oficina · {oficina.CodigoSeps}"
+                : "Otra oficina (referencia no disponible)",
+            caja.LimiteEfectivo is { } limite ? FormatosOperativos.FormatearDolares(limite.Centavos) : "No informado",
             caja.OficinaId, caja.Tipo, caja.LimiteEfectivo?.Centavos, caja.OficinaId == oficina.OficinaId);
+
+    private static string CrearReferenciaCorta(string cajaId) =>
+        Guid.TryParseExact(cajaId, "D", out var id) && id != Guid.Empty
+            ? $"Referencia corta · {id.ToString("N")[^8..].ToUpperInvariant()}"
+            : "Referencia no disponible";
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente() =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
@@ -291,7 +316,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
 public sealed record OpcionTipoCaja(TipoCajaContrato Codigo, string Etiqueta);
 
 /// <summary>Datos de la caja para la tabla de configuración.</summary>
-public sealed record FilaCaja(string CajaId, string Tipo, string Oficina, string Limite, string OficinaId,
+public sealed record FilaCaja(string CajaId, string Referencia, string Tipo, string Oficina, string Limite, string OficinaId,
     TipoCajaContrato TipoCodigo, long? LimiteCentavos, bool EsOficinaInstitucional)
 {
     public bool PuedeEditarCaja => EsOficinaInstitucional && LimiteCentavos is >= 0 &&

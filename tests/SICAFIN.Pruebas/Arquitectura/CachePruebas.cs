@@ -35,8 +35,7 @@ public sealed partial class CachePruebas
             .Select(f => Path.GetRelativePath(RutasRepositorio.Raiz, f))
             .ToArray();
 
-        Assert.True(mencionesProhibidas.Length == 0,
-            "Uso prohibido de IMemoryCache/MemoryCache fuera de la política de caché: " + string.Join(", ", mencionesProhibidas));
+        Assert.Empty(mencionesProhibidas);
 
         var ensamblados = new[] { typeof(IUnidadDeTrabajo).Assembly, typeof(UnidadDeTrabajo).Assembly };
         var camposProhibidos = new List<string>();
@@ -66,8 +65,7 @@ public sealed partial class CachePruebas
             }
         }
 
-        Assert.True(camposProhibidos.Count == 0,
-            "Campos estáticos de caché fuera de la lista permitida: " + string.Join(", ", camposProhibidos));
+        Assert.Empty(camposProhibidos);
     }
 
     private static bool EsTipoDiccionarioOColeccionCache(Type tipo)

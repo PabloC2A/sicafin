@@ -8,6 +8,5 @@ public sealed partial class PantallaManualCredito : UserControl
     public PantallaManualCredito()
     {
         InitializeComponent();
-        ConexionArchivos.Enlazar(this);
     }
 }

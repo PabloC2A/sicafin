@@ -1,6 +1,8 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
 
@@ -73,11 +75,12 @@ public sealed class TurnosCajaPresentacionPruebas
                 var respaldo = Assert.IsType<Border>(vista.FindControl<Border>("TarjetaRespaldoBoveda"));
                 Assert.Contains(respaldo.GetVisualDescendants().OfType<ComboBox>(),
                     selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Supervisor aprobador (opcional)");
-                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(respaldo,
-                    "Código de tipo de transacción (opcional)", "Documento de soporte");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<SelectorBuscable>(respaldo,
+                    "Código de tipo de transacción (opcional)");
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(respaldo, "Documento de soporte");
                 var solicitud = Assert.Single(respaldo.GetVisualDescendants().OfType<Border>(),
                     borde => borde.Classes.Contains("resumen-operacion"));
-                Assert.Equal(modelo.ResumenAprobacion, Assert.IsType<TextBlock>(solicitud.Child).Text);
+                Assert.Equal(modelo.ResumenAprobacion, Assert.IsType<TextoResumenLinea>(solicitud.Child).Text);
                 var boton = Assert.Single(respaldo.GetVisualDescendants().OfType<Button>(),
                     control => control.IsEffectivelyVisible && ReferenceEquals(control.Command, modelo.RegistrarMovimientoCommand));
                 Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);

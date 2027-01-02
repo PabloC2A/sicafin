@@ -53,6 +53,13 @@ public sealed partial class PantallaAutorizacionesExternasViewModel : PantallaOp
     [ObservableProperty] public partial string ObservacionTexto { get; set; } = string.Empty;
 
     [RelayCommand]
+    private Task LimpiarBusquedaAsync(CancellationToken ct)
+    {
+        FiltroReferencia = string.Empty;
+        return ListarAutorizacionesAsync(ct);
+    }
+
+    [RelayCommand]
     private Task ListarAutorizacionesAsync(CancellationToken ct) =>
         LeerAsync(
             token => Cliente.ListarAutorizacionesExternasAsync(
@@ -72,30 +79,29 @@ public sealed partial class PantallaAutorizacionesExternasViewModel : PantallaOp
                     a.FechaAutorizacion,
                     a.EmitidaPor,
                     a.Observacion,
-                    a.RegistradoEnUtc,
-                    a.AutorizacionId)));
-                AvisarExito($"Se listaron {r.Autorizaciones.Count} referencias de autorización externa.");
+                    a.RegistradoEnUtc)));
             },
             "No se pudo consultar las referencias de autorización externa.",
             ct);
 
     [RelayCommand]
-    private Task RegistrarAutorizacionAsync(CancellationToken ct)
+    private async Task RegistrarAutorizacionAsync(CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(ReferenciaTexto))
         {
             AvisarError("Ingrese la referencia de la autorización (por ejemplo: Acta N.º 015-2026, punto 4).");
-            return Task.CompletedTask;
+            return;
         }
 
         if (!string.IsNullOrWhiteSpace(FechaAutorizacionTexto)
             && !DateOnly.TryParseExact(FechaAutorizacionTexto.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
         {
             AvisarError("La fecha de autorización debe tener formato yyyy-MM-dd.");
-            return Task.CompletedTask;
+            return;
         }
 
-        return EscribirAsync(
+        var confirmado = false;
+        await EscribirAsync(
             "autorizaciones.registrar_externa",
             (cmdId, token) => Cliente.RegistrarAutorizacionExternaAsync(
                 new RegistrarAutorizacionExternaSolicitud
@@ -111,12 +117,19 @@ public sealed partial class PantallaAutorizacionesExternasViewModel : PantallaOp
             static r => r.Exito ? null : r.Error,
             r =>
             {
-                AvisarExito($"Referencia registrada: {r.Autorizacion?.Referencia ?? ReferenciaTexto}.");
+                var referencia = r.Autorizacion?.Referencia ?? ReferenciaTexto;
                 ReferenciaTexto = string.Empty;
+                EmitidaPorTexto = string.Empty;
                 ObservacionTexto = string.Empty;
                 CerrarFormularioFlotanteAlExito();
-                _ = ListarAutorizacionesAsync(CancellationToken.None);
+                AvisarExito($"Referencia registrada: {referencia}.");
+                confirmado = true;
             },
             ct);
+
+        if (confirmado)
+        {
+            await ListarAutorizacionesAsync(ct);
+        }
     }
 }

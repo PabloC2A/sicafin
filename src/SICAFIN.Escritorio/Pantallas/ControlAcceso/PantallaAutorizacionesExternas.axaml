@@ -4,10 +4,12 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAutorizacionesExternas"
              x:DataType="pan:PantallaAutorizacionesExternasViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Autorizaciones externas"
                                RutaNavegacion="Inicio › Administración › Organización › Autorizaciones externas"
@@ -15,19 +17,28 @@
                                TextoAccionPrimaria="Registrar autorización"
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEscribir}" />
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="10"
+                  IsVisible="{Binding Ocupado}"
+                  AutomationProperties.LiveSetting="Polite">
+        <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                           IsIndeterminate="True"
+                           Width="18" Height="18"
+                           VerticalAlignment="Center" />
+        <TextBlock Text="Cargando autorizaciones externas…"
+                   Classes="texto-secundario"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+      <diseno:BarraFiltros Modo="Explicito"
+                           TextoBusqueda="{Binding FiltroReferencia, Mode=TwoWay}"
+                           MarcadorBusqueda="Buscar por referencia…"
+                           ComandoBuscar="{Binding ListarAutorizacionesCommand}"
+                           ComandoLimpiar="{Binding LimpiarBusquedaCommand}" />
+
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Referencias registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-            <form:CampoTexto Etiqueta="Buscar por referencia o emisor" Texto="{Binding FiltroReferencia}" />
-            <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
-                    Command="{Binding ListarAutorizacionesCommand}" />
-          </diseno:GrillaCamposAdaptativa>
+          <TextBlock Text="Consulte las actas, oficios o resoluciones registradas por referencia."
+                     Classes="texto-secundario" TextWrapping="Wrap" />
           <tablas:TablaTexto DataContext="{Binding TablaAutorizaciones}" />
         </StackPanel>
       </Border>

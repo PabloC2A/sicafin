@@ -1,0 +1,474 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:primitivos="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:formularios="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:graficos="using:SICAFIN.Escritorio.Controles.Graficos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:reportes="using:SICAFIN.Contratos.Reportes"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaInicio"
+             x:DataType="pan:PantallaInicioViewModel"
+             AutomationProperties.Name="Inicio">
+  <UserControl.Styles>
+    <Style Selector="Border.alerta-error">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
+    </Style>
+    <Style Selector="material|MaterialIcon.alerta-error">
+      <Setter Property="Foreground" Value="{DynamicResource ColorError}" />
+    </Style>
+    <Style Selector="Border.alerta-advertencia">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
+    </Style>
+    <Style Selector="material|MaterialIcon.alerta-advertencia">
+      <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+    </Style>
+    <Style Selector="Border.alerta-exito">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieExito}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorExito}" />
+    </Style>
+    <Style Selector="material|MaterialIcon.alerta-exito">
+      <Setter Property="Foreground" Value="{DynamicResource ColorExito}" />
+    </Style>
+    <Style Selector="Border.alerta-info">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficieInfo}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorInfo}" />
+    </Style>
+    <Style Selector="material|MaterialIcon.alerta-info">
+      <Setter Property="Foreground" Value="{DynamicResource ColorInfo}" />
+    </Style>
+    <Style Selector="tarjetas|TarjetaKpi.acento-error">
+      <Setter Property="Acento" Value="{DynamicResource ColorError}" />
+    </Style>
+    <Style Selector="tarjetas|TarjetaKpi.acento-exito">
+      <Setter Property="Acento" Value="{DynamicResource ColorExito}" />
+    </Style>
+    <Style Selector="tarjetas|TarjetaKpi.acento-advertencia">
+      <Setter Property="Acento" Value="{DynamicResource ColorAdvertencia}" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,14,24,28" Spacing="18">
+      <!-- Encabezado ejecutivo integrado: saludo a la izquierda, controles de período a la derecha -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Saludo}" FontSize="26" FontWeight="Bold"
+                     Foreground="{DynamicResource ColorTextoPrimario}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{Binding ContextoHero}" Foreground="{DynamicResource ColorTextoSecundario}"
+                       FontSize="13" VerticalAlignment="Center" />
+            <ItemsControl ItemsSource="{Binding Insignias}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="4" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="pan:InsigniaTablero">
+                  <primitivos:InsigniaEstado Texto="{Binding Texto}" Tipo="{Binding Tipo}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+
+        <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" ItemSpacing="10" LineSpacing="8">
+          <StackPanel Spacing="3" MinWidth="190">
+            <TextBlock Text="Período" Classes="etiqueta-campo" FontSize="11.5" />
+            <ComboBox x:Name="SelectorPeriodoInicio" ItemsSource="{Binding OpcionesPeriodo}"
+                      SelectedItem="{Binding PeriodoSeleccionado}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Período del tablero" />
+          </StackPanel>
+          <StackPanel Spacing="3" MinWidth="148" IsVisible="{Binding EsPersonalizado}">
+            <TextBlock Text="Desde" Classes="etiqueta-campo" FontSize="11.5" />
+            <formularios:CampoFecha SelectedDate="{Binding FechaDesde}" AutomationProperties.Name="Fecha desde" />
+          </StackPanel>
+          <StackPanel Spacing="3" MinWidth="148" IsVisible="{Binding EsPersonalizado}">
+            <TextBlock Text="Hasta" Classes="etiqueta-campo" FontSize="11.5" />
+            <formularios:CampoFecha SelectedDate="{Binding FechaHasta}" AutomationProperties.Name="Fecha hasta" />
+          </StackPanel>
+          <Button Classes="boton-primario" Command="{Binding ActualizarCommand}"
+                  VerticalAlignment="Bottom" Padding="18,9"
+                  IsEnabled="{Binding !EstaCargando}" AutomationProperties.Name="Actualizar tablero">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <material:MaterialIcon Kind="Refresh" Width="16" Height="16" VerticalAlignment="Center" />
+              <TextBlock Text="Actualizar" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </WrapPanel>
+      </Grid>
+
+      <TextBlock Text="{Binding MensajeValidacion}" Foreground="{DynamicResource ColorError}"
+                 IsVisible="{Binding MensajeValidacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Border Classes="aviso-error" Padding="14" CornerRadius="10"
+              IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding MensajeError}" TextWrapping="Wrap" />
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding ErroresBloques}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="reportes:ErrorBloqueTablero">
+            <Border Classes="aviso-error" Padding="12" CornerRadius="10" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="boton-secundario" Content="Reintentar"
+                        Command="{Binding $parent[ItemsControl].((pan:PantallaInicioViewModel)DataContext).ReintentarBloqueCommand}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="Reintentar bloque" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Estado de carga -->
+      <Border Classes="tarjeta" CornerRadius="14" Padding="24" IsVisible="{Binding EstaCargando}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Actualizando indicadores…" Classes="titulo-seccion" />
+          <Border Height="18" CornerRadius="5" Background="{DynamicResource ColorEsqueleto}" />
+          <Border Height="18" Width="520" HorizontalAlignment="Left" CornerRadius="5"
+                  Background="{DynamicResource ColorEsqueleto}" />
+          <Border Height="140" CornerRadius="10" Background="{DynamicResource ColorEsqueleto}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Estado vacío -->
+      <Border Classes="tarjeta" CornerRadius="14" Padding="32" IsVisible="{Binding SinBloques}">
+        <StackPanel Spacing="8" HorizontalAlignment="Center">
+          <material:MaterialIcon Kind="ChartBoxOutline" Width="40" Height="40" HorizontalAlignment="Center"
+                                 Foreground="{DynamicResource ColorTextoSecundario}" />
+          <TextBlock Text="No hay indicadores disponibles" Classes="titulo-seccion" TextAlignment="Center" />
+          <TextBlock Text="Su sesión no tiene bloques de información habilitados para mostrar en Inicio."
+                     Foreground="{DynamicResource ColorTextoSecundario}" TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel Spacing="18" IsVisible="{Binding !EstaCargando}">
+        <!-- Fila 1: 4 KPIs simétricos con TarjetaKpi uniforme del sistema -->
+        <ItemsControl ItemsSource="{Binding KpisDestacados}" IsVisible="{Binding HayKpisDestacados}"
+                      Grid.IsSharedSizeScope="True">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <diseno:GrillaCamposAdaptativa ColumnasMaximas="4" AnchoColapso="880"
+                                             AnchoMinimoColumna="200" ColumnSpacing="14" RowSpacing="14" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="pan:KpiInicioPresentacion">
+              <tarjetas:TarjetaKpi Etiqueta="{Binding Etiqueta}"
+                                   Valor="{Binding Valor}"
+                                   Subtexto="{Binding Subtexto}"
+                                   Icono="{Binding Icono}"
+                                   Classes.acento-error="{Binding EsAcentoError}"
+                                   Classes.acento-exito="{Binding EsAcentoExito}"
+                                   Classes.acento-advertencia="{Binding EsAcentoAdvertencia}"
+                                   AutomationProperties.Name="{Binding Etiqueta}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Fila 2: Par analítico principal (Línea con área degradada + Dona con leyenda) -->
+        <diseno:GrillaCamposAdaptativa IsVisible="{Binding HayFilaPrincipalAnalitica}"
+                                       ColumnasMaximas="2" AnchoColapso="900" AnchoMinimoColumna="360"
+                                       ColumnSpacing="16" RowSpacing="16">
+          <Border Background="{DynamicResource ColorSuperficie}"
+                  BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                  CornerRadius="14" Padding="20"
+                  IsVisible="{Binding HaySeriePrincipalLinea}">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <material:MaterialIcon Kind="ChartLineVariant" Width="18" Height="18"
+                                       Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SeriePrincipalLinea.Titulo}" FontSize="15.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ColorTextoPrimario}" VerticalAlignment="Center" />
+              </StackPanel>
+              <graficos:GraficoLinea Serie="{Binding SeriePrincipalLinea}" />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{DynamicResource ColorSuperficie}"
+                  BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                  CornerRadius="14" Padding="20"
+                  IsVisible="{Binding HaySeriePrincipalDona}">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <material:MaterialIcon Kind="ChartDonut" Width="18" Height="18"
+                                       Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SeriePrincipalDona.Titulo}" FontSize="15.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ColorTextoPrimario}" VerticalAlignment="Center" />
+              </StackPanel>
+              <graficos:GraficoDona Serie="{Binding SeriePrincipalDona}" />
+            </StackPanel>
+          </Border>
+        </diseno:GrillaCamposAdaptativa>
+
+        <!-- Fila 3: Top 5 socios con mayor ahorro + Flujo de caja con 3 mini-tarjetas laterales -->
+        <diseno:GrillaCamposAdaptativa IsVisible="{Binding HayFilaOperativa}"
+                                       ColumnasMaximas="2" AnchoColapso="980" AnchoMinimoColumna="400"
+                                       ColumnSpacing="16" RowSpacing="16">
+          <Border Background="{DynamicResource ColorSuperficie}"
+                  BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                  CornerRadius="14" Padding="20"
+                  IsVisible="{Binding HayRankingTop5}">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <material:MaterialIcon Kind="MedalOutline" Width="19" Height="19"
+                                       Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
+                <TextBlock Text="Top 5 socios con mayor ahorro" FontSize="15.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ColorTextoPrimario}" VerticalAlignment="Center" />
+              </StackPanel>
+              <Border Background="{DynamicResource ColorSuperficieAtenuada}" CornerRadius="8" Padding="10,7">
+                <Grid ColumnDefinitions="32,*,Auto,148" ColumnSpacing="10">
+                  <TextBlock Text="#" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ColorTextoSecundario}" />
+                  <TextBlock Grid.Column="1" Text="Socio" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ColorTextoSecundario}" />
+                  <TextBlock Grid.Column="2" Text="Saldo en ahorros" FontSize="12" FontWeight="SemiBold"
+                             Foreground="{DynamicResource ColorTextoSecundario}" TextAlignment="Right" />
+                  <TextBlock Grid.Column="3" Text="Participación" FontSize="12" FontWeight="SemiBold"
+                             Foreground="{DynamicResource ColorTextoSecundario}" />
+                </Grid>
+              </Border>
+              <ItemsControl ItemsSource="{Binding RankingTop5}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="pan:RankingAhorroInicioPresentacion">
+                    <Border BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="0,0,0,1" Padding="10,9">
+                      <Grid ColumnDefinitions="32,*,Auto,148" ColumnSpacing="10">
+                        <TextBlock Text="{Binding Posicion}" FontFeatures="tnum" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ColorTextoSecundario}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontWeight="Medium"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Monto}" FontWeight="SemiBold"
+                                   FontFeatures="tnum" TextAlignment="Right" VerticalAlignment="Center" />
+                        <Grid Grid.Column="3" ColumnDefinitions="*,50" ColumnSpacing="8" VerticalAlignment="Center">
+                          <ProgressBar Minimum="0" Maximum="100" Value="{Binding ParticipacionPorcentaje}"
+                                       Height="8" MinHeight="8" CornerRadius="4"
+                                       Foreground="{DynamicResource ColorSecundario}" Background="{DynamicResource ColorSuperficieAtenuada}"
+                                       ShowProgressText="False" />
+                          <TextBlock Grid.Column="1" Text="{Binding ParticipacionTexto}" FontFeatures="tnum"
+                                     FontSize="11.5" Foreground="{DynamicResource ColorTextoSecundario}" TextAlignment="Right" />
+                        </Grid>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Background="{DynamicResource ColorSuperficie}"
+                  BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                  CornerRadius="14" Padding="20"
+                  IsVisible="{Binding HayPanelFlujo}">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <material:MaterialIcon Kind="ChartBar" Width="19" Height="19"
+                                       Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SerieFlujoComparativo.Titulo}" FontSize="15.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ColorTextoPrimario}" VerticalAlignment="Center" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,174" ColumnSpacing="16">
+                <graficos:GraficoComparativo Serie="{Binding SerieFlujoComparativo}" />
+                <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Center">
+                  <Border Background="{DynamicResource ColorSuperficie}"
+                          BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                          CornerRadius="10" Padding="12,10">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                      <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource ColorSuperficieExito}" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="ArrowUp" Width="15" Height="15" Foreground="{DynamicResource ColorExitoOscuro}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="1">
+                        <TextBlock Text="{Binding FlujoEtiquetaPrimaria}" FontSize="11.5" Foreground="{DynamicResource ColorTextoSecundario}" />
+                        <TextBlock Text="{Binding FlujoEntradasTexto}" FontSize="14.5" FontWeight="Bold" FontFeatures="tnum" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <Border Background="{DynamicResource ColorSuperficie}"
+                          BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                          CornerRadius="10" Padding="12,10">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                      <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource ColorSuperficieError}" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="ArrowDown" Width="15" Height="15" Foreground="{DynamicResource ColorError}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="1">
+                        <TextBlock Text="{Binding FlujoEtiquetaSecundaria}" FontSize="11.5" Foreground="{DynamicResource ColorTextoSecundario}" />
+                        <TextBlock Text="{Binding FlujoSalidasTexto}" FontSize="14.5" FontWeight="Bold" FontFeatures="tnum" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <Border Background="{DynamicResource ColorSuperficieSecundaria}"
+                          BorderBrush="{DynamicResource ColorSecundario}" BorderThickness="1"
+                          CornerRadius="10" Padding="12,12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                      <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource ColorSuperficie}" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="CashMultiple" Width="17" Height="17" Foreground="{DynamicResource ColorPrimario}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="1">
+                        <TextBlock Text="{Binding FlujoEtiquetaNeta}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource ColorTextoSecundario}" />
+                        <TextBlock Text="{Binding FlujoNetoTexto}" FontSize="15.5" FontWeight="Bold" FontFeatures="tnum"
+                                   Foreground="{DynamicResource ColorTextoPrimario}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </diseno:GrillaCamposAdaptativa>
+
+        <!-- Fila 4: Series secundarias en grilla simétrica de 2 columnas -->
+        <ItemsControl ItemsSource="{Binding SeriesSecundarias}" IsVisible="{Binding HaySeriesSecundarias}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="820"
+                                             AnchoMinimoColumna="340" ColumnSpacing="16" RowSpacing="16" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="reportes:SerieTableroDatos">
+              <Border Background="{DynamicResource ColorSuperficie}"
+                      BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                      CornerRadius="14" Padding="20">
+                <StackPanel Spacing="10">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Titulo}" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ColorTextoPrimario}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Subtitulo}" FontSize="12"
+                               Foreground="{DynamicResource ColorTextoSecundario}"
+                               IsVisible="{Binding Subtitulo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+                  <graficos:GraficoSerieHost Serie="{Binding}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Fila 5: Atraso de créditos + Alertas y cumplimiento -->
+        <diseno:GrillaCamposAdaptativa IsVisible="{Binding HayFilaRiesgoYAlertas}"
+                                       ColumnasMaximas="2" AnchoColapso="880" AnchoMinimoColumna="360"
+                                       ColumnSpacing="16" RowSpacing="16">
+          <Border Background="{DynamicResource ColorSuperficie}"
+                  BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                  CornerRadius="14" Padding="20"
+                  IsVisible="{Binding HayMora}">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <material:MaterialIcon Kind="CalendarAlertOutline" Width="19" Height="19"
+                                         Foreground="{DynamicResource ColorError}" VerticalAlignment="Center" />
+                  <TextBlock Text="Atraso de créditos" FontSize="15.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding TotalMoraTexto}" FontSize="16" FontWeight="Bold"
+                           FontFeatures="tnum" Foreground="{DynamicResource ColorError}" VerticalAlignment="Center" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding TramosMoraGlobal}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="pan:TramoMoraInicioPresentacion">
+                    <Grid ColumnDefinitions="72,*,Auto,126" ColumnSpacing="12" Margin="0,5">
+                      <TextBlock Text="{Binding Rango}" FontWeight="Medium" VerticalAlignment="Center" />
+                      <ProgressBar Grid.Column="1" Minimum="0" Maximum="10000" Value="{Binding PorcentajeBps}"
+                                   Height="8" MinHeight="8" CornerRadius="4"
+                                   Foreground="{DynamicResource ColorError}" Background="{DynamicResource ColorSuperficieAtenuada}"
+                                   VerticalAlignment="Center" ShowProgressText="False" />
+                      <primitivos:InsigniaEstado Grid.Column="2" Texto="{Binding SeveridadTexto}" Tipo="{Binding SeveridadTipo}"
+                                                VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="3" Spacing="1" HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding Monto}" FontWeight="SemiBold" FontFeatures="tnum" TextAlignment="Right" />
+                        <TextBlock Text="{Binding Creditos, StringFormat='{}{0} créditos'}" FontSize="11"
+                                   Foreground="{DynamicResource ColorTextoSecundario}" TextAlignment="Right" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Background="{DynamicResource ColorSuperficie}"
+                  BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1"
+                  CornerRadius="14" Padding="20"
+                  IsVisible="{Binding HayAlertasCumplimiento}">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <material:MaterialIcon Kind="BellOutline" Width="19" Height="19"
+                                       Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+                <TextBlock Text="Alertas y cumplimiento" FontSize="15.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding AlertasCumplimiento}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="500"
+                                                   AnchoMinimoColumna="200" ColumnSpacing="10" RowSpacing="10" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="pan:AlertaTableroResumen">
+                    <Border Classes.alerta-error="{Binding EsError}"
+                            Classes.alerta-advertencia="{Binding EsAdvertencia}"
+                            Classes.alerta-exito="{Binding EsExito}"
+                            Classes.alerta-info="{Binding EsInfo}"
+                            BorderThickness="1" CornerRadius="10" Padding="12,10">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <material:MaterialIcon Kind="{Binding Icono}" Width="19" Height="19"
+                                               Classes.alerta-error="{Binding EsError}"
+                                               Classes.alerta-advertencia="{Binding EsAdvertencia}"
+                                               Classes.alerta-exito="{Binding EsExito}"
+                                               Classes.alerta-info="{Binding EsInfo}"
+                                               VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Spacing="1">
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding Valor}" FontSize="15" FontWeight="Bold" FontFeatures="tnum"
+                                       Foreground="{DynamicResource ColorTextoPrimario}" />
+                            <TextBlock Text="{Binding Etiqueta}" FontSize="12" FontWeight="Medium"
+                                       Foreground="{DynamicResource ColorTextoPrimario}" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                          </StackPanel>
+                          <TextBlock Text="{Binding Subtexto}" FontSize="11"
+                                     Foreground="{DynamicResource ColorTextoSecundario}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </diseno:GrillaCamposAdaptativa>
+
+        <!-- Mi caja (solo cajeros/supervisores/operador integral) -->
+        <StackPanel Spacing="10" IsVisible="{Binding HayMiCaja}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Mi caja" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="boton-primario" Content="Ir a ventanilla"
+                    Command="{Binding IrAVentanillaCommand}"
+                    IsVisible="{Binding PuedeIrAVentanilla}" AutomationProperties.Name="Ir a ventanilla" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding KpisMiCaja}" Grid.IsSharedSizeScope="True">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <diseno:GrillaCamposAdaptativa ColumnasMaximas="4" AnchoColapso="880"
+                                               AnchoMinimoColumna="190" ColumnSpacing="12" RowSpacing="12" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="pan:KpiInicioPresentacion">
+                <tarjetas:TarjetaKpi Etiqueta="{Binding Etiqueta}" Valor="{Binding Valor}"
+                                     Subtexto="{Binding Subtexto}" Icono="{Binding Icono}"
+                                     Classes.acento-error="{Binding EsAcentoError}"
+                                     Classes.acento-exito="{Binding EsAcentoExito}"
+                                     Classes.acento-advertencia="{Binding EsAcentoAdvertencia}"
+                                     AutomationProperties.Name="{Binding Etiqueta}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+
+      <TextBlock Text="{Binding PeriodoAplicado}" FontSize="11.5" HorizontalAlignment="Right"
+                 Foreground="{DynamicResource ColorTextoSecundario}" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

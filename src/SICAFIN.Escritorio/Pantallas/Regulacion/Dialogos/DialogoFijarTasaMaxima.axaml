@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoFijarTasaMaxima"
+             x:DataType="pan:FormularioFijarTasaMaxima">
+  <dialogos:DialogoFormulario Titulo="Fijar tasa efectiva máxima"
+                              Subtitulo="Configure la tasa máxima vigente para un segmento de crédito."
+                              TextoAceptar="Fijar tasa máxima"
+                              ComandoAceptar="{Binding Pantalla.FijarTasaMaximaCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Segmento *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Referencias.Segmentos}"
+                      SelectedValue="{Binding Pantalla.SegmentoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}"
+                      SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Segmentos" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Tasa máxima (%) *" Texto="{Binding Pantalla.TasaMaxTexto}" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.TasaMaxDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Vigente desde" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Norma de respaldo *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.NormasDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.TasaMaxNormaSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Buscar norma de respaldo…"
+                                   AutomationProperties.Name="Norma de tasa máxima" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Artículo normativo (opcional)" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion">
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenTasaMaxArticulo}" />
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

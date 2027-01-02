@@ -10,12 +10,15 @@ namespace SICAFIN.Escritorio.Presentacion.Paginacion;
 /// <typeparam name="T">Tipo de cada fila mostrada en la tabla.</typeparam>
 public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
 {
+    /// <summary>Tamaño estándar compartido por listados locales y de servidor.</summary>
+    public const int TamanoPaginaPredeterminado = 8;
+
     private List<T> _fuente = [];
     private IReadOnlyList<T> _elementosPagina = [];
     private bool _suprimirNotificacionPagina;
 
     /// <summary>Inicializa el paginador con el tamaño de página indicado.</summary>
-    public PaginadorLista(int tamanoPagina = 8)
+    public PaginadorLista(int tamanoPagina = TamanoPaginaPredeterminado)
     {
         TamanoPagina = Math.Max(1, tamanoPagina);
     }

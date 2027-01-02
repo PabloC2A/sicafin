@@ -28,6 +28,8 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             FormatosOperativos.FormatearPorcentaje(millonesimas),
             etiqueta));
         GaranteEncontrado = null;
+        _textoGaranteConfirmado = null;
+        BuscadorGarante.Texto = string.Empty;
         IdentificacionGaranteBusqueda = string.Empty;
         SocioGarantePropuestoId = PctBloqueoGaranteTexto = string.Empty;
     }
@@ -119,7 +121,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
                 Canal.Operativo.UltimoCreditoId = c.CreditoId;
                 Canal.Operativo.UltimoNumeroOperacionCredito = c.NumeroOperacion;
                 CreditoDesembolsoId = c.CreditoId;
-                ResumenCreditoConcedido = $"Operación {c.NumeroOperacion} ({c.Estado}) · Bruto {FormatosOperativos.FormatearDolares(c.MontoCentavos)} · "
+                ResumenCreditoConcedido = $"Operación {c.NumeroOperacion} ({EstadoListadoCredito.DesdeCodigo(c.Estado).Etiqueta}) · Bruto {FormatosOperativos.FormatearDolares(c.MontoCentavos)} · "
                     + $"Encaje {FormatosOperativos.FormatearDolares(c.RetencionEncajeCentavos)} · Neto {FormatosOperativos.FormatearDolares(c.FlujoNetoEntregadoCentavos)} · "
                     + $"Tasa nominal {FormatosOperativos.FormatearPorcentaje(c.TasaNominalAnualMillonesimas)} · {c.NumeroCuotas} cuotas";
                 _cuotas.Clear();
@@ -195,7 +197,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             };
         }
 
-        var resumen = $"Operación: Desembolso de crédito\nCrédito ID: {solicitud.CreditoId}\nCanal: {canal.Etiqueta}\n"
+        var resumen = $"Operación: Desembolso de crédito\nReferencia del crédito: {FormatosOperativos.ReferenciaCortaUuid(solicitud.CreditoId)}\nCanal: {canal.Etiqueta}\n"
             + $"Otros descuentos: {FormatosOperativos.FormatearDolares(otrosDescuentos)}";
 
         PrepararConfirmacion(
@@ -225,13 +227,13 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = d.SolicitudAprobacionId;
                     SolicitudAprobacionDesembolsoId = d.SolicitudAprobacionId;
-                    ResumenDesembolso = $"Pendiente doble firma · Solicitud {d.SolicitudAprobacionId}";
-                    PublicarAviso(TipoNotificacion.Advertencia, $"Desembolso pendiente de doble firma ({d.SolicitudAprobacionId}).");
+                    ResumenDesembolso = $"Pendiente doble firma · Solicitud {FormatosOperativos.ReferenciaCortaUuid(d.SolicitudAprobacionId)}";
+                    PublicarAviso(TipoNotificacion.Advertencia, $"Desembolso pendiente de doble firma ({FormatosOperativos.ReferenciaCortaUuid(d.SolicitudAprobacionId)}).");
                     return;
                 }
 
                 ResumenDesembolso = $"Comp. {d.Comprobante} · Asiento {d.NumeroAsiento} · Neto {FormatosOperativos.FormatearDolares(d.ValorNetoCentavos)} · "
-                    + $"Canal {d.CanalDesembolso} · Estado {d.EstadoCredito}";
+                    + $"Canal {EstadoListadoCredito.EtiquetaCanal(d.CanalDesembolso)} · Estado {EstadoListadoCredito.DesdeCodigo(d.EstadoCredito).Etiqueta}";
                 PublicarAviso(TipoNotificacion.Exito, $"Crédito desembolsado · Comprobante {d.Comprobante}.");
             },
             ct);
@@ -260,7 +262,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
         PrepararConfirmacion(
             "Confirmar anulación de crédito concedido",
             "Esta acción anulará el crédito antes del desembolso y liberará los bloqueos de garantes.",
-            $"Crédito ID: {solicitud.CreditoId}\nMotivo: {solicitud.Motivo}",
+            $"Referencia del crédito: {FormatosOperativos.ReferenciaCortaUuid(solicitud.CreditoId)}\nMotivo: {solicitud.Motivo}",
             "Anular crédito",
             token => EnviarAnulacionAsync(solicitud, token),
             () => PuedeDesembolsar);
@@ -280,7 +282,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             r =>
             {
                 var c = r.Credito!;
-                ResumenAnulacion = $"Operación {c.NumeroOperacion} ({c.EstadoCredito}) · Bloqueos liberados: {c.BloqueosLiberados} ({FormatosOperativos.FormatearDolares(c.MontoBloqueosLiberadosCentavos)})";
+                ResumenAnulacion = $"Operación {c.NumeroOperacion} ({EstadoListadoCredito.DesdeCodigo(c.EstadoCredito).Etiqueta}) · Bloqueos liberados: {c.BloqueosLiberados} ({FormatosOperativos.FormatearDolares(c.MontoBloqueosLiberadosCentavos)})";
                 PublicarAviso(TipoNotificacion.Exito, $"Crédito concedido anulado ({c.NumeroOperacion}).");
             },
             ct);

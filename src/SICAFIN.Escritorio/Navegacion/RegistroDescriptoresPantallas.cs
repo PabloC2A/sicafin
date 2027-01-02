@@ -22,14 +22,20 @@ public static class RegistroDescriptoresPantallas
             (s, p) => s.TieneAlgunaCapacidad(p.Permisos)
                 || s.TieneAlgunaCapacidad([CatalogoPermisos.LiquidarHaberesCalcular, CatalogoPermisos.LiquidarHaberesPagar]),
             OrdenAccesoRapido: 5, TituloAccesoRapido: "Personas y socios"),
-        new(typeof(PantallaConsentimientoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 1, MaterialIconKind.ShieldCheckOutline,
+        new(typeof(PantallaFichaSocioViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 1, MaterialIconKind.CardAccountDetailsOutline, EvaluarDefecto),
+        new(typeof(PantallaAdmisionSocioViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 2, MaterialIconKind.AccountCheckOutline, EvaluarDefecto),
+        new(typeof(PantallaBajaSocioViewModel), ModuloMenuSuperior.Ninguno, GrupoAdministracion.Ninguno, string.Empty, 0, MaterialIconKind.AccountRemoveOutline, EvaluarDefecto),
+        new(typeof(PantallaLiquidacionHaberesViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 4, MaterialIconKind.CashMultiple, EvaluarDefecto),
+        new(typeof(PantallaConsentimientoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 5, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
-        new(typeof(PantallaEmpleadosProveedoresViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 4, MaterialIconKind.BadgeAccountOutline,
+        new(typeof(PantallaEmpleadosProveedoresViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 6, MaterialIconKind.BadgeAccountOutline,
             EvaluarDefecto),
 
         // ---------- Institución · Ahorros ----------
         new(typeof(PantallaAperturaAhorroViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 2, MaterialIconKind.PiggyBankOutline,
-            EvaluarDefecto),
+            (sesion, pantalla) => EvaluarDefecto(sesion, pantalla) || sesion.TieneAlgunaCapacidad(
+                [CatalogoPermisos.DepositarAhorro, CatalogoPermisos.RetirarAhorro, CatalogoPermisos.TransferirEntreCuentas,
+                 CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta])),
         new(typeof(PantallaBloqueosCuentaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 3, MaterialIconKind.ShieldLockOutline,
             EvaluarDefecto),
         new(typeof(PantallaOperacionesAhorroViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 11, MaterialIconKind.SwapHorizontal,
@@ -51,6 +57,7 @@ public static class RegistroDescriptoresPantallas
             EvaluarDefecto),
 
         // ---------- Institución · Créditos ----------
+        new(typeof(PantallaListadoCreditoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 14, MaterialIconKind.FormatListBulleted, EvaluarDefecto),
         new(typeof(PantallaSolicitudCreditoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 15, MaterialIconKind.FileDocumentOutline,
             EvaluarDefecto,
             OrdenAccesoRapido: 2, TituloAccesoRapido: "Solicitud de crédito"),
@@ -208,17 +215,39 @@ public static class RegistroDescriptoresPantallas
             EvaluarDefecto),
         new(typeof(PantallaSenalesAlertaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 7, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
-        new(typeof(PantallaParametrosYFeriadosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 8, MaterialIconKind.CogOutline,
+        new(typeof(PantallaParametrosInstitucionalesViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Parámetros y feriados", 8, MaterialIconKind.CogOutline,
             (s, p) => s.TieneAlgunaCapacidad([
                 CatalogoPermisos.VersionarParametroNormativo,
                 CatalogoPermisos.InstitucionVer,
                 CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
             ]) || EvaluarDefecto(s, p)),
-        new(typeof(PantallaPoliticasRiesgoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 9, MaterialIconKind.ShieldCheckOutline,
+        new(typeof(PantallaParametrosNormativosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Parámetros y feriados", 9, MaterialIconKind.CogOutline,
+            (s, p) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.VersionarParametroNormativo,
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+            ]) || EvaluarDefecto(s, p)),
+        new(typeof(PantallaTasasAlivioRequisitosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Parámetros y feriados", 10, MaterialIconKind.CogOutline,
+            (s, p) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.VersionarParametroNormativo,
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+            ]) || EvaluarDefecto(s, p)),
+        new(typeof(PantallaCalendarioFeriadosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Parámetros y feriados", 11, MaterialIconKind.CalendarOutline,
+            (s, p) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.VersionarParametroNormativo,
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+            ]) || EvaluarDefecto(s, p)),
+        new(typeof(PantallaPoliticasRiesgoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 12, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
-        new(typeof(PantallaNormasYAlertasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 10, MaterialIconKind.ShieldCheckOutline,
+        new(typeof(PantallaNormasYAlertasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 13, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
-        new(typeof(PantallaOperacionTecnicaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 11, MaterialIconKind.CogOutline,
+        new(typeof(PantallaSelladoYMigracionBaseViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Operación técnica", 14, MaterialIconKind.ShieldCheckOutline,
+            EvaluarDefecto),
+        new(typeof(PantallaProcesosFinancierosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Operación técnica", 15, MaterialIconKind.Finance,
+            EvaluarDefecto),
+        new(typeof(PantallaCuentasGrupoYCumplimientoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Operación técnica", 16, MaterialIconKind.CogOutline,
             EvaluarDefecto),
 
         // ---------- Administración · Productos ----------

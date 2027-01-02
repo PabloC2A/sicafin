@@ -268,6 +268,30 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio, IUsu
     }
 
     /// <inheritdoc />
+    public async Task<bool> EsUsuarioActivoAsync(Guid usuarioId, CancellationToken ct = default)
+    {
+        if (usuarioId == Guid.Empty)
+        {
+            return false;
+        }
+
+        const string sql = """
+            SELECT CASE WHEN EXISTS (
+                SELECT 1
+                FROM aud_usuario
+                WHERE usuario_id = @usuarioId
+                  AND estado = 'ACTIVO'
+                  AND fecha_baja IS NULL
+            ) THEN 1 ELSE 0 END;
+            """;
+        var activo = await _consultas.ConsultarEscalar<long>(
+            sql,
+            new { usuarioId },
+            ct).ConfigureAwait(false);
+        return activo == 1;
+    }
+
+    /// <inheritdoc />
     public async Task<Usuario?> ObtenerPorNombreUsuario(
         string nombreUsuario,
         CancellationToken ct = default)

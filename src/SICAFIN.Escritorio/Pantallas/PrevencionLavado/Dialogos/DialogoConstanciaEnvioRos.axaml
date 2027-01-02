@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoConstanciaEnvioRos"
+             x:DataType="pan:FormularioConstanciaEnvioRos">
+  <dialogos:DialogoFormulario Titulo="Constancia manual de envío ROS"
+                              Subtitulo="Registre la constancia después del envío externo. Esta acción no transmite el reporte a la UAFE."
+                              TextoAceptar="Registrar constancia"
+                              ComandoAceptar="{Binding Pantalla.SolicitarEnvioRosCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="ROS seleccionado *" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenRosSeleccionado}" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaFechaEnvioRos" Text="Fecha de envío (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEnvio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaEnvioRos}" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Número comprobante UAFE *" Texto="{Binding Pantalla.NumeroUafe}" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaSesionEnvioRos" Text="Sesión de comité (opcional)" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.SesionesDisponibles}"
+                      SelectedItem="{Binding Pantalla.EnvioSesionComiteSeleccionada}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionSesionOrganoCatalogo}"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaSesionEnvioRos}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

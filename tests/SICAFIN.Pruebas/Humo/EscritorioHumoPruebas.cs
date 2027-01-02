@@ -2,6 +2,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using FluentAvalonia.Styling;
 using SICAFIN.Escritorio;
 using SICAFIN.Pruebas.Comun;
@@ -41,12 +42,20 @@ public sealed class EscritorioHumoPruebas
     {
         var (titulo, visible, menu) = await SesionAvalonia.Ejecutar(() =>
         {
-            var ventana = new MainWindow { DataContext = new MainWindowViewModel() };
-            ventana.Show();
-            var resultado = (ventana.Title, ventana.IsVisible,
-                ventana.GetLogicalDescendants().OfType<MenuItem>().Select(m => m.Header as string).ToArray());
-            ventana.Close();
-            return resultado;
+            using var modelo = new MainWindowViewModel();
+            var ventana = new MainWindow { DataContext = modelo };
+            try
+            {
+                ventana.Show();
+                var resultado = (ventana.Title, ventana.IsVisible,
+                    ventana.GetLogicalDescendants().OfType<MenuItem>().Select(m => m.Header as string).ToArray());
+                return resultado;
+            }
+            finally
+            {
+                ventana.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
         });
 
         Assert.Equal("SICAFIN", titulo);
@@ -61,10 +70,17 @@ public sealed class EscritorioHumoPruebas
         var (titulo, texto) = await SesionAvalonia.Ejecutar(() =>
         {
             var ventana = new VentanaAcercaDe();
-            ventana.Show();
-            var avisos = ventana.GetLogicalDescendants().OfType<SelectableTextBlock>().Single().Text;
-            ventana.Close();
-            return (ventana.Title, avisos);
+            try
+            {
+                ventana.Show();
+                var avisos = ventana.GetLogicalDescendants().OfType<SelectableTextBlock>().Single().Text;
+                return (ventana.Title, avisos);
+            }
+            finally
+            {
+                ventana.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
         });
 
         Assert.Equal("Acerca de SICAFIN", titulo);

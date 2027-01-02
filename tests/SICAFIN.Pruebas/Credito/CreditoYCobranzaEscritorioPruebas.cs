@@ -5,17 +5,79 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Pruebas.Socios;
 
 namespace SICAFIN.Pruebas.Credito;
 
 [Trait("Categoria", "Escritorio")]
 public sealed class CreditoYCobranzaEscritorioPruebas
 {
+    [Fact]
+    public async Task Comite_BuscadorGaranteSeleccionaSocioYResuelveTextoLibreNoSocio()
+    {
+        using var transporte = new SociosEscritorioPruebas.TransporteSocios();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+            .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.ConcederCredito);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaComiteYDesembolsoViewModel(canal));
+        Assert.True(modelo.PuedeEditar);
+        var opcion = new OpcionBusquedaSocio(
+            transporte.PersonaId, transporte.SocioId, "S-001", "C", "0102030418", "Ana Pérez", "ACTIVO");
+
+        await modelo.BuscadorGarante.SeleccionarAsync(opcion);
+
+        Assert.Equal(transporte.SocioId, modelo.SocioGarantePropuestoId);
+        Assert.Equal(opcion.Identificacion, modelo.IdentificacionGaranteBusqueda);
+        Assert.Equal(opcion.Identificacion, modelo.BuscadorGarante.Texto);
+        Assert.NotNull(modelo.GaranteEncontrado);
+        Assert.True(modelo.GaranteEncontrado.EsSocio);
+        Assert.Contains("Ana Pérez", modelo.ResumenGaranteBuscado);
+
+        modelo.BuscadorGarante.Texto = "010203041";
+        Assert.Empty(modelo.SocioGarantePropuestoId);
+        Assert.Null(modelo.GaranteEncontrado);
+        Assert.Empty(modelo.ResumenGaranteBuscado);
+
+        await modelo.BuscadorGarante.BuscarTextoAsync("1710034065");
+
+        Assert.Empty(modelo.SocioGarantePropuestoId);
+        Assert.NotNull(modelo.GaranteEncontrado);
+        Assert.False(modelo.GaranteEncontrado.EsSocio);
+        Assert.Equal("1710034065", modelo.IdentificacionGaranteBusqueda);
+        Assert.Empty(modelo.ResumenGaranteBuscado);
+        Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoMensajeActual);
+        Assert.Contains("aún no está admitida como socio", modelo.Mensaje);
+    }
+
+    [Fact]
+    public async Task Comite_SeleccionDePersonaSinSocioAdvierteYLimpiaElGarante()
+    {
+        using var transporte = new SociosEscritorioPruebas.TransporteSocios();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+            .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.ConcederCredito);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaComiteYDesembolsoViewModel(canal));
+        var opcion = new OpcionBusquedaSocio(
+            transporte.PersonaId, transporte.SocioId, "S-001", "C", "0102030418", "Ana Pérez", "ACTIVO");
+        await modelo.BuscadorGarante.SeleccionarAsync(opcion);
+
+        await modelo.BuscadorGarante.SeleccionarAsync(opcion with { SocioId = string.Empty });
+
+        Assert.Empty(modelo.SocioGarantePropuestoId);
+        Assert.Null(modelo.GaranteEncontrado);
+        Assert.Empty(modelo.BuscadorGarante.Texto);
+        Assert.Empty(modelo.IdentificacionGaranteBusqueda);
+        Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoMensajeActual);
+        Assert.Contains("aún no está admitida como socio", modelo.Mensaje);
+    }
+
     [Fact]
     public Task SeparacionRoles_OficialCreditoCajeroAuditorYSupervisorRespetanPermisos() =>
         SesionAvalonia.EjecutarAsync(async () =>
@@ -67,7 +129,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                 Assert.True(cobranza.PuedeSimularPrecancelacion);
                 Assert.True(cobranza.PuedePrecancelar);
                 Assert.True(cobranza.PuedeVerPrecancelacion);
-                Assert.Equal(2, cobranza.IndicePestana);
+                Assert.Equal(1, cobranza.IndicePestana);
             }
 
             using (var compAuditor = new Composicion(new TransporteAcceso(
@@ -117,6 +179,10 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             // --- Pantalla 1: Solicitud, expediente, análisis 5C y desistimiento (5 RPCs D5) ---
             using var solicitudVm = new PantallaSolicitudCreditoViewModel(canal);
             solicitudVm.CambiarUsuario(oficialId);
+            solicitudVm.BuscadorSocio.Texto = "otro socio";
+            solicitudVm.SocioId = transporte.SocioId;
+            solicitudVm.BuscadorSocio.Texto = "otra búsqueda";
+            Assert.Equal(string.Empty, solicitudVm.SocioId);
             solicitudVm.SocioId = transporte.SocioId;
             solicitudVm.ProductoId = transporte.ProductoId;
             solicitudVm.MontoTexto = "2500.00";
@@ -126,7 +192,8 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             solicitudVm.CantidadGarantesTexto = "1";
             await solicitudVm.PresentarSolicitudCommand.ExecuteAsync(null);
             Assert.Equal(transporte.SolicitudId, canal.Operativo.UltimaSolicitudCreditoId);
-            Assert.Contains(transporte.SolicitudId, solicitudVm.ResumenSolicitudRecibida);
+            Assert.Contains(FormatosOperativos.ReferenciaCortaUuid(transporte.SolicitudId), solicitudVm.ResumenSolicitudRecibida);
+            Assert.DoesNotContain(transporte.SolicitudId, solicitudVm.ResumenSolicitudRecibida);
 
             await solicitudVm.ConsultarExpedienteCommand.ExecuteAsync(null);
             var req = Assert.Single(solicitudVm.PaginadorFaltantes.Elementos);
@@ -138,7 +205,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             solicitudVm.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var pdf = new MemoryStream(Encoding.UTF8.GetBytes("solicitud-firmada")))
             {
-                await solicitudVm.CargarDocumentoExpedienteAsync("solicitud.pdf", pdf, CancellationToken.None);
+                await solicitudVm.CargarDocumentoExpedienteAsync("solicitud.pdf", pdf, TestContext.Current.CancellationToken);
             }
             Assert.Equal("solicitud.pdf", solicitudVm.NombreArchivoAdjunto);
             await solicitudVm.AdjuntarDocumentoCommand.ExecuteAsync(null);
@@ -148,7 +215,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             var liberarLectura = new TaskCompletionSource();
             await using (var flujoLento = new StreamBloqueado(lecturaIniciada, liberarLectura.Task))
             {
-                var tareaCarga = solicitudVm.CargarDocumentoExpedienteAsync("otro.pdf", flujoLento, CancellationToken.None);
+                var tareaCarga = solicitudVm.CargarDocumentoExpedienteAsync("otro.pdf", flujoLento, TestContext.Current.CancellationToken);
                 await lecturaIniciada.Task;
                 solicitudVm.CambiarUsuario(Guid.CreateVersion7());
                 liberarLectura.SetResult();
@@ -156,6 +223,18 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             }
             Assert.Equal(string.Empty, solicitudVm.NombreArchivoAdjunto);
             solicitudVm.CambiarUsuario(oficialId);
+
+            var lecturaSeparada = new TaskCompletionSource();
+            var liberarSeparada = new TaskCompletionSource();
+            await using (var flujoSeparado = new StreamBloqueado(lecturaSeparada, liberarSeparada.Task))
+            {
+                var cargaSeparada = solicitudVm.CargarDocumentoExpedienteAsync("separado.pdf", flujoSeparado, TestContext.Current.CancellationToken);
+                await lecturaSeparada.Task;
+                solicitudVm.DesconectarSelectorArchivo();
+                liberarSeparada.SetResult();
+                await cargaSeparada;
+            }
+            Assert.Equal(string.Empty, solicitudVm.NombreArchivoAdjunto);
 
             solicitudVm.SolicitudAnalisisId = transporte.SolicitudId;
             solicitudVm.IngresosTexto = "1200.00";
@@ -185,7 +264,11 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             Assert.Equal(transporte.SolicitudId, comiteVm.SolicitudComiteId);
 
             await comiteVm.PresentarAComiteCommand.ExecuteAsync(null);
-            Assert.Contains("COMITE_CREDITO", comiteVm.ResumenPresentacionComite);
+            Assert.Contains("Comité de crédito", comiteVm.ResumenPresentacionComite);
+            comiteVm.SolicitudComiteId = Guid.CreateVersion7().ToString("D");
+            Assert.Equal(string.Empty, comiteVm.ResumenPresentacionComite);
+            comiteVm.SolicitudComiteId = transporte.SolicitudId;
+            await comiteVm.PresentarAComiteCommand.ExecuteAsync(null);
 
             comiteVm.SesionComiteId = Guid.CreateVersion7().ToString("D");
             comiteVm.NumeroResolucionComite = "RES-2026-041";
@@ -194,6 +277,9 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             comiteVm.DecisionVotoActual = comiteVm.DecisionesVoto[0];
             comiteVm.AgregarVotoComiteCommand.Execute(null);
             await comiteVm.ResolverEnComiteCommand.ExecuteAsync(null);
+            Assert.True(comiteVm.MostrarConfirmacion);
+            Assert.DoesNotContain("ResolverSolicitudEnComite", transporte.Metodos);
+            await comiteVm.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("RES-2026-041", comiteVm.ResumenResolucionComite);
 
             comiteVm.MetodoAmortizacion = comiteVm.MetodosAmortizacion[0];
@@ -226,7 +312,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             comiteVm.AnularCreditoConcedidoCommand.Execute(null);
             Assert.True(comiteVm.MostrarConfirmacion);
             await comiteVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-            Assert.Contains("ANULADO", comiteVm.ResumenAnulacion);
+            Assert.Contains("Anulado", comiteVm.ResumenAnulacion);
 
             // --- Pantalla 3: Garantías reales, revalúo, garantes y liberación (4 RPCs D6) ---
             using var garantiasVm = new PantallaGarantiasYGarantesViewModel(canal);
@@ -243,14 +329,18 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             await garantiasVm.RegistrarGarantiaRealCommand.ExecuteAsync(null);
             Assert.Equal(transporte.GarantiaId, canal.Operativo.UltimaGarantiaId);
             var garantiaFila = Assert.Single(garantiasVm.PaginadorGarantias.Elementos);
-            garantiasVm.GarantiaSeleccionada = garantiaFila;
+            garantiasVm.AbrirRevaluarGarantiaCommand.Execute(garantiaFila);
+            Assert.IsType<FormularioRevaluarGarantiaReal>(garantiasVm.ModeloFormularioFlotante);
+            Assert.Equal(garantiaFila.GarantiaId, garantiasVm.GarantiaRevaluoId);
+            Assert.False(garantiasVm.FormularioFlotanteEsLateral);
 
             garantiasVm.NuevoValorAvaluoTexto = "19500.00";
             garantiasVm.NuevoValorRealizacionTexto = "16200.00";
             garantiasVm.NuevaFechaAvaluo = "2026-12-01";
             garantiasVm.NuevoPerito = "Ing. Perito Actualizado";
             await garantiasVm.RevaluarGarantiaRealCommand.ExecuteAsync(null);
-            Assert.Contains(transporte.GarantiaId, garantiasVm.ResumenRevaluo);
+            Assert.Contains(transporte.GarantiaId[^8..].ToUpperInvariant(), garantiasVm.ResumenRevaluo);
+            Assert.DoesNotContain(transporte.GarantiaId, garantiasVm.ResumenRevaluo);
 
             garantiasVm.SocioGaranteId = Guid.CreateVersion7().ToString("D");
             garantiasVm.PctBloqueoTexto = "125.00"; // > 100 % rechazado en cliente
@@ -262,6 +352,12 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             Assert.Single(garantiasVm.PaginadorGarantes.Elementos);
             Assert.Equal(155_000L, transporte.UltimoPctBloqueoEnviado);
 
+            garantiasVm.AbrirLiberarGarantiasCommand.Execute(null);
+            Assert.IsType<FormularioLiberarGarantias>(garantiasVm.ModeloFormularioFlotante);
+            Assert.Empty(garantiasVm.CreditoLiberacionId);
+            var opcionLiberar = new SICAFIN.Escritorio.Controles.OpcionBusquedaCredito(
+                transporte.CreditoId, "OP-001", "Socio", "****1234", "Cancelado", "$ 0,00", "OP-001 · Socio · $ 0,00");
+            await garantiasVm.BuscadorCreditoLiberacion.SeleccionarAsync(opcionLiberar);
             garantiasVm.LiberarGarantiasCreditoCommand.Execute(null);
             Assert.True(garantiasVm.MostrarConfirmacion);
             await garantiasVm.ConfirmarOperacionCommand.ExecuteAsync(null);
@@ -314,6 +410,21 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             await cobranzaVm.SimularPrecancelacionCommand.ExecuteAsync(null);
             Assert.True(cobranzaVm.TieneSimulacionVigente);
 
+            // Una confirmación ya abierta tampoco permite escribir sobre el crédito anterior.
+            var operacionSimulada = cobranzaVm.NumeroOperacionPrecancelacion;
+            var creditoSimulado = cobranzaVm.CreditoPrecancelacion;
+            cobranzaVm.PrecancelarCreditoCommand.Execute(null);
+            Assert.True(cobranzaVm.MostrarConfirmacion);
+            Assert.DoesNotContain(transporte.CreditoId, cobranzaVm.ResumenConfirmacion);
+            cobranzaVm.NumeroOperacionPrecancelacion = "OP-OTRA";
+            Assert.False(cobranzaVm.MostrarConfirmacion);
+            await cobranzaVm.ConfirmarOperacionCommand.ExecuteAsync(null);
+            Assert.DoesNotContain("PrecancelarCredito", transporte.Metodos);
+
+            cobranzaVm.NumeroOperacionPrecancelacion = operacionSimulada;
+            cobranzaVm.CreditoPrecancelacion = creditoSimulado;
+            await cobranzaVm.SimularPrecancelacionCommand.ExecuteAsync(null);
+
             cobranzaVm.TurnoPrecancelacionId = transporte.TurnoId;
             cobranzaVm.BeneficiarioFinalLicitud = "Socio Titular";
             cobranzaVm.OrigenFondosLicitud = "Ingresos propios";
@@ -321,7 +432,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             cobranzaVm.PrecancelarCreditoCommand.Execute(null);
             Assert.True(cobranzaVm.MostrarConfirmacion);
             await cobranzaVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-            Assert.Contains("Pendiente de doble firma", cobranzaVm.ResumenPrecancelacion);
+            Assert.Contains("Precancelación pendiente de doble firma", cobranzaVm.ResumenPrecancelacion);
 
             cobranzaVm.PrecancelarCreditoCommand.Execute(null);
             Assert.True(cobranzaVm.MostrarConfirmacion);
@@ -344,7 +455,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                 "RevaluarGarantiaReal",
                 "RegistrarGaranteCredito",
                 "LiberarGarantiasCredito",
-                "ConsultarMora",
+                "ListarCreditosEnMora",
                 "RegistrarGestionCobranza",
                 "DiferirCredito",
                 "SimularPrecancelacion",
@@ -448,6 +559,64 @@ public sealed class CreditoYCobranzaEscritorioPruebas
         await acceso.IniciarSesionCommand.ExecuteAsync(null);
         Assert.True(comp.ModeloPrincipal.EstaAutenticado, acceso.MensajeError);
     }
+
+    [Fact]
+    public Task AperturaCargaMoraYAccionesVinculanElCreditoDeCadaFila() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteCreditoCompleto();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-cobranza-fase6");
+            using var modelo = new PantallaCobranzaYPrecancelacionViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+
+            var cargado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            modelo.PropertyChanged += (_, cambio) =>
+            {
+                if (cambio.PropertyName == nameof(modelo.TotalCreditosEnMora))
+                {
+                    cargado.TrySetResult();
+                }
+            };
+            modelo.NotificarApertura();
+            await cargado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            Assert.Contains("ListarCreditosEnMora", transporte.Metodos);
+            Assert.Equal(8, modelo.PaginadorMora.Elementos.Count);
+            var paraGestion = modelo.PaginadorMora.Elementos[0];
+            var paraDiferir = modelo.PaginadorMora.Elementos[1];
+
+            modelo.AbrirGestionDeFilaCommand.Execute(paraGestion);
+            Assert.IsType<FormularioRegistrarGestionCobranza>(modelo.ModeloFormularioFlotante);
+            Assert.Equal(paraGestion.CreditoId, modelo.CreditoGestionId);
+            modelo.CerrarFormularioFlotanteCommand.Execute(null);
+
+            modelo.AbrirDiferimientoExtraordinarioCommand.Execute(paraDiferir);
+            Assert.IsType<FormularioDiferimientoExtraordinario>(modelo.ModeloFormularioFlotante);
+            Assert.Equal(paraDiferir.CreditoId, modelo.CreditoDiferimientoId);
+            Assert.Contains(paraDiferir.NumeroOperacion, modelo.ResumenCreditoDiferimiento, StringComparison.Ordinal);
+            Assert.DoesNotContain(paraDiferir.CreditoId, modelo.ResumenCreditoDiferimiento, StringComparison.OrdinalIgnoreCase);
+            modelo.CerrarFormularioFlotanteCommand.Execute(null);
+
+            modelo.AbrirPrecancelacionDeFilaCommand.Execute(paraDiferir);
+            Assert.Equal(1, modelo.IndicePestana);
+            Assert.Equal(paraDiferir.CreditoId, modelo.CreditoPrecancelacion);
+
+            await modelo.PaginaSiguienteCommand.ExecuteAsync(null);
+            Assert.Equal(2, modelo.PaginaActual);
+            Assert.Equal(2, modelo.PaginadorMora.Elementos.Count);
+            Assert.Empty(modelo.CreditoPrecancelacion);
+            modelo.AbrirGestionDeFilaCommand.Execute(paraGestion);
+            Assert.Null(modelo.ModeloFormularioFlotante);
+
+            modelo.BusquedaMora = "SOC-003";
+            await modelo.ConsultarMoraCommand.ExecuteAsync(null);
+            Assert.Equal(1, modelo.PaginaActual);
+            Assert.Equal("SOC-003", Assert.Single(modelo.PaginadorMora.Elementos).NumeroSocio);
+            modelo.BusquedaMora = "SOC-999";
+            await modelo.ConsultarMoraCommand.ExecuteAsync(null);
+            Assert.True(modelo.MostrarMoraVacia);
+            Assert.Empty(modelo.PaginadorMora.Elementos);
+        });
 
     private sealed class TransporteAcceso(string rol, params string[] permisos) : HttpMessageHandler
     {
@@ -628,7 +797,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                         ("bloqueos_garantes_liberados", 1),
                         ("monto_bloqueos_liberados", Dinero(38750L)),
                         ("fecha_liberacion", "2026-12-01")))),
-                "ConsultarMora" => CrearMora(),
+                "ListarCreditosEnMora" => CrearMora(cuerpo),
                 "RegistrarGestionCobranza" => CrearGestionCobranza(cuerpo),
                 "DiferirCredito" => ContratosGrpcPrueba.Crear(
                     "Cobranza.DiferirCreditoRespuesta",
@@ -793,14 +962,23 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                     ("estado_bloqueo", "ACTIVO"))));
         }
 
-        private IMessage CrearMora()
+        private IMessage CrearMora(byte[] cuerpo)
         {
+            var peticion = ContratosGrpcPrueba.LeerSolicitud("Cobranza.ListarCreditosEnMoraSolicitud", cuerpo);
+            var pagina = ContratosGrpcPrueba.Campo<int>(peticion, "pagina");
+            var tamano = ContratosGrpcPrueba.Campo<int>(peticion, "tamano_pagina");
+            var busqueda = ContratosGrpcPrueba.Campo<string>(peticion, "busqueda");
+            Assert.Equal(8, tamano);
+            var indices = Enumerable.Range(1, 10).Where(i => string.IsNullOrEmpty(busqueda)
+                || $"SOC-{i:D3}".Contains(busqueda, StringComparison.OrdinalIgnoreCase)).ToArray();
             var resp = ContratosGrpcPrueba.Crear(
-                "Cobranza.ConsultarMoraRespuesta",
+                "Cobranza.ListarCreditosEnMoraRespuesta",
                 ("exito", true),
                 ("fecha_corte", "2026-12-01"),
-                ("dias_mora_judicial_vigente", 90));
-            for (var i = 1; i <= 10; i++)
+                ("dias_mora_judicial_vigente", 90),
+                ("pagina", pagina),
+                ("total_registros", (long)indices.Length));
+            foreach (var i in indices.Skip((pagina - 1) * tamano).Take(tamano))
             {
                 ContratosGrpcPrueba.Agregar(resp, "creditos", ContratosGrpcPrueba.Crear(
                     "Cobranza.CreditoEnMoraContrato",

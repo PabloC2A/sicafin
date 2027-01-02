@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Controles.Dialogos.DialogoDetalleRegistro"
+             x:DataType="d:DetalleRegistroModal"
+             AutomationProperties.Name="{Binding Titulo}">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" Margin="24">
+    <TextBlock Classes="titulo-dialogo" Text="{Binding Titulo}" AutomationProperties.HeadingLevel="1" />
+    <ScrollViewer x:Name="DesplazamientoDetalle" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Campos}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d:CampoDetalleRegistro">
+            <StackPanel Margin="0,0,0,10">
+              <TextBlock Text="{Binding Etiqueta}" TextWrapping="Wrap" FontWeight="SemiBold" />
+              <SelectableTextBlock Text="{Binding Valor}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Button x:Name="BotonCerrarDetalle" Grid.Row="2" Classes="boton-secundario" Content="Cerrar"
+            HorizontalAlignment="Right" Command="{Binding CerrarCommand}" />
+  </Grid>
+</UserControl>

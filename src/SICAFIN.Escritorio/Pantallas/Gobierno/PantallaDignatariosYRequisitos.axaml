@@ -1,16 +1,18 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaDignatariosYRequisitos"
              x:DataType="pan:PantallaDignatariosYRequisitosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Dignatarios y requisitos"
                                RutaNavegacion="Inicio › Institución › Gobierno › Dignatarios y requisitos"
@@ -24,18 +26,14 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
       <Border Classes="banner-informativo">
         <TextBlock Text="El servidor consulta requisitos por identificador de dignatario; todavía no ofrece un listado general de dignatarios."
                    TextWrapping="Wrap" />
       </Border>
       <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
-      <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenPosesion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding ResumenPosesion}" TextWrapping="Wrap" />
+        <prim:TextoResumenLinea Text="{Binding ResumenPosesion}" />
       </Border>
       <TabControl>
         <TabItem Header="Requisitos del dignatario">
@@ -43,8 +41,9 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar requisitos por dignatario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="No hay un listado general de dignatarios disponible. Use la referencia registrada o precargue desde la sesión." TextWrapping="Wrap" />
                 <form:CampoBusqueda TextoBusqueda="{Binding DignatarioConsultaId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="Identificador del dignatario"
+                                    MarcadorPosicion="Referencia del dignatario"
                                     MostrarBotonLimpiar="False"
                                     ComandoBuscar="{Binding ConsultarRequisitosCommand}" />
               </StackPanel>
@@ -54,7 +53,40 @@
                 <TextBlock Text="Requisitos del dignatario consultado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <SelectableTextBlock Text="{Binding ResumenComposicion}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenComposicion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaTexto DataContext="{Binding TablaRequisitos}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !TablaRequisitos.Paginador.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="{Binding TablaRequisitos.E1}" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="{Binding TablaRequisitos.E2}" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="{Binding TablaRequisitos.E3}" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="{Binding TablaRequisitos.E4}" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="{Binding TablaRequisitos.E5}" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                             ItemsSource="{Binding TablaRequisitos.Paginador.Elementos}"
+                             SelectedItem="{Binding TablaRequisitos.Seleccionada, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaTexto">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="12">
+                              <TextBlock Grid.Column="0" Text="{Binding C1}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C1}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding C2}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding C3}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C3}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding C4}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C4}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding C5}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C5}" VerticalAlignment="Center" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding TablaRequisitos.Paginador}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <TextBlock Text="Sin requisitos para mostrar." Classes="texto-secundario" IsVisible="{Binding TablaRequisitos.Paginador.Vacio}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -67,10 +99,10 @@
                 <TextBlock Text="Verificación documental de requisito de cargo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <Border Classes="resumen-operacion">
-                    <TextBlock Text="{Binding ResumenVerifDignatario}" TextWrapping="Wrap" />
+                    <prim:TextoResumenLinea Text="{Binding ResumenVerifDignatario}" />
                   </Border>
                   <Border Classes="resumen-operacion">
-                    <TextBlock Text="{Binding ResumenRequisito}" TextWrapping="Wrap" />
+                    <prim:TextoResumenLinea Text="{Binding ResumenRequisito}" />
                   </Border>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Clasificación del respaldo" Classes="etiqueta-campo" />
@@ -93,7 +125,7 @@
                     <form:CampoFecha SelectedDate="{Binding ConservarHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Conservar hasta" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <CheckBox Content="El requisito se cumple" IsChecked="{Binding Cumple}" />
+                <CheckBox Content="El requisito se cumple" AutomationProperties.Name="El requisito se cumple" IsChecked="{Binding Cumple}" />
                 <form:CampoTexto Etiqueta="Observación" Texto="{Binding Observacion}" Multilinea="True" LongitudMaxima="1000" />
                 <WrapPanel>
                   <Button Classes="boton-secundario" Content="Elegir respaldo" Command="{Binding ElegirRespaldoCommand}" Margin="0,0,8,4" />
@@ -125,7 +157,7 @@
                   </ComboBox>
                   <StackPanel Spacing="6">
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenCeseDignatario}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenCeseDignatario}" />
                     </Border>
                     <Expander Header="Dignatario no disponible en la consulta">
                       <form:CampoTexto Etiqueta="Identificador del dignatario" Texto="{Binding CeseDignatarioId}" LongitudMaxima="36" />

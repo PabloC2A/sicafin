@@ -7,13 +7,14 @@
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSuplencia"
              x:DataType="pan:PantallaSuplenciaViewModel">
   <Grid>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="16" Margin="24,24,24,32">
+    <StackPanel Spacing="16" Margin="24,12,24,32">
       <diseno:EncabezadoPagina x:Name="EncabezadoSuplencia"
                                Titulo="Suplencia de cumplimiento"
                                RutaNavegacion="Inicio › Administración › Usuarios › Suplencias"
@@ -22,13 +23,18 @@
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeRegistrar}" />
 
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <StackPanel Orientation="Horizontal" Spacing="10"
+                  IsVisible="{Binding Ocupado}"
+                  AutomationProperties.LiveSetting="Polite">
+        <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                           IsIndeterminate="True"
+                           Width="18" Height="18"
+                           VerticalAlignment="Center" />
+        <TextBlock Text="Cargando suplencias…"
+                   Classes="texto-secundario"
+                   VerticalAlignment="Center" />
+      </StackPanel>
 
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
-                             TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
 
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaSuplencias, Mode=TwoWay}"
@@ -117,7 +123,7 @@
           <prim:EstadoVacio x:Name="EstadoVacioSuplencias"
                             Icono="Calendario"
                             Titulo="Sin suplencias visibles"
-                            Mensaje="Use la barra de búsqueda para consultar suplencias o registre una nueva cuando corresponda."
+                            Mensaje="{Binding MensajeSinFilasConsulta}"
                             MostrarAccion="False">
             <prim:EstadoVacio.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">

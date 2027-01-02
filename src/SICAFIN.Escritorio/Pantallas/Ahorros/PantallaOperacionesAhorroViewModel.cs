@@ -143,6 +143,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        PrecargarDesdeSesion();
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
         SupervisoresDisponibles.Clear();
         SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
@@ -153,6 +154,32 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
 
         SupervisorRetiroSeleccionado = SupervisoresDisponibles[0];
         SupervisorTransferenciaSeleccionado = SupervisoresDisponibles[0];
+    }
+
+    /// <summary>Aplica la cuenta elegida en el padrón sin ejecutar una operación financiera.</summary>
+    internal void AplicarCuentaDesdePadron(string cuentaId, string numeroCuenta)
+    {
+        if (string.IsNullOrWhiteSpace(cuentaId) || string.IsNullOrWhiteSpace(numeroCuenta))
+        {
+            return;
+        }
+
+        CancelarConfirmacion();
+        CuentaDeposito = CuentaRetiro = CuentaOrigen = numeroCuenta.Trim();
+        Canal.Operativo.UltimaCuentaAhorroId = cuentaId;
+        Canal.Operativo.UltimoNumeroCuenta = numeroCuenta.Trim();
+        if (IndicePestana == 0 && PuedeDepositar)
+        {
+            ConsultarCuentaDepositoCommand.Execute(null);
+        }
+        else if (IndicePestana == 1 && PuedeRetirar)
+        {
+            ConsultarCuentaRetiroCommand.Execute(null);
+        }
+        else if (IndicePestana == 2 && PuedeTransferir)
+        {
+            ConsultarOrigenTransferenciaCommand.Execute(null);
+        }
     }
 
     /// <inheritdoc />
@@ -264,7 +291,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
                 _cuentaDepositoConfirmada = r.CuentaAhorroId;
                 Canal.Operativo.UltimaCuentaAhorroId = r.CuentaAhorroId;
                 Canal.Operativo.UltimoNumeroCuenta = r.NumeroCuenta;
-                ResumenCuentaDeposito = $"{r.NombreTitular} ({r.IdentificacionTitular}) · Cuenta {r.NumeroCuenta} ({r.EstadoCuenta}) · "
+                ResumenCuentaDeposito = $"{r.NombreTitular} ({r.IdentificacionTitular}) · Cuenta {r.NumeroCuenta} ({EtiquetaEstadoCuenta(r.EstadoCuenta)}) · "
                     + $"Disponible {FormatosOperativos.FormatearDolares(r.SaldoDisponible?.Centavos ?? 0)}";
             },
             InvalidarCuentaDeposito,
@@ -455,7 +482,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionRetiroId = r.SolicitudAprobacionId;
-                    ResumenResultadoRetiro = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenResultadoRetiro = "Pendiente de doble firma · Solicitud vinculada.";
                     PublicarAviso(TipoNotificacion.Advertencia, $"Retiro pendiente de autorización (solicitud {r.SolicitudAprobacionId}).");
                     return;
                 }
@@ -576,7 +603,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionTransferenciaId = r.SolicitudAprobacionId;
-                    ResumenResultadoTransferencia = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenResultadoTransferencia = "Pendiente de doble firma · Solicitud vinculada.";
                     PublicarAviso(TipoNotificacion.Advertencia, $"Transferencia pendiente de doble firma (solicitud {r.SolicitudAprobacionId}).");
                     return;
                 }
@@ -612,8 +639,17 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         return coincide;
     }
 
+    private static string EtiquetaEstadoCuenta(string estado) => estado switch
+    {
+        "ACTIVA" => "Activa",
+        "INACTIVA" => "Inactiva",
+        "BLOQUEADA" => "Bloqueada",
+        "CANCELADA" => "Cancelada",
+        _ => "Sin estado disponible",
+    };
+
     private static string FormatearResumenDisponibilidad(ConsultarCuentaRetiroRespuesta r) =>
-        $"{r.NombreTitular} · {r.NumeroCuenta} ({r.EstadoCuenta}) · Contable {FormatosOperativos.FormatearDolares(r.SaldoContable?.Centavos ?? 0)} · "
+        $"{r.NombreTitular} · {r.NumeroCuenta} ({EtiquetaEstadoCuenta(r.EstadoCuenta)}) · Contable {FormatosOperativos.FormatearDolares(r.SaldoContable?.Centavos ?? 0)} · "
         + $"Bloqueado {FormatosOperativos.FormatearDolares(r.SaldoBloqueado?.Centavos ?? 0)} · "
         + $"Máx. retirable {FormatosOperativos.FormatearDolares(r.MontoMaximoRetirable?.Centavos ?? 0)}";
 

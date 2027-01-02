@@ -1,10 +1,11 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelGenerarRos"
              x:DataType="pan:FormularioGenerarRos">
@@ -22,11 +23,11 @@
           <TextBlock Text="El expediente se genera localmente. Esta acción no envía reportes a la UAFE." TextWrapping="Wrap" />
         </Border>
         <TextBlock Text="Referencias del expediente" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Alerta de lavado (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenAlertaLavado}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAlertaLavado}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
@@ -45,24 +46,24 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Reporte emitido (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenReporteEmitido}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenReporteEmitido}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Contraparte (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenContraparte}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenContraparte}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Señal de alerta (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenSenal}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenSenal}" />
             </Border>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <TextBlock Text="Detalle manual" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <form:CampoTexto Etiqueta="Monto manual (USD, opcional)" Texto="{Binding Pantalla.MontoManualTexto}" Marcador="0.00" />
           <form:CampoTexto Etiqueta="Motivo manual" Texto="{Binding Pantalla.MotivoManual}" />
         </diseno:GrillaCamposAdaptativa>

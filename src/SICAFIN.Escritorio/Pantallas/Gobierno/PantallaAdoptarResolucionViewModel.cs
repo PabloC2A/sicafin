@@ -9,6 +9,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario lateral para adoptar una resolución y adjuntar su acta firmada.</summary>
+public sealed record FormularioAdoptarResolucion(PantallaAdoptarResolucionViewModel Pantalla);
+
 /// <summary>Registra la resolución y su acta, sin ejecutar efectos monetarios.</summary>
 public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -59,6 +62,15 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
     [ObservableProperty] public partial bool ConfirmaActaFirmada { get; set; }
 
     partial void OnSesionIdChanged(string? value) => InvalidarAdjunto();
+
+    [RelayCommand]
+    private void AbrirAdoptarResolucion()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirDrawerFlotante(new FormularioAdoptarResolucion(this));
+        }
+    }
 
     [RelayCommand]
     private Task AdoptarAsync(CancellationToken ct)
@@ -185,10 +197,13 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
     {
         var version = VersionSesion;
         var politicas = await ConsultasRapidasCanal.ListarPoliticasRetencionAsync(Canal, Plazo(), ct);
-        if (EsSesionVigente(version))
+        if (!EsSesionVigente(version) || ct.IsCancellationRequested)
         {
-            PoliticasDisponibles = politicas;
+            return;
         }
+
+        PoliticasDisponibles = politicas;
+        await BuscarResolucionesAsync(ct);
     }
 
 

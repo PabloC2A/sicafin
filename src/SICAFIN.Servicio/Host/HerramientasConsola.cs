@@ -1,6 +1,6 @@
-﻿using System.Security.Cryptography;
+﻿using System.Globalization;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Globalization;
 using System.Text;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Conexion;

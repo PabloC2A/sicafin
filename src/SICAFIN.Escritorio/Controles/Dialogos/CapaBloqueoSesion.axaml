@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Escritorio"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             x:Class="SICAFIN.Escritorio.Controles.Dialogos.CapaBloqueoSesion"
+             x:DataType="vm:MainWindowViewModel"
+             KeyboardNavigation.TabNavigation="Cycle"
+             IsVisible="{Binding SesionBloqueada}">
+  <Grid Background="{DynamicResource ColorSuperficiePagina}">
+    <Border Background="{DynamicResource ColorSuperficie}"
+            BorderBrush="{DynamicResource ColorBorde}" BorderThickness="1"
+            Padding="28" CornerRadius="12"
+            Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel Spacing="12">
+        <material:MaterialIcon Kind="LockOutline" Width="38" Height="38" HorizontalAlignment="Center" />
+        <TextBlock Text="Sesión bloqueada" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Text="Por seguridad, su sesión se bloqueó por inactividad. Ingrese su contraseña para continuar."
+                   Classes="texto-secundario" TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Text="{Binding EtiquetaUsuario}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <form:CampoContrasenia x:Name="EntradaClave"
+                               Texto="{Binding ClaveDesbloqueo, Mode=TwoWay}"
+                               Etiqueta="Contraseña"
+                               MarcaDeAgua="Contraseña"
+                               LongitudMaxima="256"
+                               IsEnabled="{Binding !OperacionBloqueoEnCurso}" />
+        <Border Background="{DynamicResource ColorSuperficieError}"
+                BorderBrush="{DynamicResource ColorBordeError}" BorderThickness="1"
+                CornerRadius="6" Padding="10,8"
+                IsVisible="{Binding ErrorDesbloqueo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                AutomationProperties.LiveSetting="Polite">
+          <TextBlock Text="{Binding ErrorDesbloqueo}" Foreground="{DynamicResource ColorTextoError}" TextWrapping="Wrap" />
+        </Border>
+        <Border Background="{DynamicResource ColorSuperficieAdvertencia}"
+                BorderBrush="{DynamicResource ColorAdvertencia}" BorderThickness="1"
+                CornerRadius="6" Padding="10,8"
+                IsVisible="{Binding AdvertenciaBloqueo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                AutomationProperties.LiveSetting="Polite">
+          <TextBlock Text="{Binding AdvertenciaBloqueo}" Foreground="{DynamicResource ColorTextoAdvertencia}" TextWrapping="Wrap" />
+        </Border>
+        <Button Classes="boton-primario" HorizontalAlignment="Stretch"
+                Content="Desbloquear" IsDefault="True" Command="{Binding DesbloquearSesionCommand}" />
+        <Button Classes="boton-secundario" HorizontalAlignment="Stretch"
+                Content="Cerrar sesión" Command="{Binding CerrarSesionBloqueadaCommand}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

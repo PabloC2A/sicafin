@@ -46,7 +46,7 @@ public sealed partial class PantallaCrearRolViewModel
                 RolSeleccionado = null;
                 _filtroRolesAplicado = filtro;
                 _rolesEnTabla.Clear();
-                _rolesEnTabla.AddRange(respuesta.Roles.Select(MapearRol));
+                _rolesEnTabla.AddRange(respuesta.Roles.Select(rol => MapearRol(rol, respuesta.Roles)));
                 ActualizarListaRoles();
             },
             () =>
@@ -61,12 +61,14 @@ public sealed partial class PantallaCrearRolViewModel
 
     private void CancelarConsultaRoles() => CancelarConsultaActiva(BuscarRolesCommand, LimpiarBusquedaRolesCommand);
 
-    private static FilaRolTabla MapearRol(RolResumenContrato rol)
+    private static FilaRolTabla MapearRol(RolResumenContrato rol, Google.Protobuf.Collections.RepeatedField<RolResumenContrato> roles)
     {
         var permisos = rol.Permisos.Select(FormatearPermisoRol).ToArray();
         return new FilaRolTabla(rol.RolId, rol.Nombre, permisos.Length, permisos)
         {
-            Incompatibilidades = string.Join(", ", rol.RolesIncompatiblesId),
+            Incompatibilidades = string.Join(", ", rol.RolesIncompatiblesId.Select(id =>
+                roles.FirstOrDefault(otro => string.Equals(otro.RolId, id, StringComparison.OrdinalIgnoreCase))?.Nombre
+                    ?? "Rol fuera de la consulta")),
         };
     }
 

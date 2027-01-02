@@ -17,6 +17,7 @@ public sealed partial class MainWindowViewModel
     [NotifyPropertyChangedFor(nameof(PantallasBarraLateral), nameof(TienePantallasBarraLateral))]
     [NotifyPropertyChangedFor(nameof(AccesosRapidosBarraLateral), nameof(TieneAccesosRapidosBarraLateral), nameof(ElementosMenuLateral), nameof(TieneElementosMenuLateral))]
     [NotifyPropertyChangedFor(nameof(PuedeVerificarCaptura), nameof(RequiereCuentaDeCaptura), nameof(MostrarBannerEstado))]
+    [NotifyCanExecuteChangedFor(nameof(DesbloquearSesionCommand), nameof(CerrarSesionBloqueadaCommand))]
     public partial bool EstaAutenticado { get; set; }
 
     /// <summary>Indica si la sesión se abrió y todavía no hay pantallas disponibles para sus permisos.</summary>
@@ -46,31 +47,41 @@ public sealed partial class MainWindowViewModel
     ///</summary>
     public void ManejarErrorSesion(string? codigoError)
     {
-        if (!string.Equals(codigoError, "E-SEG-SESION", StringComparison.Ordinal)
-            && !string.Equals(codigoError, "E-SEG-SESION-VENCIDA", StringComparison.Ordinal))
+        if (Volatile.Read(ref _liberado) != 0 || !EstaAutenticado)
         {
             return;
         }
 
-        VolverAlAcceso("Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.");
+        if (!string.Equals(codigoError, "E-SEG-SESION", StringComparison.Ordinal)
+            && !string.Equals(codigoError, "E-SEG-SESION-VENCIDA", StringComparison.Ordinal)
+            && !string.Equals(codigoError, "E-SEG-USUARIO-INACTIVO", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var mensaje = string.Equals(codigoError, "E-SEG-USUARIO-INACTIVO", StringComparison.Ordinal)
+            ? "Su cuenta dejó de estar activa; contacte al administrador."
+            : "Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.";
+
+        VolverAlAcceso(null, (TipoNotificacion.Error, "Sesión finalizada", mensaje));
     }
 
     [RelayCommand]
     private void ReautenticarCaptura()
     {
-        if (RequiereCuentaDeCaptura)
+        if (RequiereCuentaDeCaptura && !SesionBloqueada)
         {
-            VolverAlAcceso("Inicie sesión con la cuenta que inició la operación pendiente.");
+            VolverAlAcceso(null, (TipoNotificacion.Error, "Verificación pendiente", "Inicie sesión con la cuenta que inició la operación pendiente."));
         }
     }
 
     [RelayCommand]
     private async Task VerificarCapturaAsync()
     {
-        if (EstaAutenticado && BuscarPantallaPendiente() is { Ocupado: false } pantalla)
+        if (EstaAutenticado && !SesionBloqueada && BuscarPantallaPendiente() is { Ocupado: false } pantalla)
         {
             await pantalla.VerificarCommand.ExecuteAsync(null);
-            if (EstaAutenticado)
+            if (EstaAutenticado && !SesionBloqueada)
             {
                 MensajeEstado = pantalla.Mensaje;
             }
@@ -85,42 +96,85 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Cierra la sesión vigente en el servidor y regresa a la pantalla de acceso.</summary>
     [RelayCommand]
-    private async Task CerrarSesionAsync(CancellationToken ct = default)
+    private Task CerrarSesionAsync(CancellationToken ct = default) =>
+        CerrarSesionAsync(permitirEnBloqueo: false, ct);
+
+    private async Task CerrarSesionAsync(bool permitirEnBloqueo, CancellationToken ct = default)
     {
-        if (!EstaAutenticado)
+        if (!EstaAutenticado || (SesionBloqueada && !permitirEnBloqueo))
         {
             return;
         }
+
+        DesbloquearSesionCommand.Cancel();
+
+        if (MostrarDialogoConexion)
+        {
+            if (HayComandoEscrituraSinResolver)
+            {
+                MensajeConexion = "Hay una operación de escritura sin resolver. Verifique su resultado antes de cerrar sesión.";
+                return;
+            }
+
+            _revisionConexion++;
+            ReintentarConexionCommand.Cancel();
+        }
+
+        var generacion = Volatile.Read(ref _generacionInactividad);
 
         if (_canal is not null)
         {
             try
             {
-                var cliente = _canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
+                var cliente = SesionBloqueada
+                    ? _canal.ClienteParaDesbloqueo<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                    : _canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
                 using var llamada = cliente.CerrarSesionAsync(
                     new CerrarSesionSolicitud(),
                     deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(5)),
                     cancellationToken: ct);
                 await llamada.ResponseAsync;
             }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                return;
+            }
             catch (Exception ex) when (ex is RpcException or OperationCanceledException or ObjectDisposedException)
             {
-                Trace.TraceWarning("No se pudo confirmar el cierre de sesión en el servidor; se cierra localmente: {0}", ex.Message);
+                Trace.TraceWarning("No se pudo confirmar el cierre de sesión en el servidor; se cierra localmente: {0}", ex.GetType().Name);
             }
         }
 
-        VolverAlAcceso(
-            null,
-            (TipoNotificacion.Exito, "Sesión cerrada", "Sesión cerrada correctamente."));
+        if (generacion == Volatile.Read(ref _generacionInactividad) && Volatile.Read(ref _liberado) == 0)
+        {
+            VolverAlAcceso(
+                null,
+                (TipoNotificacion.Exito, "Sesión cerrada", "Sesión cerrada correctamente."));
+        }
     }
 
     private void VolverAlAcceso(
         string? mensaje,
         (TipoNotificacion Tipo, string Titulo, string Mensaje)? notificacion = null)
     {
+        if (Volatile.Read(ref _liberado) != 0 || !EstaAutenticado)
+        {
+            return;
+        }
+
         _canal?.EstablecerSesion(null);
         EjecutarEnHiloUi(() =>
         {
+            if (Volatile.Read(ref _liberado) != 0 || !EstaAutenticado)
+            {
+                return;
+            }
+
+            ReintentarConexionCommand.Cancel();
+            DesbloquearSesionCommand.Cancel();
+            CerrarSesionCommand.Cancel();
+            CerrarSesionBloqueadaCommand.Cancel();
+            SolicitarCerrarVentanasSuperpuestas?.Invoke();
             foreach (var pantalla in _pantallasDeCaptura)
             {
                 pantalla.CambiarUsuario(null);
@@ -129,6 +183,8 @@ public sealed partial class MainWindowViewModel
             SeccionAbierta = null;
             MostrarModalApariencia = false;
             EstaAutenticado = false;
+            MostrarDialogoConexion = false;
+            _revisionConexion++;
             UsuarioAutenticado = null;
             LimpiarNotificacion();
             Pantallas = _pantallaLogin is not null ? [_pantallaLogin] : [];
@@ -156,17 +212,19 @@ public sealed partial class MainWindowViewModel
 
         EjecutarEnHiloUi(() =>
         {
+            _contextoBusquedaGlobal = contexto;
+            EstaAutenticado = true;
+            UsuarioAutenticado = contexto.NombreUsuario;
+            MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
+            Pantallas = pantallasAutorizadas;
+            PantallaActiva = pantallasAutorizadas.FirstOrDefault(p => p is not PantallaBajaSocioViewModel);
             foreach (var pantalla in _pantallasDeCaptura)
             {
                 pantalla.CambiarUsuario(contexto.UsuarioId);
                 pantalla.AplicarSesion(contexto);
             }
 
-            EstaAutenticado = true;
-            UsuarioAutenticado = contexto.NombreUsuario;
-            MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
-            Pantallas = pantallasAutorizadas;
-            PantallaActiva = pantallasAutorizadas.FirstOrDefault();
+            IniciarControlInactividad();
             if (pantallasAutorizadas.Length > 0)
             {
                 AbrirSeccion("Inicio");

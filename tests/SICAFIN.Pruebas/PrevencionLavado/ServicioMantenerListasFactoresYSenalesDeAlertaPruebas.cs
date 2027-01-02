@@ -517,7 +517,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         var servicio = CrearServicio();
         using var contexto = EstablecerSesion(oficial);
 
-        var comando = Comando(ElementoValido("LISTA")) with { ComandoId = Guid.NewGuid() };
+        var comando = Comando(ElementoValido("LISTA")) with { ComandoId = Guid.Parse("00000000-0000-4000-8000-000000000089") };
 
         ExigirError("E-COM-COMANDO-ID", await servicio.Mantener(comando, ct));
     }

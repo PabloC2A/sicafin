@@ -1,4 +1,4 @@
-# Ciclo de Vida, Avalonia.Headless 12.2.0, Diagnóstico y Antipatrones
+# Ciclo de Vida, Avalonia.Headless 12.2.2, Diagnóstico y Antipatrones
 
 Namespaces principales: `Avalonia`, `Avalonia.Controls.ApplicationLifetimes`, `Avalonia.Headless`, `Avalonia.Logging`, `Avalonia.Win32.Interoperability`.
 
@@ -74,11 +74,11 @@ public override void OnFrameworkInitializationCompleted()
 
 ---
 
-## 2. Pruebas sin Pantalla con `Avalonia.Headless` 12.2.0 en xUnit v3
+## 2. Pruebas sin Pantalla con `Avalonia.Headless` 12.2.2 en xUnit v3
 
-En SICAFIN usamos **`xunit.v3` 4.x** + **`Avalonia.Headless` 12.2.0** mediante `HeadlessUnitTestSession` (no `Avalonia.Headless.XUnit` — `[AvaloniaFact]`, `[AvaloniaTheory]`, `[AvaloniaTestFramework]` — que apunta a xUnit v2).
+En SICAFIN usamos **`xunit.v3` 4.x** + **`Avalonia.Headless` 12.2.2** mediante `HeadlessUnitTestSession` (no `Avalonia.Headless.XUnit` — `[AvaloniaFact]`, `[AvaloniaTheory]`, `[AvaloniaTestFramework]` — que apunta a xUnit v2).
 
-### Tipos verificados en `Avalonia.Headless 12.2.0`
+### Tipos verificados en `Avalonia.Headless 12.2.2`
 `AvaloniaHeadlessPlatformOptions`, `AvaloniaTestApplicationAttribute`, `AvaloniaTestIsolationAttribute`, `AvaloniaTestIsolationLevel`, `HeadlessUnitTestSession`, `HeadlessWindowExtensions`, `HeadlessRenderTimer`, `IHeadlessTouchPointer`.
 
 ### Sesión compartida por ensamblado (patrón obligatorio)

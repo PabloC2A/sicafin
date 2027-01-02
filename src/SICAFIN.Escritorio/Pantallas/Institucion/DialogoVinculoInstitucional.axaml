@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoVinculoInstitucional"
+             x:DataType="pan:FormularioVinculoInstitucional">
+  <dialogos:DialogoFormulario Titulo="Cambiar vínculo común"
+                              Subtitulo="Registre el nuevo vínculo y la fecha de cierre del anterior."
+                              TextoAceptar="Registrar cambio"
+                              ComandoAceptar="{Binding Pantalla.CambiarVinculoCommand}"
+                              ComandoCancelar="{Binding Pantalla.CancelarCambioVinculoCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeCambiarVinculo}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de vínculo" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposVinculo}" SelectedItem="{Binding Pantalla.TipoVinculo, Mode=TwoWay}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de vínculo" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Entidad de referencia (opcional)" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.EntidadReferencia, Mode=TwoWay}" MaxLength="200" AutomationProperties.Name="Entidad de referencia" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Documento legal del vínculo" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.DocumentoLegal, Mode=TwoWay}" MaxLength="200" AutomationProperties.Name="Documento legal" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Inicio de vigencia" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Inicio de vigencia" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Cierre del vínculo anterior" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaCierreAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Cierre del vínculo anterior" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

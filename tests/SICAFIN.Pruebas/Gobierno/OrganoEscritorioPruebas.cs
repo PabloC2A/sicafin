@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -61,10 +62,15 @@ public sealed class OrganoEscritorioPruebas
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
+                var abrir = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "AbrirRegistroOrgano");
+                abrir.Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                var modal = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), c => c.Name == "PanelFormularioFlotante");
+                Assert.True(modal.IsVisible);
                 var tipo = Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "TipoOrgano");
                 var modalidad = Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "ModalidadOrgano");
                 var unipersonal = Assert.Single(ventana.GetVisualDescendants().OfType<CheckBox>(), c => c.Name == "OrganoUnipersonal");
-                var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "GuardarOrgano");
+                var boton = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), b => b.Name == "BotonAceptar");
                 var guardar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
                 Assert.Equal(6, tipo.ItemCount);
                 Assert.Equal(2, modalidad.ItemCount);
@@ -115,8 +121,10 @@ public sealed class OrganoEscritorioPruebas
                     Assert.Single(transporte.Altas);
                 }
 
-                Assert.Contains(transporte.OrganoId, pantalla.Mensaje, StringComparison.Ordinal);
+                Assert.Contains(transporte.OrganoId[..8], pantalla.Mensaje, StringComparison.Ordinal);
+                Assert.DoesNotContain(transporte.OrganoId, pantalla.Mensaje, StringComparison.Ordinal);
                 Assert.Equal(-1, tipo.SelectedIndex);
+                Assert.False(pantalla.MostrarFormularioFlotante);
             }
             finally
             {
@@ -149,6 +157,8 @@ public sealed class OrganoEscritorioPruebas
                 T CampoVista<T>(string nombre) where T : Control =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre);
 
+                CampoVista<Button>("AbrirRegistrarSesion").Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
                 Assert.IsType<PantallaRegistroSesionViewModel>(pantalla).OrganosDisponibles.Add(new OpcionOrganoConsultado(transporte.OrganoId, "Órgano de prueba"));
                 CampoVista<ComboBox>("SelectorOrganosRegistrados").SelectedIndex = 0;
                 CampoVista<ComboBox>("ClaseSesion").SelectedIndex = 0;
@@ -303,6 +313,16 @@ public sealed class OrganoEscritorioPruebas
                     ("presentes", Campo<int>(solicitud, "presentes")), ("convocatoria_numero", Campo<int>(solicitud, "convocatoria_numero")),
                     ("quorum", Escenario != "sin_quorum"));
                 return Responder(Mensaje("Gobierno.RegistrarSesionRespuesta", ("exito", true), ("sesion", sesion)), Escenario == "perdida" ? "14" : "0");
+            }
+
+            if (metodo == "ConsultarOrganos")
+            {
+                return Responder(Mensaje("Gobierno.ConsultarOrganosRespuesta", ("exito", true)));
+            }
+
+            if (metodo == "ConsultarSesionesYResoluciones")
+            {
+                return Responder(Mensaje("Gobierno.ConsultarSesionesYResolucionesRespuesta", ("exito", true)));
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);

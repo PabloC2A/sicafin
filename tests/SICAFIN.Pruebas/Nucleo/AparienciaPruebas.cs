@@ -181,7 +181,7 @@ public sealed class AparienciaPruebas
 
                 modelo.EstaAutenticado = true;
                 modelo.Pantallas = composicion.Catalogo.Pantallas;
-                modelo.AbrirSeccionCommand.Execute("Inicio");
+                modelo.AbrirSeccionCommand.Execute("Institución");
                 modelo.AbrirAparienciaCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
 

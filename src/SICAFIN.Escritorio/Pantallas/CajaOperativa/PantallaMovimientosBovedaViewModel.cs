@@ -1,8 +1,10 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.CajaOperativa;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -12,6 +14,11 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
+    private CancellationTokenSource? _cargaCatalogo;
+    public ObservableCollection<OpcionCodigoCatalogo> TiposDisponibles { get; } = [];
+    [ObservableProperty] public partial OpcionCodigoCatalogo? TipoSeleccionado { get; set; }
+    partial void OnTipoSeleccionadoChanged(OpcionCodigoCatalogo? value) => CodigoTipoTransaccion = value?.Codigo ?? string.Empty;
+
     /// <inheritdoc />
     public string Titulo => "Movimientos con bóveda";
 
@@ -66,27 +73,93 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
-        var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), ct);
-        BovedasDisponibles.Clear();
-        BovedasDisponibles.Add(new OpcionCajaCatalogo(string.Empty, "Bóveda predeterminada de la oficina", true));
-        foreach (var caja in cajas.Where(static c => c.EsFondo))
+        PrecargarDesdeSesion();
+        var version = VersionSesion;
+        using var carga = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _cargaCatalogo = carga;
+        try
         {
-            BovedasDisponibles.Add(caja);
+            try
+            {
+                using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                    .ListarCajasYTiposTransaccionAsync(new ListarCajasYTiposTransaccionSolicitud(),
+                        deadline: Plazo(), cancellationToken: carga.Token);
+                var respuesta = await llamada.ResponseAsync;
+                if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                TiposDisponibles.Clear();
+                if (respuesta.Exito)
+                {
+                    foreach (var tipo in respuesta.TiposTransaccion.OrderBy(static t => t.Codigo, StringComparer.Ordinal))
+                    {
+                        TiposDisponibles.Add(new OpcionCodigoCatalogo(tipo.Codigo, $"{tipo.Codigo} ({tipo.Naturaleza})"));
+                    }
+                }
+            }
+            catch (RpcException) when (!carga.IsCancellationRequested)
+            {
+                // El catálogo de tipos de transacción puede no estar disponible para este rol.
+            }
+
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), carga.Token);
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            BovedasDisponibles.Clear();
+            BovedasDisponibles.Add(new OpcionCajaCatalogo(string.Empty, "Bóveda predeterminada de la oficina", true));
+            foreach (var caja in cajas.Where(static c => c.EsFondo))
+            {
+                BovedasDisponibles.Add(caja);
+            }
+
+            BovedaSeleccionada = BovedasDisponibles[0];
+
+            var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), carga.Token);
+            if (!EsSesionVigente(version) || carga.IsCancellationRequested)
+            {
+                return;
+            }
+
+            SupervisoresDisponibles.Clear();
+            SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+            foreach (var usuario in usuarios)
+            {
+                SupervisoresDisponibles.Add(usuario);
+            }
+
+            SupervisorSeleccionado = SupervisoresDisponibles[0];
+            OnPropertyChanged(nameof(ResumenTurno));
+            OnPropertyChanged(nameof(ResumenAprobacion));
         }
-
-        BovedaSeleccionada = BovedasDisponibles[0];
-
-        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
-        SupervisoresDisponibles.Clear();
-        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
-        foreach (var usuario in usuarios)
+        catch (RpcException) when (!carga.IsCancellationRequested)
         {
-            SupervisoresDisponibles.Add(usuario);
+            // El catálogo puede no estar disponible para este rol.
         }
-
-        SupervisorSeleccionado = SupervisoresDisponibles[0];
-        OnPropertyChanged(nameof(ResumenTurno));
-        OnPropertyChanged(nameof(ResumenAprobacion));
+        catch (RpcException) when (carga.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (OperationCanceledException) when (carga.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            if (ReferenceEquals(_cargaCatalogo, carga))
+            {
+                _cargaCatalogo = null;
+            }
+        }
     }
 
     [RelayCommand]
@@ -151,23 +224,43 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionId = r.SolicitudAprobacionId;
-                    ResumenMovimiento = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenMovimiento = "Pendiente de doble firma · Solicitud vinculada.";
                     PublicarAviso(TipoNotificacion.Advertencia, $"Movimiento con bóveda pendiente de doble firma ({r.SolicitudAprobacionId}).");
                     return;
                 }
 
-                ResumenMovimiento = $"{r.Sentido} · Comp. {r.Comprobante} · Asiento {r.NumeroAsiento} · "
+                var etiquetaSentido = r.Sentido switch
+                {
+                    "DOTACION" => "Dotación de efectivo",
+                    "DEVOLUCION" => "Devolución a bóveda",
+                    "ENTREGA" => "Entrega de efectivo",
+                    _ => "Movimiento de efectivo",
+                };
+                ResumenMovimiento = $"{etiquetaSentido} · Comp. {r.Comprobante} · Asiento {r.NumeroAsiento} · "
                     + $"Saldo turno {FormatosOperativos.FormatearDolares(r.SaldoTurnoResultante?.Centavos ?? 0)} / Límite {FormatosOperativos.FormatearDolares(r.LimiteEfectivoCaja?.Centavos ?? 0)}";
-                PublicarAviso(TipoNotificacion.Exito, $"Movimiento {r.Sentido} confirmado · Comprobante {r.Comprobante}.");
+                PublicarAviso(TipoNotificacion.Exito, $"{etiquetaSentido} confirmado · Comprobante {r.Comprobante}.");
             },
             ct);
     }
 
-    protected override void AlLiberar() => base.AlLiberar();
+    protected override void AlCambiarUsuario()
+    {
+        _cargaCatalogo?.Cancel();
+        TipoSeleccionado = null;
+        TiposDisponibles.Clear();
+        base.AlCambiarUsuario();
+    }
+
+    protected override void AlLiberar()
+    {
+        _cargaCatalogo?.Cancel();
+        base.AlLiberar();
+    }
 
     protected override void LimpiarFormulario()
     {
         Sentido = null;
+        TipoSeleccionado = null;
         MontoTexto = TurnoId = BovedaId = CodigoTipoTransaccion = DocumentoSoporte =
             SolicitudAprobacionId = AprobadoPor = ResumenMovimiento = string.Empty;
         BovedasDisponibles.Clear();

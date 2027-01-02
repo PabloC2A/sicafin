@@ -52,6 +52,8 @@ public sealed class ModuloCredito : IModuloServicio
         servicios.TryAddScoped<ISesionRepositorio, SesionRepositorio>();
         servicios.AddScoped<ISolicitudCreditoRepositorio, SolicitudCreditoRepositorio>();
         servicios.AddScoped<ICreditoRepositorio, CreditoRepositorio>();
+        servicios.AddScoped<IListadoCreditoRepositorio, ListadoCreditoRepositorio>();
+        servicios.AddScoped<ServicioListarCreditoYSolicitudes>();
         servicios.AddScoped<IDesembolsoCreditoRepositorio, DesembolsoCreditoRepositorio>();
         servicios.TryAddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
         servicios.TryAddScoped<IBloqueoAhorroRepositorio, BloqueoAhorroRepositorio>();

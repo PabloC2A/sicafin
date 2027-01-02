@@ -11,6 +11,7 @@ public sealed class GrillaCamposAdaptativa : Grid
 {
     private readonly HashSet<Control> _observados = [];
     private bool _reorganizacionPendiente;
+    private bool? _dosColumnas;
 
     /// <summary>Propiedad de ancho límite por debajo del cual la grilla colapsa a una columna.</summary>
     public static readonly StyledProperty<double> AnchoColapsoProperty =
@@ -83,6 +84,7 @@ public sealed class GrillaCamposAdaptativa : Grid
                  || change.Property == AnchoColapsoProperty
                  || change.Property == AnchoMinimoColumnaProperty)
         {
+            _dosColumnas = null;
             Reorganizar();
         }
     }
@@ -142,12 +144,32 @@ public sealed class GrillaCamposAdaptativa : Grid
 
     private void Reorganizar()
     {
-        var max = Math.Clamp(ColumnasMaximas, 1, 4);
-        var columnas = Bounds.Width <= 0
-            ? max
-            : ColumnasMaximas == 2
-                ? (Bounds.Width < AnchoColapso ? 1 : 2)
-                : Math.Clamp((int)((Bounds.Width + ColumnSpacing) / (Math.Max(1, AnchoMinimoColumna) + ColumnSpacing)), 1, max);
+        var max = Math.Clamp(ColumnasMaximas, 1, 6);
+        const double tolerancia = 12;
+        var ancho = Bounds.Width;
+        int columnas;
+        if (ancho <= 0)
+        {
+            columnas = max;
+        }
+        else if (max == 2)
+        {
+            // Conserva la disposición alrededor del punto de quiebre al redimensionar.
+            var limite = AnchoColapso + (_dosColumnas switch
+            {
+                true => -tolerancia,
+                false => tolerancia,
+                null => 0,
+            });
+            _dosColumnas = ancho >= limite;
+            columnas = _dosColumnas.Value ? 2 : 1;
+        }
+        else
+        {
+            columnas = ancho < AnchoColapso
+                ? 1
+                : Math.Clamp((int)((ancho + ColumnSpacing) / (Math.Max(1, AnchoMinimoColumna) + ColumnSpacing)), 1, max);
+        }
 
         var visibles = Children.Where(c => c.IsVisible).ToArray();
         foreach (var oculto in Children.Where(c => !c.IsVisible))

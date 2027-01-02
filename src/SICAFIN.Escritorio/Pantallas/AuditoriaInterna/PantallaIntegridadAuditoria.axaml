@@ -1,25 +1,27 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaIntegridadAuditoria"
              x:DataType="pan:PantallaIntegridadAuditoriaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Verificación de bitácora y documentos"
                                RutaNavegacion="Inicio › Institución › Auditoría interna › Verificación de bitácora y documentos"
                                Subtitulo="Comprueba la cadena SHA-256 de bitácora, sellos criptográficos y respaldos digitales en disco." />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
+        <kpi:TarjetaKpi Etiqueta="Sellos verificados" Valor="{Binding TotalSellos}" Subtexto="Dictamen actual" />
+        <kpi:TarjetaKpi Etiqueta="Documentos verificados" Valor="{Binding TotalDocumentos}" Subtexto="Dictamen actual" />
+        <kpi:TarjetaKpi Etiqueta="Inconsistencias" Valor="{Binding TotalInconsistencias}" Subtexto="Cadena de bitácora" />
+      </diseno:GrillaCamposAdaptativa>
     <Border Classes="banner-informativo">
       <TextBlock Text="Consulta de solo lectura para auditoría; filtre por rango de eventos o muestra documental."
                  TextWrapping="Wrap" />
-    </Border>
-    <Border Classes="resumen-operacion"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
@@ -36,8 +38,12 @@
                 <Button Content="Verificar por muestra" Command="{Binding UsarMuestraCompletaCommand}"
                         AutomationProperties.Name="Quitar el archivo seleccionado y verificar por muestra" />
                 <Expander Header="Verificar archivos fuera de la muestra">
-                  <form:CampoTexto Etiqueta="Identificadores de archivos" Texto="{Binding ArchivoIdsTexto}"
-                                   Ayuda="Separe los identificadores por coma o salto de línea." />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Identificadores de archivos" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArchivoIdsTexto, Mode=TwoWay}"
+                             AutomationProperties.Name="Identificadores de archivos" />
+                    <TextBlock Text="Separe los identificadores por coma." TextWrapping="Wrap" />
+                  </StackPanel>
                 </Expander>
               </StackPanel>
             </Border>
@@ -77,6 +83,12 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Inconsistencias de cadena" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaInconsistencias}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta" IsVisible="{Binding DetalleEvidencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Evidencia seleccionada" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <SelectableTextBlock Text="{Binding DetalleEvidencia}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
       </StackPanel>

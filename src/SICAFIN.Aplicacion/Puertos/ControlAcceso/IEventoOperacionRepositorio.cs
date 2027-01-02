@@ -1,4 +1,4 @@
-using SICAFIN.Dominio.Bitacora;
+﻿using SICAFIN.Dominio.Bitacora;
 
 namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 

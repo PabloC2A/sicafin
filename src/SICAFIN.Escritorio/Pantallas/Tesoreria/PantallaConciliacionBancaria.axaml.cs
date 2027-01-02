@@ -6,4 +6,10 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaConciliacionBancaria : UserControl
 {
     public PantallaConciliacionBancaria() => InitializeComponent();
+
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        (DataContext as PantallaConciliacionBancariaViewModel)?.AlDesmontarVista();
+        base.OnDetachedFromVisualTree(e);
+    }
 }

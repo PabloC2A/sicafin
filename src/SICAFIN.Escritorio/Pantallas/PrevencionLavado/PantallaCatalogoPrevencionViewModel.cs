@@ -41,6 +41,11 @@ public abstract partial class PantallaCatalogoPrevencionViewModel(CanalServicio 
         return EjecutarBusquedaElementosAsync(string.Empty, null, ct);
     }
 
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        !ct.IsCancellationRequested && BuscarElementosCommand.CanExecute(null)
+            ? BuscarElementosCommand.ExecuteAsync(null)
+            : Task.CompletedTask;
+
     protected abstract Task EjecutarBusquedaElementosAsync(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct);
 
     protected virtual void LimpiarElementosConsultados()

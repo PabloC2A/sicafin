@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using SICAFIN.Aplicacion.CajaOperativa;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;

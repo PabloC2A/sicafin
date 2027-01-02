@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -31,7 +32,7 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             Assert.Equal("1101", ContratosGrpcPrueba.Campo<string>(solPlan, "filtro_texto"));
             Assert.True(ContratosGrpcPrueba.Campo<bool>(solPlan, "solo_vigentes"));
             Assert.True(ContratosGrpcPrueba.Campo<bool>(solPlan, "solo_movimiento"));
-            Assert.Equal(10, pantalla.PaginadorPlanCuentas.Elementos.Count);
+            Assert.Equal(8, pantalla.PaginadorPlanCuentas.Elementos.Count);
             Assert.Equal(2, pantalla.PaginadorPlanCuentas.TotalPaginas);
 
             var primera = pantalla.PaginadorPlanCuentas.Elementos[0];
@@ -39,6 +40,8 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             Assert.True(string.IsNullOrEmpty(pantalla.Cuenta.CodigoPadre));
             pantalla.UsarCuentaComoPadreCommand.Execute(null);
             Assert.Equal(primera.Codigo, pantalla.Cuenta.CodigoPadre);
+            Assert.IsType<PanelFormularioCuentaContable>(pantalla.ModeloFormularioFlotante);
+            pantalla.CerrarFormularioFlotanteCommand.Execute(null);
 
             pantalla.BusquedaMatrizContable = "  DEPOSITO  ";
             pantalla.ModuloFiltroMatriz = "AHO";
@@ -47,7 +50,7 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             var solMatriz = Assert.Single(transporte.ConsultasMatriz);
             Assert.Equal("DEPOSITO", ContratosGrpcPrueba.Campo<string>(solMatriz, "filtro_texto"));
             Assert.Equal("AHO", ContratosGrpcPrueba.Campo<string>(solMatriz, "modulo"));
-            Assert.Equal(10, pantalla.PaginadorMatrizContable.Elementos.Count);
+            Assert.Equal(8, pantalla.PaginadorMatrizContable.Elementos.Count);
             Assert.Equal(2, pantalla.PaginadorMatrizContable.TotalPaginas);
 
             pantalla.CambiarUsuario(Guid.CreateVersion7());
@@ -68,21 +71,34 @@ public sealed class ConsultarContabilidadEscritorioPruebas
                 var modelo = Assert.IsType<PantallaContabilidadViewModel>(vista.DataContext);
                 Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 1;
                 Dispatcher.UIThread.RunJobs();
-                var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioMatriz"));
-                var selectores = formulario.GetVisualDescendants().OfType<ComboBox>().ToArray();
-                Assert.Contains(selectores,
-                    selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Tipo de transacción");
-                Assert.Contains(selectores,
-                    selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del debe");
-                Assert.Contains(selectores,
-                    selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del haber");
                 var tabla = Assert.IsType<TablaEstandar>(vista.FindControl<TablaEstandar>("TablaMatrizContable"));
-                Assert.Equal(860, tabla.AnchoMinimoContenido);
+                Assert.Equal(960, tabla.AnchoMinimoContenido);
                 var grilla = Assert.IsType<Grid>(tabla.Encabezado);
                 Assert.Equal(grilla.ColumnDefinitions[3].Width, grilla.ColumnDefinitions[4].Width);
-                var guardar = Assert.Single(formulario.GetVisualDescendants().OfType<Button>(),
-                    boton => ReferenceEquals(boton.Command, modelo.GuardarMatrizCommand));
-                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, guardar.HorizontalAlignment);
+
+                var panel = new PanelMatrizContable { DataContext = new PanelFormularioMatrizContable(modelo) };
+                var ventanaPanel = new Window { Content = panel, Width = 900, Height = 760 };
+                try
+                {
+                    ventanaPanel.Show();
+                    Dispatcher.UIThread.RunJobs();
+                    var selectores = panel.GetVisualDescendants()
+                        .OfType<SICAFIN.Escritorio.Controles.Formularios.SelectorBuscable>()
+                        .ToArray();
+                    Assert.Contains(selectores,
+                        selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Tipo de transacción");
+                    Assert.Contains(selectores,
+                        selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del debe");
+                    Assert.Contains(selectores,
+                        selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del haber");
+                    var guardar = Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
+                        boton => ReferenceEquals(boton.Command, modelo.GuardarMatrizCommand));
+                    Assert.True(guardar.IsEffectivelyVisible);
+                }
+                finally
+                {
+                    ventanaPanel.Close();
+                }
             });
 
     [Fact]
@@ -99,7 +115,7 @@ public sealed class ConsultarContabilidadEscritorioPruebas
                 Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 3;
                 Dispatcher.UIThread.RunJobs();
                 var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioImportacion"));
-                Assert.Contains(formulario.GetVisualDescendants().OfType<ComboBox>(),
+                Assert.Contains(formulario.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Formularios.SelectorBuscable>(),
                     selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Resolución de aprobación del lote");
                 var archivos = Assert.IsType<WrapPanel>(vista.FindControl<WrapPanel>("AccionesArchivoPlan"));
                 Assert.Collection(archivos.Children.OfType<Button>(),
@@ -110,14 +126,97 @@ public sealed class ConsultarContabilidadEscritorioPruebas
                 Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, importar.HorizontalAlignment);
             });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DebounceContable_ReemplazaElFiltroAunqueHayaUnaConsultaActiva(bool matriz) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var reloj = new FakeTimeProvider();
+            var iniciada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var liberar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var recargada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var llamadas = 0;
+            using var transporte = new TransporteContabilidad
+            {
+                AntesDeResponder = async cancellationToken =>
+                {
+                    if (Interlocked.Increment(ref llamadas) == 1)
+                    {
+                        iniciada.TrySetResult();
+                        await liberar.Task.WaitAsync(cancellationToken);
+                    }
+                },
+            };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj);
+            using var canal = sesion.ConstruirCanal();
+            using var pantalla = sesion.PrepararPantalla(new PantallaContabilidadViewModel(canal));
+            pantalla.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(pantalla.Ocupado) && !pantalla.Ocupado
+                    && Volatile.Read(ref llamadas) == 2)
+                {
+                    recargada.TrySetResult();
+                }
+            };
+
+            var comando = matriz ? pantalla.BuscarMatrizContableCommand : pantalla.BuscarPlanCuentasCommand;
+            Task consulta = comando.ExecuteAsync(null);
+            try
+            {
+                await iniciada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+                Assert.False(comando.CanExecute(null));
+                if (matriz)
+                {
+                    pantalla.BusquedaMatrizContable = "  Nuevo  ";
+                    pantalla.ModuloFiltroMatriz = "AHO";
+                }
+                else
+                {
+                    pantalla.BusquedaPlanCuentas = "  Nuevo  ";
+                    pantalla.SoloMovimientoPlan = true;
+                }
+
+                reloj.Advance(TimeSpan.FromMilliseconds(300));
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                liberar.TrySetResult();
+            }
+
+            await consulta.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            await recargada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            List<IMessage> solicitudes = matriz ? transporte.ConsultasMatriz : transporte.ConsultasPlan;
+            var vigente = solicitudes[^1];
+            Assert.Equal("Nuevo", ContratosGrpcPrueba.Campo<string>(vigente, "filtro_texto"));
+            if (matriz)
+            {
+                Assert.Equal("AHO", ContratosGrpcPrueba.Campo<string>(vigente, "modulo"));
+                Assert.NotEmpty(pantalla.PaginadorMatrizContable.Elementos);
+            }
+            else
+            {
+                Assert.True(ContratosGrpcPrueba.Campo<bool>(vigente, "solo_movimiento"));
+                Assert.NotEmpty(pantalla.PaginadorPlanCuentas.Elementos);
+            }
+        });
+
     private sealed class TransporteContabilidad : HttpMessageHandler
     {
         public List<IMessage> ConsultasPlan { get; } = [];
         public List<IMessage> ConsultasMatriz { get; } = [];
+        public Func<CancellationToken, Task>? AntesDeResponder { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var payload = await request.Content!.ReadAsByteArrayAsync(ct);
+            if (AntesDeResponder is { } antesDeResponder)
+            {
+                await antesDeResponder(ct);
+            }
+
             if (request.RequestUri!.AbsolutePath.EndsWith("/ConsultarPlanCuentas", StringComparison.Ordinal))
             {
                 ConsultasPlan.Add(ContratosGrpcPrueba.LeerSolicitud("Contabilidad.ConsultarPlanCuentasSolicitud", payload));

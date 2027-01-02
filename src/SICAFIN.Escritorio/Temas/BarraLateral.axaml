@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:FluentAvalonia.UI.Controls">
   <!-- Alcance local de BarraLateral: estilos de la barra lateral institucional. -->
   <Style Selector="TextBlock.barra-lateral-marca-titulo">
     <Setter Property="FontSize" Value="{DynamicResource TamanoTituloSeccion}" />
@@ -19,38 +20,22 @@
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoSobreSecundario}" />
   </Style>
 
-  <Style Selector="ListBox.lista-barra-lateral">
+  <!-- La tarjeta exterior conserva el fondo; el panel Fluent solo aporta estructura. -->
+  <Style Selector="ui|FANavigationView.barra-lateral-navegacion /template/ SplitView#RootSplitView">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="PaneBackground" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="ui|FANavigationView.barra-lateral-navegacion /template/ Border#ContentGridBorder">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="0,4" />
+    <Setter Property="Margin" Value="0" />
   </Style>
 
-  <Style Selector="ListBox.lista-barra-lateral ListBoxItem">
-    <Setter Property="Margin" Value="8,2" />
-    <Setter Property="Padding" Value="12,10" />
-    <Setter Property="MinHeight" Value="44" />
-    <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-
-  <Style Selector="ListBox.lista-barra-lateral ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ColorHoverBarraLateral}" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
-  </Style>
-
-  <Style Selector="ListBox.lista-barra-lateral ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
-                   ListBox.lista-barra-lateral ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
-  </Style>
-
-  <Style Selector="ListBox.lista-barra-lateral.colapsada ListBoxItem">
-    <Setter Property="Margin" Value="8,2" />
-    <Setter Property="Padding" Value="8,10" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  <!-- En compacto Fluent oculta la cabecera del panel; la marca debe seguir visible. -->
+  <Style Selector="ui|FANavigationView.barra-lateral-navegacion:listsizecompact /template/ ContentControl#PaneHeaderContentBorder">
+    <Setter Property="IsVisible" Value="True" />
   </Style>
 
   <Style Selector="Button.barra-lateral-marca">
@@ -100,33 +85,6 @@
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
   </Style>
 
-  <Style Selector="Button.barra-lateral-elemento">
-    <Setter Property="Margin" Value="8,2" />
-    <Setter Property="Padding" Value="12,10" />
-    <Setter Property="MinHeight" Value="42" />
-    <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Cursor" Value="Hand" />
-  </Style>
-  <Style Selector="Button.barra-lateral-elemento:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ColorHoverBarraLateral}" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
-  </Style>
-  <Style Selector="Button.barra-lateral-elemento.colapsada">
-    <Setter Property="Margin" Value="8,2" />
-    <Setter Property="Padding" Value="8,10" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-  </Style>
-  <Style Selector="Button.barra-lateral-elemento.seleccionado /template/ ContentPresenter#PART_ContentPresenter,
-                   Button.barra-lateral-elemento.seleccionado:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
-  </Style>
-
   <Style Selector="Button.barra-lateral-cerrar-sesion">
     <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
     <Setter Property="Foreground" Value="{DynamicResource ColorError}" />
@@ -145,20 +103,12 @@
   <!-- El velo modal atenúa la barra lateral por sí solo. El bloqueo no cambia su paleta. -->
   <Style Selector="Button.barra-lateral-marca:disabled,
                    Button.barra-lateral-acceso-rapido:disabled,
-                   Button.barra-lateral-elemento:disabled,
                    Button.barra-lateral-cerrar-sesion:disabled">
     <Setter Property="Opacity" Value="1" />
   </Style>
 
-  <Style Selector="Button.barra-lateral-marca:disabled /template/ ContentPresenter#PART_ContentPresenter,
-                   Button.barra-lateral-elemento:disabled /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.barra-lateral-marca:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
-  </Style>
-
-  <Style Selector="Button.barra-lateral-elemento.seleccionado:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
   </Style>

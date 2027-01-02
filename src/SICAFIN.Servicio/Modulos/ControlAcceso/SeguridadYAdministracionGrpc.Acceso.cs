@@ -43,6 +43,77 @@ public sealed partial class SeguridadYAdministracionGrpc
         return ConstruirRespuestaInicioSesion(resultado.Sesion);
     }
 
+    /// <summary>Marca en el servidor la sesión autenticada actual como bloqueada por inactividad.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override Task<BloquearSesionRespuesta> BloquearSesion(
+        BloquearSesionSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (servicioDesbloquearSesion is null)
+        {
+            return Task.FromResult(new BloquearSesionRespuesta
+            {
+                Exito = false,
+                Error = new Error
+                {
+                    Codigo = "E-SEG-DESBLOQUEO-SERVICIO",
+                    Mensaje = "Bloqueo de sesión no disponible.",
+                    Tipo = TipoError.Tecnico,
+                },
+            });
+        }
+
+        var resultado = servicioDesbloquearSesion.Bloquear();
+        return Task.FromResult(new BloquearSesionRespuesta
+        {
+            Exito = resultado.Exito,
+            Error = resultado.Error is { } error
+                ? CrearError(error.Codigo, error.Mensaje, error.EsTecnico,
+                    error.Codigo, error.Mensaje)
+                : null,
+        });
+    }
+
+    /// <summary>Revalida la contraseña y rota el token de la sesión vigente.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaAutenticacion)]
+    public override async Task<DesbloquearSesionRespuesta> DesbloquearSesion(
+        DesbloquearSesionSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (servicioDesbloquearSesion is null)
+        {
+            return new DesbloquearSesionRespuesta
+            {
+                Exito = false,
+                Error = new Error
+                {
+                    Codigo = "E-SEG-DESBLOQUEO-SERVICIO",
+                    Mensaje = "Desbloqueo de sesión no disponible.",
+                    Tipo = TipoError.Tecnico,
+                },
+            };
+        }
+
+        var servicio = servicioDesbloquearSesion;
+        var resultado = await servicio.Desbloquear(request.Clave, context.CancellationToken).ConfigureAwait(false);
+        if (!resultado.Exito)
+        {
+            LogDesbloqueoSesionRechazado(logger, resultado.Error?.Codigo ?? CodigoCredenciales);
+        }
+
+        return new DesbloquearSesionRespuesta
+        {
+            Exito = resultado.Exito,
+            NuevoToken = resultado.NuevoToken ?? string.Empty,
+            Error = resultado.Error is { } error
+                ? CrearError(error.Codigo, error.Mensaje, error.EsTecnico,
+                    CodigoCredenciales, MensajeCredencialesUniforme)
+                : null,
+        };
+    }
+
     /// <summary>Revoca de inmediato la sesión humana autenticada en curso.</summary>
     [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
     public override async Task<CerrarSesionRespuesta> CerrarSesion(
@@ -253,5 +324,13 @@ public sealed partial class SeguridadYAdministracionGrpc
         ILogger logger,
         string nombreUsuario,
         string ip,
+        string codigoInterno);
+
+    [LoggerMessage(
+        EventId = 1005,
+        Level = LogLevel.Warning,
+        Message = "Desbloqueo de sesión rechazado por {CodigoInterno}.")]
+    private static partial void LogDesbloqueoSesionRechazado(
+        ILogger logger,
         string codigoInterno);
 }

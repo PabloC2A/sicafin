@@ -26,6 +26,7 @@ public sealed class ModuloRiesgoYProvisiones : IModuloServicio
 
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<EjecutorConsultaAutorizada>();
         servicios.TryAddScoped<IAsientoContableRepositorio, AsientoContableRepositorio>();
         servicios.TryAddScoped<ITransaccionRepositorio, TransaccionRepositorio>();
         servicios.TryAddScoped<Contabilizar>();
@@ -34,6 +35,8 @@ public sealed class ModuloRiesgoYProvisiones : IModuloServicio
         servicios.AddScoped<ServicioCalificarYProvisionarCartera>();
         servicios.AddScoped<ServicioCalificarOtrosActivosDeRiesgo>();
         servicios.AddScoped<ServicioElaborarInformeDeCalificacion>();
+        servicios.AddScoped<IListarInformesCalificacionRepositorio, ListarInformesCalificacionRepositorio>();
+        servicios.AddScoped<ServicioListarInformesCalificacion>();
         servicios.AddScoped<ServicioCastigarCredito>();
         servicios.AddScoped<ServicioRecuperarCreditoCastigado>();
     }

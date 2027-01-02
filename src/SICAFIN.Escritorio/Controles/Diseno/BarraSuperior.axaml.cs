@@ -1,17 +1,21 @@
 ﻿using System.ComponentModel;
+using System.Windows.Input;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using FluentAvalonia.UI.Controls;
 using Material.Icons;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
-using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Presentacion;
 
 namespace SICAFIN.Escritorio.Controles.Diseno;
 
 /// <summary>Barra superior institucional de la ventana principal con accesos por módulo.</summary>
 public sealed partial class BarraSuperior : UserControl
 {
+    private const string ClaseElementoMenu = "menu-modulo-item";
     private MainWindowViewModel? _modelo;
     private bool _adjunto;
 
@@ -39,6 +43,7 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         _modelo = null;
+        ActualizarMenus();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -87,48 +92,36 @@ public sealed partial class BarraSuperior : UserControl
             LimpiarMenu("MenuContabilidad");
             LimpiarMenu("MenuReportes");
             LimpiarMenu("MenuAdministracion");
+            LimpiarMenu("MenuMiCuenta");
             return;
         }
 
-        PoblarMenuInstitucion(_modelo);
-        PoblarMenuContabilidad(_modelo);
+        PoblarMenu(_modelo, "MenuInstitucion", "Institución");
+        PoblarMenu(_modelo, "MenuContabilidad", "Contabilidad");
         PoblarMenuReportes(_modelo);
-        PoblarMenuAdministracion(_modelo);
+        PoblarMenu(_modelo, "MenuAdministracion", "Administración");
+        PoblarMenuCuenta(_modelo);
     }
 
-    private void LimpiarMenu(string nombreBoton)
-    {
-        if (this.FindControl<Button>(nombreBoton)?.Flyout is MenuFlyout flyout)
-        {
-            flyout.Items.Clear();
-        }
-    }
+    private FAMenuFlyout? ObtenerFlyout(string nombreBoton) =>
+        this.FindControl<Button>(nombreBoton)?.Flyout as FAMenuFlyout;
 
-    private void PoblarMenuInstitucion(MainWindowViewModel modelo)
+    private void LimpiarMenu(string nombreBoton) => ObtenerFlyout(nombreBoton)?.Items.Clear();
+
+    private void PoblarMenu(MainWindowViewModel modelo, string boton, string seccion)
     {
-        if (this.FindControl<Button>("MenuInstitucion")?.Flyout is not MenuFlyout flyout)
+        if (ObtenerFlyout(boton) is not { } flyout)
         {
             return;
         }
 
         flyout.Items.Clear();
-        PoblarRamas(flyout, "Institución", modelo);
-    }
-
-    private void PoblarMenuContabilidad(MainWindowViewModel modelo)
-    {
-        if (this.FindControl<Button>("MenuContabilidad")?.Flyout is not MenuFlyout flyout)
-        {
-            return;
-        }
-
-        flyout.Items.Clear();
-        PoblarRamas(flyout, "Contabilidad", modelo);
+        PoblarRamas(flyout, seccion, modelo);
     }
 
     private void PoblarMenuReportes(MainWindowViewModel modelo)
     {
-        if (this.FindControl<Button>("MenuReportes")?.Flyout is not MenuFlyout flyout)
+        if (ObtenerFlyout("MenuReportes") is not { } flyout)
         {
             return;
         }
@@ -140,31 +133,29 @@ public sealed partial class BarraSuperior : UserControl
             return;
         }
 
-        flyout.Items.Add(new MenuItem
-        {
-            Header = EtiquetaMenu("Ver Reportes", MaterialIconKind.ViewDashboardOutline),
-            Command = modelo.AbrirSeccionCommand,
-            CommandParameter = "Reportes",
-        });
-        flyout.Items.Add(new Separator());
+        flyout.Items.Add(CrearItem("Ver Reportes", MaterialIconKind.ViewDashboardOutline,
+            modelo.AbrirSeccionCommand, "Reportes"));
+        flyout.Items.Add(new FAMenuFlyoutSeparator());
         foreach (var acceso in accesos)
         {
             flyout.Items.Add(CrearRama(acceso, modelo));
         }
     }
 
-    private void PoblarMenuAdministracion(MainWindowViewModel modelo)
+    private void PoblarMenuCuenta(MainWindowViewModel modelo)
     {
-        if (this.FindControl<Button>("MenuAdministracion")?.Flyout is not MenuFlyout flyout)
+        if (ObtenerFlyout("MenuMiCuenta") is not { } flyout)
         {
             return;
         }
 
         flyout.Items.Clear();
-        PoblarRamas(flyout, "Administración", modelo);
+        flyout.Items.Add(CrearItem("Apariencia", MaterialIconKind.PaletteOutline, modelo.AbrirAparienciaCommand));
+        flyout.Items.Add(new FAMenuFlyoutSeparator());
+        flyout.Items.Add(CrearItem("Cerrar sesión", MaterialIconKind.Logout, modelo.CerrarSesionCommand));
     }
 
-    private static void PoblarRamas(MenuFlyout flyout, string seccion, MainWindowViewModel modelo)
+    private static void PoblarRamas(FAMenuFlyout flyout, string seccion, MainWindowViewModel modelo)
     {
         foreach (var acceso in modelo.ObtenerAccesosSeccion(seccion))
         {
@@ -172,32 +163,63 @@ public sealed partial class BarraSuperior : UserControl
         }
     }
 
-    private static MenuItem CrearRama(AccesoSeccion acceso, MainWindowViewModel modelo)
+    private static FAMenuFlyoutItemBase CrearRama(AccesoSeccion acceso, MainWindowViewModel modelo)
     {
-        var item = new MenuItem { Header = EtiquetaMenu(acceso.Titulo, acceso.Icono) };
         var hijos = acceso.Pantalla is null ? modelo.ObtenerAccesosSeccion(acceso.Titulo) : [];
         if (hijos is [{ Pantalla: not null }] || hijos.Count == 0)
         {
-            item.Command = acceso.Pantalla is null ? modelo.AbrirSeccionCommand : modelo.AbrirPantallaCommand;
-            item.CommandParameter = acceso.Pantalla is null ? acceso.Titulo : acceso.Pantalla;
-            return item;
+            return CrearItem(
+                acceso.Titulo,
+                acceso.Icono,
+                acceso.Pantalla is null ? modelo.AbrirSeccionCommand : modelo.AbrirAccesoSeccionCommand,
+                acceso.Pantalla is null ? acceso.Titulo : acceso);
         }
 
-        item.Items.Add(new MenuItem
+        var submenu = new FAMenuFlyoutSubItem
         {
-            Header = EtiquetaMenu($"Ver {acceso.Titulo}", acceso.Icono),
-            Command = modelo.AbrirSeccionCommand,
-            CommandParameter = acceso.Titulo,
-        });
-        item.Items.Add(new Separator());
+            Text = acceso.Titulo,
+            IconSource = FuentesIconoMaterial.Crear(acceso.Icono),
+        };
+        submenu.Classes.Add(ClaseElementoMenu);
+        AutomationProperties.SetName(submenu, acceso.Titulo);
+        submenu.Items.Add(CrearItem($"Ver {acceso.Titulo}", acceso.Icono, modelo.AbrirSeccionCommand, acceso.Titulo));
+        submenu.Items.Add(new FAMenuFlyoutSeparator());
+
+        var accesoAnteriorEsPrincipal = false;
         foreach (var hijo in hijos)
         {
-            item.Items.Add(CrearRama(hijo, modelo));
+            var esPrincipal = hijo.Pantalla?.EsAccesoPrincipalDeSeccion == true;
+            if (accesoAnteriorEsPrincipal && !esPrincipal)
+            {
+                submenu.Items.Add(new FAMenuFlyoutSeparator());
+            }
+
+            submenu.Items.Add(CrearRama(hijo, modelo));
+            accesoAnteriorEsPrincipal = esPrincipal;
+        }
+
+        return submenu;
+    }
+
+    private static FAMenuFlyoutItem CrearItem(
+        string texto,
+        MaterialIconKind icono,
+        ICommand comando,
+        object? parametro = null)
+    {
+        var item = new FAMenuFlyoutItem
+        {
+            Text = texto,
+            IconSource = FuentesIconoMaterial.Crear(icono),
+            Command = comando,
+        };
+        item.Classes.Add(ClaseElementoMenu);
+        AutomationProperties.SetName(item, texto);
+        if (parametro is not null)
+        {
+            item.CommandParameter = parametro;
         }
 
         return item;
     }
-
-    private static EtiquetaIcono EtiquetaMenu(string titulo, MaterialIconKind icono) =>
-        new() { Texto = titulo, Icono = icono, TamanoIcono = 18, Separacion = 10, Negrita = false };
 }

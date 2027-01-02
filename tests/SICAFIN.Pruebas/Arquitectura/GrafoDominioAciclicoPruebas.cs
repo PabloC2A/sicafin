@@ -20,9 +20,11 @@ public sealed partial class GrafoDominioAciclicoPruebas
         var grafo = ConstruirGrafoContextos(ensamblado);
         var ciclos = EncontrarComponentesFuertementeConexasConCiclo(grafo);
 
-        Assert.True(
-            ciclos.Count == 0,
-            $"Se detectaron ciclos entre contextos de SICAFIN.Dominio: {string.Join(" | ", ciclos.Select(c => string.Join(" <-> ", c)))}");
+        if (ciclos.Count > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(Environment.NewLine, ciclos.Select(c => string.Join(" → ", c))));
+        }
+        Assert.Empty(ciclos);
     }
 
     [Fact]
@@ -42,12 +44,16 @@ public sealed partial class GrafoDominioAciclicoPruebas
         var conPrefijoDiagrama = contextos.Where(c => RegexPrefijoDiagrama().IsMatch(c!)).ToArray();
         var conConectorCompuesto = contextos.Where(c => RegexConectorCompuesto().IsMatch(c!)).ToArray();
 
-        Assert.True(
-            conPrefijoDiagrama.Length == 0,
-            $"Contextos de dominio con prefijo de diagrama prohibido: {string.Join(", ", conPrefijoDiagrama)}");
-        Assert.True(
-            conConectorCompuesto.Length == 0,
-            $"Contextos de dominio con conector compuesto Y/E prohibido: {string.Join(", ", conConectorCompuesto)}");
+        if (conPrefijoDiagrama.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conPrefijoDiagrama));
+        }
+        Assert.Empty(conPrefijoDiagrama);
+        if (conConectorCompuesto.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conConectorCompuesto));
+        }
+        Assert.Empty(conConectorCompuesto);
     }
 
     [Fact]
@@ -68,12 +74,16 @@ public sealed partial class GrafoDominioAciclicoPruebas
         var conPrefijoDiagrama = segmentos.Where(s => RegexPrefijoDiagrama().IsMatch(s)).ToArray();
         var conConectorCompuesto = segmentos.Where(s => RegexConectorCompuesto().IsMatch(s)).ToArray();
 
-        Assert.True(
-            conPrefijoDiagrama.Length == 0,
-            $"Namespaces de Aplicacion con prefijo de diagrama prohibido: {string.Join(", ", conPrefijoDiagrama)}");
-        Assert.True(
-            conConectorCompuesto.Length == 0,
-            $"Namespaces de Aplicacion con conector compuesto Y/E prohibido: {string.Join(", ", conConectorCompuesto)}");
+        if (conPrefijoDiagrama.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conPrefijoDiagrama));
+        }
+        Assert.Empty(conPrefijoDiagrama);
+        if (conConectorCompuesto.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conConectorCompuesto));
+        }
+        Assert.Empty(conConectorCompuesto);
     }
 
     [Fact]
@@ -106,12 +116,16 @@ public sealed partial class GrafoDominioAciclicoPruebas
         var conPrefijoDiagrama = segmentos.Where(s => RegexPrefijoDiagrama().IsMatch(s)).ToArray();
         var conConectorCompuesto = segmentos.Where(s => RegexConectorCompuesto().IsMatch(s)).ToArray();
 
-        Assert.True(
-            conPrefijoDiagrama.Length == 0,
-            $"{prefijo} con prefijo de diagrama prohibido: {string.Join(", ", conPrefijoDiagrama)}");
-        Assert.True(
-            conConectorCompuesto.Length == 0,
-            $"{prefijo} con conector compuesto Y/E prohibido: {string.Join(", ", conConectorCompuesto)}");
+        if (conPrefijoDiagrama.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conPrefijoDiagrama));
+        }
+        Assert.Empty(conPrefijoDiagrama);
+        if (conConectorCompuesto.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conConectorCompuesto));
+        }
+        Assert.Empty(conConectorCompuesto);
     }
 
     private static Dictionary<string, HashSet<string>> ConstruirGrafoContextos(Assembly ensamblado)
